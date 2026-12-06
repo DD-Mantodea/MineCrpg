@@ -103,6 +103,13 @@ public final class CameraController {
         state.setZoom(state.getZoom() + amount);
     }
 
+    public void adjustPitch(float amount) {
+        if (!Float.isFinite(amount))
+            return;
+
+        state.setPitch(state.getPitch() + amount);
+    }
+
     public void resetZoom() {
         state.setZoom(state.getConfig().getDefaultZoom());
     }

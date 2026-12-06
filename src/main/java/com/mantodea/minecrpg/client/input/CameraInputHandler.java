@@ -24,6 +24,8 @@ public class CameraInputHandler {
 
     private double lastMouseX;
 
+    private double lastMouseY;
+
     private final ClientRuntime runtime;
 
     public CameraInputHandler(ClientRuntime runtime) {
@@ -125,14 +127,21 @@ public class CameraInputHandler {
 
         if (rotatingWithMouse) {
             var currentMouseX = minecraft.mouseHandler.xpos();
+            var currentMouseY = minecraft.mouseHandler.ypos();
 
             var deltaX = currentMouseX - lastMouseX;
+            var deltaY = currentMouseY - lastMouseY;
 
             controller.rotate(
                 (float) (-deltaX * MOUSE_ROTATION_SENSITIVITY)
             );
 
+            controller.adjustPitch(
+                (float) (deltaY * MOUSE_ROTATION_SENSITIVITY)
+            );
+
             lastMouseX = currentMouseX;
+            lastMouseY = currentMouseY;
         }
 
         controller.move(forward, right, TICK_DELTA_TIME);
@@ -187,6 +196,7 @@ public class CameraInputHandler {
         rotatingWithMouse = true;
 
         lastMouseX = minecraft.mouseHandler.xpos();
+        lastMouseY = minecraft.mouseHandler.ypos();
 
         event.setCanceled(true);
     }

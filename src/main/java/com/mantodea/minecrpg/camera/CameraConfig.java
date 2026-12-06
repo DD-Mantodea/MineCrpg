@@ -5,6 +5,10 @@ public class CameraConfig {
 
     private final float pitch;
 
+    private final float minPitch;
+
+    private final float maxPitch;
+
     private final float defaultZoom;
 
     private final float minZoom;
@@ -23,10 +27,16 @@ public class CameraConfig {
 
     private final float movementDeceleration;
 
-    public CameraConfig(float yaw, float pitch, float defaultZoom, float minZoom, float maxZoom, float movementSpeed, float followSmoothing, float nearPlane, float farPlane, float movementAcceleration, float movementDeceleration) {
+    public CameraConfig(float yaw, float pitch, float minPitch, float maxPitch, float defaultZoom, float minZoom, float maxZoom, float movementSpeed, float followSmoothing, float nearPlane, float farPlane, float movementAcceleration, float movementDeceleration) {
         if (!Float.isFinite(yaw) || !Float.isFinite(pitch)) 
             throw new IllegalArgumentException("Invalid camera angles");
-        
+
+        if (!Float.isFinite(minPitch) || !Float.isFinite(maxPitch) || minPitch <= 0 || maxPitch < minPitch)
+            throw new IllegalArgumentException("Invalid pitch range");
+
+        if (pitch < minPitch || pitch > maxPitch)
+            throw new IllegalArgumentException("Pitch is outside the allowed range");
+
         if (!Float.isFinite(minZoom) || !Float.isFinite(maxZoom) || minZoom <= 0 || maxZoom < minZoom)
             throw new IllegalArgumentException("Invalid zoom range");
 
@@ -50,6 +60,8 @@ public class CameraConfig {
 
         this.yaw = yaw;
         this.pitch = pitch;
+        this.minPitch = minPitch;
+        this.maxPitch = maxPitch;
         this.defaultZoom = defaultZoom;
         this.minZoom = minZoom;
         this.maxZoom = maxZoom;
@@ -65,6 +77,8 @@ public class CameraConfig {
         this(
             45.0f,
             35.264f,
+            20.0f,
+            90.0f,
             32.0f,
             12.0f,
             64.0f,
@@ -83,6 +97,14 @@ public class CameraConfig {
 
     public float getPitch() {
         return pitch;
+    }
+
+    public float getMinPitch() {
+        return minPitch;
+    }
+
+    public float getMaxPitch() {
+        return maxPitch;
     }
 
     public float getDefaultZoom() {

@@ -23,6 +23,10 @@ public class CameraState {
 
     private float previousYaw;
 
+    private float pitch;
+
+    private float previousPitch;
+
     private CameraMode mode;
 
     private CameraTarget followTarget;
@@ -39,6 +43,9 @@ public class CameraState {
 
         this.yaw = config.getYaw();
         this.previousYaw = this.yaw;
+
+        this.pitch = config.getPitch();
+        this.previousPitch = this.pitch;
 
         this.mode = CameraMode.FREE;
         this.followTarget = null;
@@ -95,6 +102,21 @@ public class CameraState {
         this.yaw = (yaw % 360.0f + 360.0f) % 360.0f;
     }
 
+    public float getPitch() {
+        return pitch;
+    }
+
+    public void setPitch(float pitch) {
+        if (!Float.isFinite(pitch))
+            return;
+
+        this.pitch = Math.clamp(
+            pitch,
+            config.getMinPitch(),
+            config.getMaxPitch()
+        );
+    }
+
     public void setZoom(float zoom) {
         if (!Float.isFinite(zoom))
             return;
@@ -117,6 +139,7 @@ public class CameraState {
     public void beginTick() {
         previousFocusPosition = focusPosition;
         previousYaw = yaw;
+        previousPitch = pitch;
         previousZoom = currentZoom;
     }
 
@@ -134,6 +157,10 @@ public class CameraState {
         var delta = (yaw - previousYaw + 540.0f) % 360.0f - 180.0f;
 
         return previousYaw + delta * partialTick;
+    }
+
+    public float getInterpolatedPitch(float partialTick) {
+        return previousPitch + (pitch - previousPitch) * partialTick;
     }
 
     public float getInterpolatedZoom(float partialTick) {
@@ -164,6 +191,8 @@ public class CameraState {
         this.previousZoom = this.zoom;
         this.yaw = config.getYaw();
         this.previousYaw = this.yaw;
+        this.pitch = config.getPitch();
+        this.previousPitch = this.pitch;
         this.mode = CameraMode.FREE;
         this.followTarget = null;
     }
