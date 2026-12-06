@@ -70,6 +70,28 @@ public final class CameraController {
         state.setYaw(state.getYaw() + deltaYaw);
     }
 
+    public void zoom(float deltaTime) {
+        if (!Float.isFinite(deltaTime) || deltaTime <= 0)
+            return;
+
+        var currentZoom = state.getCurrentZoom();
+        var targetZoom = state.getZoom();
+
+        var difference = targetZoom - currentZoom;
+
+        if (Math.abs(difference) <= 0.010f) {
+            state.setCurrentZoom(targetZoom);
+
+            return;
+        }
+
+        var smoothingSpeed = 10.0f;
+
+        var alpha = 1.0f - (float) Math.exp(-smoothingSpeed * deltaTime);
+
+        state.setCurrentZoom(currentZoom + difference * alpha);
+    }
+
     public void setFocusPosition(Vec3 position) {
         state.setFocusPosition(position);
     }

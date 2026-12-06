@@ -3,6 +3,8 @@ package com.mantodea.minecrpg.client;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -45,6 +47,10 @@ public final class ClientWorldHandler {
         cameraViewActive = false;
     }
 
+    private Vec3 getPlayerFocusPosition(Player player) {
+        return player.position().add(0, player.getBbHeight() * 0.75, 0);
+    }
+
     @SubscribeEvent 
     public void onLoggingIn(ClientPlayerNetworkEvent.LoggingIn event) {
         activateCameraView();
@@ -72,7 +78,9 @@ public final class ClientWorldHandler {
             return;
 
         if (currentLevel == null) {
-            runtime.getCameraSystem().onWorldJoin(minecraft.player.position());
+            runtime.getCameraSystem().onWorldJoin(
+                getPlayerFocusPosition(minecraft.player)
+            );
 
             activateCameraView();
 
@@ -82,7 +90,9 @@ public final class ClientWorldHandler {
         }
 
         if (currentLevel != level) {
-            runtime.getCameraSystem().onDimensionChange(minecraft.player.position());
+            runtime.getCameraSystem().onDimensionChange(
+                getPlayerFocusPosition(minecraft.player)
+            );
 
             currentLevel = level;
         }

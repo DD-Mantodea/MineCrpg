@@ -15,6 +15,10 @@ public class CameraState {
 
     private float zoom;
 
+    private float currentZoom;
+
+    private float previousZoom;
+
     private float yaw;
 
     private float previousYaw;
@@ -25,12 +29,17 @@ public class CameraState {
 
     public CameraState(CameraConfig config, Vec3 focusPosition) {
         this.config = Objects.requireNonNull(config);
+
         this.focusPosition = Objects.requireNonNull(focusPosition);
         this.previousFocusPosition = this.focusPosition;
 
         this.zoom = config.getDefaultZoom();
+        this.currentZoom = this.zoom;
+        this.previousZoom = this.zoom;
+
         this.yaw = config.getYaw();
         this.previousYaw = this.yaw;
+
         this.mode = CameraMode.FREE;
         this.followTarget = null;
     }
@@ -61,6 +70,18 @@ public class CameraState {
 
     public float getZoom() {
         return zoom;
+    }
+
+    public float getCurrentZoom() {
+        return currentZoom;
+    }
+
+    public float getPreviousZoom() {
+        return previousZoom;
+    }
+
+    public void setCurrentZoom(float currentZoom) {
+        this.currentZoom = currentZoom;
     }
 
     public float getYaw() {
@@ -96,6 +117,7 @@ public class CameraState {
     public void beginTick() {
         previousFocusPosition = focusPosition;
         previousYaw = yaw;
+        previousZoom = currentZoom;
     }
 
     public Vec3 getInterpolatedFocusPosition(float partialTick) {
@@ -112,6 +134,10 @@ public class CameraState {
         var delta = (yaw - previousYaw + 540.0f) % 360.0f - 180.0f;
 
         return previousYaw + delta * partialTick;
+    }
+
+    public float getInterpolatedZoom(float partialTick) {
+        return previousZoom + (currentZoom - previousZoom) * partialTick;
     }
 
     public void follow(CameraTarget target) {
@@ -134,6 +160,8 @@ public class CameraState {
         this.previousFocusPosition = this.focusPosition;
         this.velocity = Vec3.ZERO;
         this.zoom = config.getDefaultZoom();
+        this.currentZoom = this.zoom;
+        this.previousZoom = this.zoom;
         this.yaw = config.getYaw();
         this.previousYaw = this.yaw;
         this.mode = CameraMode.FREE;

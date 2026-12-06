@@ -69,6 +69,8 @@ public class CameraInputHandler {
 
         state.beginTick();
 
+        controller.zoom(TICK_DELTA_TIME);
+
         if (minecraft.player == null) {
             state.setVelocity(Vec3.ZERO);
 
@@ -141,6 +143,9 @@ public class CameraInputHandler {
     @SubscribeEvent
     public void onMouseScroll(InputEvent.MouseScrollingEvent event) {
         if (!runtime.getCameraSystem().hasWorld())
+            return;
+
+        if (Minecraft.getInstance().screen != null)
             return;
 
         if (event.getScrollDeltaY() == 0.0)
