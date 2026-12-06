@@ -9,11 +9,11 @@ public final class CameraController {
         this.state = state;
     }
 
-    public void Move(float forward, float right, float deltaTime) {
-        if (Float.isInfinite(forward) || Float.isInfinite(right) || Float.isInfinite(deltaTime) || deltaTime <= 0)
+    public void move(float forward, float right, float deltaTime) {
+        if (!Float.isFinite(forward) || !Float.isFinite(right) || !Float.isFinite(deltaTime) || deltaTime <= 0)
             return;
 
-        double length = Math.sqrt(forward * forward + right * right);
+        var length = Math.sqrt(forward * forward + right * right);
 
         if (length > 1) {
             forward /= length;
@@ -24,15 +24,15 @@ public final class CameraController {
         if (forward == 0 && right == 0)
             return;
 
-        float yawRadians = (float) Math.toRadians(state.getConfig().getYaw());
+        var yawRadians = (float) Math.toRadians(state.getConfig().getYaw());
 
-        Vec3 forwardDirection = new Vec3(-Math.sin(yawRadians), 0, Math.cos(yawRadians));
+        var forwardDirection = new Vec3(-Math.sin(yawRadians), 0, Math.cos(yawRadians));
 
-        Vec3 rightDirection = new Vec3(Math.cos(yawRadians), 0, Math.sin(yawRadians));
+        var rightDirection = new Vec3(Math.cos(yawRadians), 0, Math.sin(yawRadians));
 
-        Vec3 movement = forwardDirection.scale(forward).add(rightDirection.scale(right));
+        var movement = forwardDirection.scale(forward).add(rightDirection.scale(right));
 
-        double distance = state.getConfig().getMovementSpeed() * deltaTime;
+        var distance = state.getConfig().getMovementSpeed() * deltaTime;
 
         state.setFocusPosition(state.getFocusPosition().add(movement.scale(distance)));
     }
@@ -42,10 +42,14 @@ public final class CameraController {
     }
 
     public void adjustZoom(float amount) {
-        if (Float.isInfinite(amount))
+        if (!Float.isFinite(amount))
             return;
 
         state.setZoom(state.getZoom() + amount);
+    }
+
+    public void resetZoom() {
+        state.setZoom(state.getConfig().getDefaultZoom());
     }
 
     public CameraState getState() {

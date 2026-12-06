@@ -1,5 +1,6 @@
 package com.mantodea.minecrpg.camera;
 
+import java.util.Objects;
 import java.util.Optional;
 import net.minecraft.world.phys.Vec3;
 
@@ -30,6 +31,8 @@ public final class CameraSystem {
     }
 
     public void onWorldJoin(Vec3 initialFocus) {
+        Objects.requireNonNull(initialFocus);
+
         state = new CameraState(config, initialFocus);
         controller = new CameraController(state);
     }
@@ -39,8 +42,15 @@ public final class CameraSystem {
         controller = null;
     }
 
-    public void onDimensionChange() {
-        if (state != null && state.getMode() == CameraMode.FOLLOW)
+    public void onDimensionChange(Vec3 newFocus) {
+        Objects.requireNonNull(newFocus);
+
+        if (state == null)
+            return;
+
+        if (state.getMode() == CameraMode.FOLLOW)
             state.releaseFollow();
+
+        state.setFocusPosition(newFocus);
     }
 }

@@ -1,44 +1,42 @@
 package com.mantodea.minecrpg.camera;
 
 public class CameraConfig {
-    private float yaw;
+    private final float yaw;
 
-    private float pitch;
+    private final float pitch;
 
-    private float defaultZoom;
+    private final float defaultZoom;
 
-    private float minZoom;
+    private final float minZoom;
 
-    private float maxZoom;
+    private final float maxZoom;
 
-    private float movementSpeed;
+    private final float movementSpeed;
 
-    private float followSmoothing;
+    private final float followSmoothing;
 
-    private float nearPlane;
+    private final float nearPlane;
 
-    private float farPlane;
+    private final float farPlane;
 
     public CameraConfig(float yaw, float pitch, float defaultZoom, float minZoom, float maxZoom, float movementSpeed, float followSmoothing, float nearPlane, float farPlane) {
-        if (minZoom < 0 || maxZoom < minZoom) {
+        if (!Float.isFinite(yaw) || !Float.isFinite(pitch)) 
+            throw new IllegalArgumentException("Invalid camera angles");
+        
+        if (!Float.isFinite(minZoom) || !Float.isFinite(maxZoom) || minZoom <= 0 || maxZoom < minZoom)
             throw new IllegalArgumentException("Invalid zoom range");
-        }
 
-        if (defaultZoom < minZoom || defaultZoom > maxZoom) {
+        if (!Float.isFinite(defaultZoom) || defaultZoom < minZoom || defaultZoom > maxZoom)
             throw new IllegalArgumentException("Default zoom is outside the allowed range");
-        }
 
-        if (movementSpeed <= 0) {
+        if (!Float.isFinite(movementSpeed) || movementSpeed <= 0)
             throw new IllegalArgumentException("Movement speed must be positive");
-        }
 
-        if (followSmoothing <= 0) {
+        if (!Float.isFinite(followSmoothing) || followSmoothing <= 0)
             throw new IllegalArgumentException("Follow smoothing must be positive");
-        }
 
-        if (nearPlane < 0 || farPlane <= nearPlane) {
+        if (!Float.isFinite(nearPlane) || !Float.isFinite(farPlane) || nearPlane < 0 || farPlane <= nearPlane)
             throw new IllegalArgumentException("Invalid clipping planes");
-        }
 
         this.yaw = yaw;
         this.pitch = pitch;

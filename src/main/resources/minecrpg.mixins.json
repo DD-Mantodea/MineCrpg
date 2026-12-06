@@ -3,6 +3,9 @@
   "package": "com.mantodea.minecrpg.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [],
+  "client": [
+    "CameraMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   },

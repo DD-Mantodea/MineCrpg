@@ -18,7 +18,7 @@ public class CameraState {
     public CameraState(CameraConfig config, Vec3 focusPosition) {
         this.config = Objects.requireNonNull(config);
         this.focusPosition = Objects.requireNonNull(focusPosition);
-        
+
         this.zoom = config.getDefaultZoom();
         this.mode = CameraMode.FREE;
         this.followTarget = null;
@@ -41,6 +41,9 @@ public class CameraState {
     }
 
     public void setZoom(float zoom) {
+        if (!Float.isFinite(zoom))
+            return;
+
         this.zoom = Math.clamp(
             zoom,
             config.getMinZoom(),
@@ -69,5 +72,12 @@ public class CameraState {
     public void setCinematicMode() {
         this.followTarget = null;
         this.mode = CameraMode.CINEMATIC;
+    }
+
+    public void reset(Vec3 focusPosition) {
+        this.focusPosition = Objects.requireNonNull(focusPosition);
+        this.zoom = config.getDefaultZoom();
+        this.mode = CameraMode.FREE;
+        this.followTarget = null;
     }
 }
