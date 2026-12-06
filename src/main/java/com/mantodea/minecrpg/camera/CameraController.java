@@ -29,7 +29,7 @@ public final class CameraController {
 
         var config = state.getConfig();
 
-        var yawRadians = (float) Math.toRadians(config.getYaw());
+        var yawRadians = (float) Math.toRadians(state.getYaw());
 
         var forwardDirection = new Vec3(-Math.sin(yawRadians), 0, Math.cos(yawRadians));
 
@@ -61,6 +61,13 @@ public final class CameraController {
         state.setFocusPosition(
             state.getFocusPosition().add(currentVelocity.scale(deltaTime))
         );
+    }
+
+    public void rotate(float deltaYaw) {
+        if (!Float.isFinite(deltaYaw))
+            return;
+
+        state.setYaw(state.getYaw() + deltaYaw);
     }
 
     public void setFocusPosition(Vec3 position) {

@@ -42,6 +42,12 @@ public class CameraConfig {
         if (!Float.isFinite(nearPlane) || !Float.isFinite(farPlane) || nearPlane < 0 || farPlane <= nearPlane)
             throw new IllegalArgumentException("Invalid clipping planes");
 
+        if (!Float.isFinite(movementAcceleration) || movementAcceleration <= 0)
+            throw new IllegalArgumentException("Movement acceleration must be positive");
+
+        if (!Float.isFinite(movementDeceleration) || movementDeceleration <= 0)
+            throw new IllegalArgumentException("Movement deceleration must be positive");
+
         this.yaw = yaw;
         this.pitch = pitch;
         this.defaultZoom = defaultZoom;
@@ -62,7 +68,7 @@ public class CameraConfig {
             32.0f,
             12.0f,
             64.0f,
-            20.0f,
+            30.0f,
             8.0f,
             0.05f,
             256.0f,

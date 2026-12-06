@@ -19,4 +19,10 @@ public final class ClientRuntime {
     public CameraSystem getCameraSystem() {
         return cameraSystem;
     }
+
+    public void onWorldLeave() {
+        cameraInputHandler.resetMouseRotation();
+
+        cameraSystem.onWorldLeave();
+    }
 }

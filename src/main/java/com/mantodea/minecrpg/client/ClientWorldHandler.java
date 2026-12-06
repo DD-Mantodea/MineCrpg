@@ -54,7 +54,7 @@ public final class ClientWorldHandler {
     public void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         deactivateCameraView();
         
-        runtime.getCameraSystem().onWorldLeave();
+        runtime.onWorldLeave();
 
         currentLevel = null;
     }

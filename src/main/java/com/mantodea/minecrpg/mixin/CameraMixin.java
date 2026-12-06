@@ -42,7 +42,7 @@ public abstract class CameraMixin {
             minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 
         
-        var yaw = state.getConfig().getYaw();
+        var yaw = state.getInterpolatedYaw(partialTick);
         var pitch = state.getConfig().getPitch();
         
         var yawRadians = Math.toRadians(yaw);

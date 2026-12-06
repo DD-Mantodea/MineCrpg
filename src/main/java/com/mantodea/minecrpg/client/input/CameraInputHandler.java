@@ -1,6 +1,7 @@
 package com.mantodea.minecrpg.client.input;
 
-import com.mantodea.minecrpg.camera.CameraState;
+import org.lwjgl.glfw.GLFW;
+
 import com.mantodea.minecrpg.client.ClientRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
@@ -15,12 +16,39 @@ public class CameraInputHandler {
 
     private static final float ZOOM_STEP = 2.0f;
 
+    private static final float ROTATION_SPEED = 90.0f;
+
+    private static final float MOUSE_ROTATION_SENSITIVITY = 0.25f;
+
+    private boolean rotatingWithMouse;
+
+    private double lastMouseX;
+
     private final ClientRuntime runtime;
 
     public CameraInputHandler(ClientRuntime runtime) {
         this.runtime = runtime;
 
         NeoForge.EVENT_BUS.register(this);
+    }
+
+    public void resetMouseRotation() {
+        rotatingWithMouse = false;
+    }
+
+    private void suppressVanillaRotationKeys(Minecraft minecraft) {
+        var dropKey = minecraft.options.keyDrop;
+
+        var inventoryKey = minecraft.options.keyInventory;
+
+        dropKey.setDown(false);
+        inventoryKey.setDown(false);
+
+        while (dropKey.consumeClick()) {
+        }
+
+        while (inventoryKey.consumeClick()) {
+        }
     }
 
     @SubscribeEvent
@@ -48,17 +76,21 @@ public class CameraInputHandler {
         }
 
         if (minecraft.screen != null) {
+            rotatingWithMouse = false;
+
             controller.move(0, 0, TICK_DELTA_TIME);
+
+            return;
+        }
+
+        if (minecraft.level == null) {
+            resetMouseRotation();
 
             return;
         }
 
         while (CameraKeyMappings.RESET_ZOOM.consumeClick())
             controller.resetZoom();
-
-        runtime.getCameraSystem()
-            .getState()
-            .ifPresent(CameraState::beginTick);
 
         var options = minecraft.options;
 
@@ -78,8 +110,32 @@ public class CameraInputHandler {
         if (options.keyLeft.isDown())
             right -= 1.0f;
 
-        if (controller != null)
-            controller.move(forward, right, TICK_DELTA_TIME);
+        var window = minecraft.getWindow().getWindow();
+
+        var rotateLeft = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_Q) == GLFW.GLFW_PRESS;
+
+        var rotateRight = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_E) == GLFW.GLFW_PRESS;
+
+        var rotationDirection = (rotateLeft ? 1.0f : 0.0f) - (rotateRight ? 1.0f : 0.0f);
+
+        if (rotationDirection != 0.0f) 
+            controller.rotate(rotationDirection * ROTATION_SPEED * TICK_DELTA_TIME);
+
+        if (rotatingWithMouse) {
+            var currentMouseX = minecraft.mouseHandler.xpos();
+
+            var deltaX = currentMouseX - lastMouseX;
+
+            controller.rotate(
+                (float) (-deltaX * MOUSE_ROTATION_SENSITIVITY)
+            );
+
+            lastMouseX = currentMouseX;
+        }
+
+        controller.move(forward, right, TICK_DELTA_TIME);
+
+        suppressVanillaRotationKeys(minecraft);
     }
 
     @SubscribeEvent
@@ -97,6 +153,35 @@ public class CameraInputHandler {
                     (float) (-event.getScrollDeltaY() * ZOOM_STEP)
                 )
             );
+
+        event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public void onMouseButton(InputEvent.MouseButton.Pre event) {
+        if (event.getButton() != GLFW.GLFW_MOUSE_BUTTON_MIDDLE)
+            return;
+
+        var minecraft = Minecraft.getInstance();
+
+        if (event.getAction() == GLFW.GLFW_RELEASE) {
+            rotatingWithMouse = false;
+
+            return;
+        }
+
+        if (event.getAction() != GLFW.GLFW_PRESS)
+            return;
+
+        if (minecraft.level == null || minecraft.screen != null)
+            return;
+
+        if (runtime.getCameraSystem().getState().isEmpty())
+            return;
+
+        rotatingWithMouse = true;
+
+        lastMouseX = minecraft.mouseHandler.xpos();
 
         event.setCanceled(true);
     }
@@ -120,5 +205,23 @@ public class CameraInputHandler {
         input.down = false;
         input.left = false;
         input.right = false;
+    }
+
+    @SubscribeEvent 
+    public void onKeyInput(InputEvent.Key event) {
+        var minecraft = Minecraft.getInstance();
+
+        if (minecraft.level == null || minecraft.screen != null)
+            return;
+
+        if (runtime.getCameraSystem().getState().isEmpty())
+            return;
+
+        var key = event.getKey();
+
+        if (key != GLFW.GLFW_KEY_Q && key != GLFW.GLFW_KEY_E)
+            return;
+
+        suppressVanillaRotationKeys(minecraft);
     }
 }

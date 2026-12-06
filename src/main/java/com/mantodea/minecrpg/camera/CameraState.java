@@ -15,6 +15,10 @@ public class CameraState {
 
     private float zoom;
 
+    private float yaw;
+
+    private float previousYaw;
+
     private CameraMode mode;
 
     private CameraTarget followTarget;
@@ -25,6 +29,8 @@ public class CameraState {
         this.previousFocusPosition = this.focusPosition;
 
         this.zoom = config.getDefaultZoom();
+        this.yaw = config.getYaw();
+        this.previousYaw = this.yaw;
         this.mode = CameraMode.FREE;
         this.followTarget = null;
     }
@@ -57,6 +63,17 @@ public class CameraState {
         return zoom;
     }
 
+    public float getYaw() {
+        return yaw;
+    }
+
+    public void setYaw(float yaw) {
+        if (!Float.isFinite(yaw))
+            return;
+
+        this.yaw = (yaw % 360.0f + 360.0f) % 360.0f;
+    }
+
     public void setZoom(float zoom) {
         if (!Float.isFinite(zoom))
             return;
@@ -78,6 +95,7 @@ public class CameraState {
 
     public void beginTick() {
         previousFocusPosition = focusPosition;
+        previousYaw = yaw;
     }
 
     public Vec3 getInterpolatedFocusPosition(float partialTick) {
@@ -87,6 +105,13 @@ public class CameraState {
     public void synchronizeFocusPosition(Vec3 focusPosition) {
         this.focusPosition = Objects.requireNonNull(focusPosition);
         this.previousFocusPosition = this.focusPosition;
+        this.velocity = Vec3.ZERO;
+    }
+
+    public float getInterpolatedYaw(float partialTick) {
+        var delta = (yaw - previousYaw + 540.0f) % 360.0f - 180.0f;
+
+        return previousYaw + delta * partialTick;
     }
 
     public void follow(CameraTarget target) {
@@ -109,6 +134,8 @@ public class CameraState {
         this.previousFocusPosition = this.focusPosition;
         this.velocity = Vec3.ZERO;
         this.zoom = config.getDefaultZoom();
+        this.yaw = config.getYaw();
+        this.previousYaw = this.yaw;
         this.mode = CameraMode.FREE;
         this.followTarget = null;
     }
