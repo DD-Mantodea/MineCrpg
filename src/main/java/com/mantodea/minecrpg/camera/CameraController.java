@@ -21,23 +21,46 @@ public final class CameraController {
             right /= length;
         }
 
-        if (forward == 0 && right == 0)
-            return;
+        if (state.getMode() != CameraMode.FREE) {
+            state.setVelocity(Vec3.ZERO);
 
-        if (state.getMode() != CameraMode.FREE)
             return;
+        }
 
-        var yawRadians = (float) Math.toRadians(state.getConfig().getYaw());
+        var config = state.getConfig();
+
+        var yawRadians = (float) Math.toRadians(config.getYaw());
 
         var forwardDirection = new Vec3(-Math.sin(yawRadians), 0, Math.cos(yawRadians));
 
-        var rightDirection = new Vec3(Math.cos(yawRadians), 0, Math.sin(yawRadians));
+        var rightDirection = new Vec3(-Math.cos(yawRadians), 0, -Math.sin(yawRadians));
 
         var movement = forwardDirection.scale(forward).add(rightDirection.scale(right));
 
-        var distance = state.getConfig().getMovementSpeed() * deltaTime;
+        var targetVelocity = movement.scale(config.getMovementSpeed());
 
-        state.setFocusPosition(state.getFocusPosition().add(movement.scale(distance)));
+        var currentVelocity = state.getVelocity();
+
+        var acceleration = movement.lengthSqr() > 0 
+            ? config.getMovementAcceleration()
+            : config.getMovementDeceleration();
+
+        var velocityDifference = targetVelocity.subtract(currentVelocity);
+
+        var maxVelocityChange = acceleration * deltaTime;
+
+        var differenceLength = velocityDifference.length();
+
+        if (differenceLength <= maxVelocityChange)
+            currentVelocity = targetVelocity;
+        else
+            currentVelocity = currentVelocity.add(velocityDifference.scale(maxVelocityChange / differenceLength));
+
+        state.setVelocity(currentVelocity);
+
+        state.setFocusPosition(
+            state.getFocusPosition().add(currentVelocity.scale(deltaTime))
+        );
     }
 
     public void setFocusPosition(Vec3 position) {

@@ -1,7 +1,9 @@
 package com.mantodea.minecrpg.client.input;
 
+import com.mantodea.minecrpg.camera.CameraState;
 import com.mantodea.minecrpg.client.ClientRuntime;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
@@ -28,15 +30,35 @@ public class CameraInputHandler {
         if (!runtime.getCameraSystem().hasWorld())
             return;
 
-        if (minecraft.player == null || minecraft.screen != null)
+        var controller = runtime.getCameraSystem()
+            .getController()
+            .orElse(null);
+
+        if (controller == null)
             return;
 
+        var state = controller.getState();
+
+        state.beginTick();
+
+        if (minecraft.player == null) {
+            state.setVelocity(Vec3.ZERO);
+
+            return;
+        }
+
+        if (minecraft.screen != null) {
+            controller.move(0, 0, TICK_DELTA_TIME);
+
+            return;
+        }
+
         while (CameraKeyMappings.RESET_ZOOM.consumeClick())
-            runtime.getCameraSystem()
-                .getController()
-                .ifPresent(controller -> 
-                    controller.resetZoom()
-                );
+            controller.resetZoom();
+
+        runtime.getCameraSystem()
+            .getState()
+            .ifPresent(CameraState::beginTick);
 
         var options = minecraft.options;
 
@@ -51,14 +73,10 @@ public class CameraInputHandler {
             forward -= 1.0f;
 
         if (options.keyRight.isDown())
-            right -= 1.0f;
-
-        if (options.keyLeft.isDown())
             right += 1.0f;
 
-        var controller = runtime.getCameraSystem()
-            .getController()
-            .orElse(null);
+        if (options.keyLeft.isDown())
+            right -= 1.0f;
 
         if (controller != null)
             controller.move(forward, right, TICK_DELTA_TIME);

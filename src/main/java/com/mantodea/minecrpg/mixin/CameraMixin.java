@@ -50,7 +50,7 @@ public abstract class CameraMixin {
 
         var horizontalDistance = CAMERA_DISTANCE * Math.cos(pitchRadians);
 
-        var focus = state.getFocusPosition();
+        var focus = state.getInterpolatedFocusPosition(partialTick);
 
         var cameraPosition = new Vec3(
             focus.x + horizontalDistance * Math.sin(yawRadians),

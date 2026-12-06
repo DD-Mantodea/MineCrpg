@@ -51,6 +51,6 @@ public final class CameraSystem {
         if (state.getMode() == CameraMode.FOLLOW)
             state.releaseFollow();
 
-        state.setFocusPosition(newFocus);
+        state.synchronizeFocusPosition(newFocus);
     }
 }

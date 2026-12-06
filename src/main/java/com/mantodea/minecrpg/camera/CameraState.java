@@ -9,6 +9,10 @@ public class CameraState {
 
     private Vec3 focusPosition;
 
+    private Vec3 previousFocusPosition;
+
+    private Vec3 velocity = Vec3.ZERO;
+
     private float zoom;
 
     private CameraMode mode;
@@ -18,6 +22,7 @@ public class CameraState {
     public CameraState(CameraConfig config, Vec3 focusPosition) {
         this.config = Objects.requireNonNull(config);
         this.focusPosition = Objects.requireNonNull(focusPosition);
+        this.previousFocusPosition = this.focusPosition;
 
         this.zoom = config.getDefaultZoom();
         this.mode = CameraMode.FREE;
@@ -30,6 +35,18 @@ public class CameraState {
 
     public Vec3 getFocusPosition() {
         return focusPosition;
+    }
+
+    public Vec3 getPreviousFocusPosition() {
+        return previousFocusPosition;
+    }
+
+    public Vec3 getVelocity() {
+        return velocity;
+    }
+
+    public void setVelocity(Vec3 velocity) {
+        this.velocity = Objects.requireNonNull(velocity);
     }
 
     public void setFocusPosition(Vec3 focusPosition) {
@@ -59,6 +76,19 @@ public class CameraState {
         return followTarget;
     }
 
+    public void beginTick() {
+        previousFocusPosition = focusPosition;
+    }
+
+    public Vec3 getInterpolatedFocusPosition(float partialTick) {
+        return previousFocusPosition.lerp(focusPosition, partialTick);
+    }
+
+    public void synchronizeFocusPosition(Vec3 focusPosition) {
+        this.focusPosition = Objects.requireNonNull(focusPosition);
+        this.previousFocusPosition = this.focusPosition;
+    }
+
     public void follow(CameraTarget target) {
         this.followTarget = Objects.requireNonNull(target);
         this.mode = CameraMode.FOLLOW;
@@ -76,6 +106,8 @@ public class CameraState {
 
     public void reset(Vec3 focusPosition) {
         this.focusPosition = Objects.requireNonNull(focusPosition);
+        this.previousFocusPosition = this.focusPosition;
+        this.velocity = Vec3.ZERO;
         this.zoom = config.getDefaultZoom();
         this.mode = CameraMode.FREE;
         this.followTarget = null;

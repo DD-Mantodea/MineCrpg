@@ -19,7 +19,11 @@ public class CameraConfig {
 
     private final float farPlane;
 
-    public CameraConfig(float yaw, float pitch, float defaultZoom, float minZoom, float maxZoom, float movementSpeed, float followSmoothing, float nearPlane, float farPlane) {
+    private final float movementAcceleration;
+
+    private final float movementDeceleration;
+
+    public CameraConfig(float yaw, float pitch, float defaultZoom, float minZoom, float maxZoom, float movementSpeed, float followSmoothing, float nearPlane, float farPlane, float movementAcceleration, float movementDeceleration) {
         if (!Float.isFinite(yaw) || !Float.isFinite(pitch)) 
             throw new IllegalArgumentException("Invalid camera angles");
         
@@ -47,6 +51,8 @@ public class CameraConfig {
         this.followSmoothing = followSmoothing;
         this.nearPlane = nearPlane;
         this.farPlane = farPlane;
+        this.movementAcceleration = movementAcceleration;
+        this.movementDeceleration = movementDeceleration;
     }
 
     public CameraConfig() {
@@ -56,10 +62,12 @@ public class CameraConfig {
             32.0f,
             12.0f,
             64.0f,
-            12.0f,
+            20.0f,
             8.0f,
             0.05f,
-            256.0f
+            256.0f,
+            40.0f,
+            60.0f
         );
     }
 
@@ -97,5 +105,13 @@ public class CameraConfig {
 
     public float getFarPlane() {
         return farPlane;
+    }
+
+    public float getMovementAcceleration() {
+        return movementAcceleration;
+    }
+
+    public float getMovementDeceleration() {
+        return movementDeceleration;
     }
 }
