@@ -8,7 +8,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 public class CameraInputHandler {
@@ -36,21 +35,6 @@ public class CameraInputHandler {
 
     public void resetMouseRotation() {
         rotatingWithMouse = false;
-    }
-
-    private void suppressVanillaRotationKeys(Minecraft minecraft) {
-        var dropKey = minecraft.options.keyDrop;
-
-        var inventoryKey = minecraft.options.keyInventory;
-
-        dropKey.setDown(false);
-        inventoryKey.setDown(false);
-
-        while (dropKey.consumeClick()) {
-        }
-
-        while (inventoryKey.consumeClick()) {
-        }
     }
 
     @SubscribeEvent
@@ -145,8 +129,6 @@ public class CameraInputHandler {
         }
 
         controller.move(forward, right, TICK_DELTA_TIME);
-
-        suppressVanillaRotationKeys(minecraft);
     }
 
     @SubscribeEvent
@@ -199,44 +181,5 @@ public class CameraInputHandler {
         lastMouseY = minecraft.mouseHandler.ypos();
 
         event.setCanceled(true);
-    }
-
-    @SubscribeEvent 
-    public void onMovementInputUpdate(MovementInputUpdateEvent event) {
-        var minecraft = Minecraft.getInstance();
-
-        if (!runtime.getCameraSystem().hasWorld())
-            return;
-
-        if (event.getEntity() != minecraft.player)
-            return;
-
-        var input = event.getInput();
-
-        input.forwardImpulse = 0.0f;
-        input.leftImpulse = 0.0f;
-
-        input.up = false;
-        input.down = false;
-        input.left = false;
-        input.right = false;
-    }
-
-    @SubscribeEvent 
-    public void onKeyInput(InputEvent.Key event) {
-        var minecraft = Minecraft.getInstance();
-
-        if (minecraft.level == null || minecraft.screen != null)
-            return;
-
-        if (runtime.getCameraSystem().getState().isEmpty())
-            return;
-
-        var key = event.getKey();
-
-        if (key != GLFW.GLFW_KEY_Q && key != GLFW.GLFW_KEY_E)
-            return;
-
-        suppressVanillaRotationKeys(minecraft);
     }
 }
