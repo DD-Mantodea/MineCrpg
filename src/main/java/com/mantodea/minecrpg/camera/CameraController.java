@@ -24,6 +24,9 @@ public final class CameraController {
         if (forward == 0 && right == 0)
             return;
 
+        if (state.getMode() != CameraMode.FREE)
+            return;
+
         var yawRadians = (float) Math.toRadians(state.getConfig().getYaw());
 
         var forwardDirection = new Vec3(-Math.sin(yawRadians), 0, Math.cos(yawRadians));

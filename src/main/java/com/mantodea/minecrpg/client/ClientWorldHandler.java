@@ -47,21 +47,7 @@ public final class ClientWorldHandler {
 
     @SubscribeEvent 
     public void onLoggingIn(ClientPlayerNetworkEvent.LoggingIn event) {
-        var minecraft = Minecraft.getInstance();
-
-        var level = minecraft.level;
-
-        if (level == null)
-            return;
-
-        if (currentLevel == level && runtime.getCameraSystem().hasWorld())
-            return;
-
-        runtime.getCameraSystem().onWorldJoin(event.getPlayer().position());
-
         activateCameraView();
-
-        currentLevel = level;
     }
 
     @SubscribeEvent 
