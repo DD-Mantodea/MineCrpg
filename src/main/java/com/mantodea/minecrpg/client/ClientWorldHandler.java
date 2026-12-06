@@ -79,6 +79,9 @@ public final class ClientWorldHandler {
 
         var level = minecraft.level;
 
+        if (cameraViewActive && minecraft.options.getCameraType() != CameraType.THIRD_PERSON_BACK)
+            minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+
         if (level == null || minecraft.player == null)
             return;
 

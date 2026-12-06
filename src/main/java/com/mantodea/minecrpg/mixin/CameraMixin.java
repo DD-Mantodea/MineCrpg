@@ -7,6 +7,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import com.mantodea.minecrpg.client.MineCrpgClient;
 import net.minecraft.client.Camera;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.Vec3;
@@ -22,7 +24,7 @@ public abstract class CameraMixin {
     protected abstract void setPosition(double x, double y, double z);
 
     @Shadow
-    protected abstract void setRotation(float yaw, float pitch, float roll);
+    protected abstract void setRotation(float yaw, float pitch);
 
     @Inject(method = "setup", at = @At("TAIL"))
     private void minecrpg$applyCamera(BlockGetter level, Entity entity, boolean detached, boolean thirdPersonReverse, float partialTick, CallbackInfo ci) {
@@ -33,6 +35,12 @@ public abstract class CameraMixin {
 
         if (state == null)
             return;
+
+        var minecraft = Minecraft.getInstance();
+        
+        if (minecraft.options.getCameraType() != CameraType.THIRD_PERSON_BACK)
+            minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+
         
         var yaw = state.getConfig().getYaw();
         var pitch = state.getConfig().getPitch();
@@ -45,12 +53,12 @@ public abstract class CameraMixin {
         var focus = state.getFocusPosition();
 
         var cameraPosition = new Vec3(
-            focus.x - horizontalDistance * Math.sin(yawRadians),
+            focus.x + horizontalDistance * Math.sin(yawRadians),
             focus.y + CAMERA_DISTANCE * Math.sin(pitchRadians),
             focus.z - horizontalDistance * Math.cos(yawRadians)
         );
 
-        setRotation(yaw, pitch, 0.0F);
+        setRotation(yaw, pitch);
         setPosition(cameraPosition.x, cameraPosition.y, cameraPosition.z);
 
         this.detached = true;
