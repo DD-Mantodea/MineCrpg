@@ -10,9 +10,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public final class CameraCollisionResolver {
-    private static final double COLLISION_RADIUS = 0.15;
+    private static final double COLLISION_RADIUS = 0.5;
 
-    private static final double COLLISION_MARGIN = 0.05;
+    private static final double COLLISION_MARGIN = 0.15;
     
     private static final double START_IGNORE_DISTANCE = 0.5;
 
@@ -50,7 +50,7 @@ public final class CameraCollisionResolver {
 
         for (var shape : collisionGetter.getBlockCollisions(entity, searchBounds)) {
             for (var obstacle : shape.toAabbs()) {
-                if (!intersectsSphere(start, obstacle, COLLISION_RADIUS))
+                if (!intersectsSphere(end, obstacle, COLLISION_RADIUS))
                     continue;
 
                 collisionIntervals.addAll(
