@@ -17,9 +17,13 @@ public record NavigationPath(
 
         nodes = new ArrayList<>(nodes);
         edges = new ArrayList<>(edges);
-
-        if (!nodes.isEmpty() && edges.size() != nodes.size() - 1)
+        
+        if (edges.size() != Math.max(0, nodes.size() - 1))
             throw new IllegalArgumentException("Path edge count must be one less than node count");
+
+        for (var node : nodes)
+            if (node == null)
+                throw new IllegalArgumentException("Path cannot contain null nodes");
 
         for (var i = 0; i < edges.size(); i++) {
             var edge = edges.get(i);

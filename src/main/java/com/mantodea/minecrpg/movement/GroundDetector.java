@@ -14,7 +14,7 @@ public final class GroundDetector {
 
     public ArrayList<SupportResult> findSupports(CollisionGetter level, Vec3 footPos, double halfWidth, double halfDepth, double maxRise, double maxDrop) {
         if (level == null || footPos == null)
-            return null;
+            throw new IllegalArgumentException("Level and foot position cannot be null");
 
         if (halfWidth <= 0 || halfDepth <= 0 || maxRise < 0 || maxDrop < 0
             || !Double.isFinite(halfWidth)
@@ -99,10 +99,16 @@ public final class GroundDetector {
 
     public boolean canOccupy(CollisionGetter level, Vec3 footPos, double halfWidth, double height, double halfDepth) {
         if (level == null || footPos == null)
-            return false;
+            throw new IllegalArgumentException("Level and foot position cannot be null");
 
-        if (halfWidth <= 0.0 || height <= 0.0 || halfDepth <= 0.0)
-            throw new IllegalArgumentException("Invalid occupancy dimensions");
+        if (!Double.isFinite(halfWidth) || halfWidth <= 0.0
+            || !Double.isFinite(height) || height <= 0.0
+            || !Double.isFinite(halfDepth) || halfDepth <= 0.0
+            || !Double.isFinite(footPos.x)
+            || !Double.isFinite(footPos.y)
+            || !Double.isFinite(footPos.z)
+        )
+            throw new IllegalArgumentException("Invalid occupancy parameters");
 
         var bounds = new AABB(
             footPos.x - halfWidth,

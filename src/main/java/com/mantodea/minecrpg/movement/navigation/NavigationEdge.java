@@ -8,7 +8,10 @@ public record NavigationEdge(NavigationNode from, NavigationNode to, NavigationM
         if (movementType == null)
             throw new IllegalArgumentException("Movement type cannot be null");
 
-        if (!Double.isFinite(cost) || cost < 0)
+        if (from.equals(to))
+            throw new IllegalArgumentException("Edge endpoints cannot be identical");
+
+        if (!Double.isFinite(cost) || cost <= 0)
             throw new IllegalArgumentException("Edge cost must be finite and non-negative");
     }
 }
