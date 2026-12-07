@@ -1,9 +1,7 @@
 package com.mantodea.minecrpg.client.input;
 
 import org.lwjgl.glfw.GLFW;
-
 import com.mantodea.minecrpg.client.ClientRuntime;
-
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -37,6 +35,25 @@ public class VanillaInputHandler {
                 
             }
         }
+    }
+
+    @SubscribeEvent 
+    public void onMouseButton(InputEvent.MouseButton.Pre event) {
+        var minecraft = Minecraft.getInstance();
+
+        if (minecraft.level == null || minecraft.player == null)
+            return;
+
+        if (minecraft.screen != null)
+            return;
+
+        if (!runtime.getCameraSystem().hasWorld())
+            return;
+
+        var button = event.getButton();
+
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT || button == GLFW.GLFW_MOUSE_BUTTON_RIGHT)
+            event.setCanceled(true);
     }
 
     @SubscribeEvent 
