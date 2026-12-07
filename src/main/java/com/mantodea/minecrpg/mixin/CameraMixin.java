@@ -1,5 +1,8 @@
 package com.mantodea.minecrpg.mixin;
 
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -17,6 +20,22 @@ import net.minecraft.world.level.BlockGetter;
 
 @Mixin(Camera.class)
 public abstract class CameraMixin {
+    @Shadow
+    @Final 
+    private Vector3f forwards;
+
+    @Shadow 
+    @Final 
+    private Vector3f left;
+
+    @Shadow 
+    @Final 
+    private Vector3f up;
+
+    @Shadow 
+    @Final 
+    private Quaternionf rotation;
+
     @Shadow 
     private boolean detached;
 
@@ -55,6 +74,10 @@ public abstract class CameraMixin {
         setPosition(position.x, position.y, position.z);
 
         setRotation(yaw, pitch);
+
+        forwards.set(0, 0, -1.0f).rotate(rotation);
+        left.set(-1.0f, 0, 0).rotate(rotation);
+        up.set(0, 1.0f, 0).rotate(rotation);
 
         this.detached = true;
     }

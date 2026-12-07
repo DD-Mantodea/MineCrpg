@@ -120,8 +120,8 @@ public final class MouseTargetingHandler {
 
         var minecraftWindow = minecraft.getWindow();
 
-        var width = minecraftWindow.getGuiScaledWidth();
-        var height = minecraftWindow.getGuiScaledHeight();
+        var width = minecraftWindow.getWidth();
+        var height = minecraftWindow.getHeight();
 
         if (width <= 0 || height <= 0) {
             targetLevel = level;
@@ -144,7 +144,7 @@ public final class MouseTargetingHandler {
             return;
         }
 
-        var leftScale = (float) (1.0 - 2.0 * mouseX / width);
+        var leftScale = (float) (2.0 * mouseX / width - 1.0);
         var upScale = (float) (1.0 - 2.0 * mouseY / height);
 
         var rayDirection = camera.getNearPlane()
@@ -201,5 +201,7 @@ public final class MouseTargetingHandler {
 
         clickedLevel = minecraft.level;
         clickedTarget = currentTarget;
+
+        runtime.getNavigationController().handleMoveClick(minecraft.level, minecraft.player, clickedTarget);
     }
 }

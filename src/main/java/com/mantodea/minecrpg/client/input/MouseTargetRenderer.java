@@ -37,12 +37,6 @@ public final class MouseTargetRenderer {
 
         var handler = runtime.getMouseTargetingHandler();
 
-        var start = handler.getRayStart();
-        var end = handler.getRayEnd();
-
-        if (start == null || end == null)
-            return;
-
         var cameraPosition = event.getCamera().getPosition();
         var poseStack = event.getPoseStack();
 
@@ -53,8 +47,6 @@ public final class MouseTargetRenderer {
         var consumer = bufferSource.getBuffer(RenderType.lines());
 
         var target = handler.getCurrentTarget(minecraft.level).orElse(null);
-
-        renderLine(consumer, poseStack, start, end, new Color(255, 220, 50));
 
         if (target != null)
             renderMarker(consumer, poseStack, target, new Color(50, 255, 100));
@@ -83,13 +75,15 @@ public final class MouseTargetRenderer {
     private void renderLine(VertexConsumer consumer, PoseStack poseStack, Vec3 start, Vec3 end, Color color) {
         var pose = poseStack.last();
 
+        var direction = end.subtract(start).normalize();
+
         consumer.addVertex(pose, (float) start.x, (float) start.y, (float) start.z)
-            .setColor(color.r(), color.g(), color.b(), 255)
-            .setNormal(pose, 0, 1, 0);
+            .setColor(color.r(), color.g(), color.b(), color.a())
+            .setNormal(pose, (float) direction.x, (float) direction.y, (float) direction.z);
 
         consumer.addVertex(pose, (float) end.x, (float) end.y, (float) end.z)
-            .setColor(color.r(), color.g(), color.b(), 255)
-            .setNormal(pose, 0, 1, 0);
+            .setColor(color.r(), color.g(), color.b(), color.a())
+            .setNormal(pose, (float) direction.x, (float) direction.y, (float) direction.z);
     }
 
     private record Color(int r, int g, int b, int a) {

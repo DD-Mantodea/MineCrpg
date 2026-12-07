@@ -80,7 +80,7 @@ public class CameraConfig {
             20.0f,
             90.0f,
             32.0f,
-            12.0f,
+            4.0f,
             64.0f,
             30.0f,
             8.0f,
