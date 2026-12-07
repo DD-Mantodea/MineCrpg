@@ -51,8 +51,16 @@ public final class NavigationNeighborGenerator {
         addIfInRange(candidates, new Vec3(target.x, position.y, target.z), position, searchRadius);
 
         for (var shape : level.getBlockCollisions(null, bounds))
-            for (var box : shape.toAabbs())
+            for (var box : shape.toAabbs()) {
+                if (box.maxY <= position.y + CLEARANCE)
+                    continue;
+
                 addObstacleCorners(candidates, box, position.y, settings.halfWidth(), settings.halfDepth(), position, searchRadius);
+            
+                var topCenter = new Vec3((box.minX + box.maxX) * 0.5, position.y, (box.minZ + box.maxZ) * 0.5);
+
+                addIfInRange(candidates, topCenter, position, searchRadius);
+            }
     
         return candidates;
     }
@@ -127,32 +135,56 @@ public final class NavigationNeighborGenerator {
     }
 
     private boolean hasClearMovement(CollisionGetter level, Vec3 start, Vec3 end, NavigationSettings settings) {
-        var bounds = new AABB(
-            Math.min(start.x, end.x) - settings.halfWidth(),
-            Math.min(start.y, end.y),
-            Math.min(start.z, end.z) - settings.halfDepth(),
-            Math.max(start.x, end.x) + settings.halfWidth(),
-            Math.max(start.y, end.y) + settings.height(),
-            Math.max(start.z, end.z) + settings.halfDepth()
-        );
+        var dY = end.y - start.y;
 
-        for (var shape : level.getBlockCollisions(null, bounds)) 
-            for (var box : shape.toAabbs()) {
-                var expanded = new AABB(
-                    box.minX - settings.halfWidth(),
-                    box.minY - settings.height(),
-                    box.minZ - settings.halfDepth(),
-                    box.maxX + settings.halfWidth(),
-                    box.maxY,
-                    box.maxZ + settings.halfDepth()
-                );
+        if (Math.abs(dY) < 1.0E-7)
+            return hasClearSegment(level, start, end, settings);
 
-                if (segmentIntersectsAABB(start, end, expanded))
-                    return false;
-            }
+        if (dY > 0) {
+            var raisedStart = new Vec3(start.x, end.y, start.z);
 
-        return true;
+            return hasClearSegment(level, raisedStart, end, settings)
+                && hasClearSegment(level, start, raisedStart, settings);
+        }
+
+        var loweredEnd = new Vec3(end.x, start.y, end.z);
+
+        return hasClearSegment(level, start, loweredEnd, settings)
+            && hasClearSegment(level, loweredEnd, end, settings);
     }
+
+    private boolean hasClearSegment(CollisionGetter level, Vec3 start, Vec3 end, NavigationSettings settings) {
+    var bounds = new AABB(
+        Math.min(start.x, end.x) - settings.halfWidth(),
+        Math.min(start.y, end.y),
+        Math.min(start.z, end.z) - settings.halfDepth(),
+        Math.max(start.x, end.x) + settings.halfWidth(),
+        Math.max(start.y, end.y) + settings.height(),
+        Math.max(start.z, end.z) + settings.halfDepth()
+    );
+
+    var minFootY = Math.min(start.y, end.y);
+
+    for (var shape : level.getBlockCollisions(null, bounds))
+        for (var box : shape.toAabbs()) {
+            if (box.maxY <= minFootY + 1.0E-7)
+                continue;
+
+            var expanded = new AABB(
+                box.minX - settings.halfWidth(),
+                box.minY - settings.height(),
+                box.minZ - settings.halfDepth(),
+                box.maxX + settings.halfWidth(),
+                box.maxY,
+                box.maxZ + settings.halfDepth()
+            );
+
+            if (segmentIntersectsAABB(start, end, expanded))
+                return false;
+        }
+
+    return true;
+}
 
     private boolean segmentIntersectsAABB(Vec3 start, Vec3 end, AABB box) {
         var starts = new double[] {
