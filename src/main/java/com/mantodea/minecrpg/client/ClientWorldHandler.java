@@ -1,5 +1,7 @@
 package com.mantodea.minecrpg.client;
 
+import org.checkerframework.checker.units.qual.min;
+
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -47,6 +49,13 @@ public final class ClientWorldHandler {
         cameraViewActive = false;
     }
 
+    private void ensureMouseCursorVisible() {
+        var mouseHandler = Minecraft.getInstance().mouseHandler;
+
+        if (mouseHandler.isMouseGrabbed())
+            mouseHandler.releaseMouse();
+    }
+
     private Vec3 getPlayerFocusPosition(Player player) {
         return player.position().add(0, player.getBbHeight() * 0.75, 0);
     }
@@ -77,6 +86,9 @@ public final class ClientWorldHandler {
         if (level == null || minecraft.player == null)
             return;
 
+        if (minecraft.screen == null)
+            ensureMouseCursorVisible();
+
         if (currentLevel == null) {
             runtime.getCameraSystem().onWorldJoin(
                 getPlayerFocusPosition(minecraft.player)
@@ -90,13 +102,13 @@ public final class ClientWorldHandler {
         }
 
         if (currentLevel != level) {
+            runtime.getPathPreviewState().clear();
+
             runtime.getCameraSystem().onDimensionChange(
                 getPlayerFocusPosition(minecraft.player)
             );
 
             currentLevel = level;
         }
-
-
     }
 }

@@ -25,6 +25,10 @@ public class CameraInputHandler {
 
     private double lastMouseY;
 
+    private double savedMouseX;
+
+    private double savedMouseY;
+
     private final ClientRuntime runtime;
 
     public CameraInputHandler(ClientRuntime runtime) {
@@ -34,6 +38,17 @@ public class CameraInputHandler {
     }
 
     public void resetMouseRotation() {
+        if (!rotatingWithMouse)
+            return;
+
+        var minecraft = Minecraft.getInstance();
+
+        var window = minecraft.getWindow().getWindow();
+
+        GLFW.glfwSetInputMode(window, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_NORMAL);
+
+        GLFW.glfwSetCursorPos(window, savedMouseX, savedMouseY);
+
         rotatingWithMouse = false;
     }
 
@@ -64,7 +79,7 @@ public class CameraInputHandler {
         }
 
         if (minecraft.screen != null) {
-            rotatingWithMouse = false;
+            resetMouseRotation();
 
             controller.move(0, 0, TICK_DELTA_TIME);
 
@@ -161,7 +176,7 @@ public class CameraInputHandler {
         var minecraft = Minecraft.getInstance();
 
         if (event.getAction() == GLFW.GLFW_RELEASE) {
-            rotatingWithMouse = false;
+            resetMouseRotation();
 
             return;
         }
@@ -175,10 +190,15 @@ public class CameraInputHandler {
         if (runtime.getCameraSystem().getState().isEmpty())
             return;
 
+        savedMouseX = minecraft.mouseHandler.xpos();
+        savedMouseY = minecraft.mouseHandler.ypos();
+
+        lastMouseX = savedMouseX;
+        lastMouseY = savedMouseY;
+
         rotatingWithMouse = true;
 
-        lastMouseX = minecraft.mouseHandler.xpos();
-        lastMouseY = minecraft.mouseHandler.ypos();
+        GLFW.glfwSetInputMode(minecraft.getWindow().getWindow(), GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_DISABLED);
 
         event.setCanceled(true);
     }

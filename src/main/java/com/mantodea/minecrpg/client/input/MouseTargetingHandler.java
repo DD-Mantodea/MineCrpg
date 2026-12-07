@@ -1,0 +1,169 @@
+package com.mantodea.minecrpg.client.input;
+
+import java.util.Optional;
+import org.lwjgl.glfw.GLFW;
+import com.mantodea.minecrpg.client.ClientRuntime;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.common.NeoForge;
+
+public final class MouseTargetingHandler {
+    private final ClientRuntime runtime;
+
+    private ClientLevel targetLevel;
+
+    private BlockHitResult currentTarget;
+
+    private ClientLevel clickedLevel;
+
+    private BlockHitResult clickedTarget;
+
+    public MouseTargetingHandler(ClientRuntime runtime) {
+        this.runtime = runtime;
+
+        NeoForge.EVENT_BUS.register(this);
+    }
+
+    public Optional<BlockHitResult> getCurrentTarget(ClientLevel level) {
+        if (level == null || targetLevel != level)
+            return Optional.empty();
+
+        return Optional.ofNullable(currentTarget);
+    }
+
+    public Optional<BlockHitResult> consumeClickedTarget(ClientLevel level) {
+        if (level == null || clickedLevel != level) {
+            clickedLevel = null;
+            clickedTarget = null;
+
+            return Optional.empty();
+        }
+
+        var result = clickedTarget;
+
+        clickedLevel = null;
+        clickedTarget = null;
+
+        return Optional.ofNullable(result);
+    }
+
+    public void clear() {
+        targetLevel = null;
+        currentTarget = null;
+
+        clickedLevel = null;
+        clickedTarget = null;
+    }
+
+    private void updateTarget(Minecraft minecraft) {
+        var level = minecraft.level;
+
+        if (level == null || minecraft.player == null || minecraft.screen != null) {
+            targetLevel = null;
+            currentTarget = null;
+
+            return;
+        }
+
+        var window = minecraft.getWindow().getWindow();
+
+        if (GLFW.glfwGetInputMode(window, GLFW.GLFW_CURSOR) == GLFW.GLFW_CURSOR_DISABLED) {
+            targetLevel = level;
+            currentTarget = null;
+
+            return;
+        }
+
+        var camera = minecraft.gameRenderer.getMainCamera();
+
+        if (!camera.isInitialized()) {
+            targetLevel = level;
+            currentTarget = null;
+
+            return;
+        }
+
+        var minecraftWindow = minecraft.getWindow();
+
+        var width = minecraftWindow.getWidth();
+        var height = minecraftWindow.getHeight();
+
+        if (width <= 0 || height <= 0) {
+            targetLevel = level;
+            currentTarget = null;
+
+            return;
+        }
+
+        var mouseX = minecraft.mouseHandler.xpos();
+        var mouseY = minecraft.mouseHandler.ypos();
+
+        if (mouseX < 0 || mouseX > width || mouseY < 0 || mouseY > height) {
+            targetLevel = level;
+            currentTarget = null;
+
+            return;
+        }
+
+        var leftScale = (float) (1.0 - 2.0 * mouseX / width);
+        var upScale = (float) (1.0 - 2.0 * mouseY / height);
+
+        var rayDirection = camera.getNearPlane()
+            .getPointOnPlane(leftScale, upScale)
+            .normalize();
+
+        var rayStart = camera.getPosition();
+
+        var rayEnd = rayStart.add(
+            rayDirection.scale(runtime.getCameraSystem().getConfig().getFarPlane())
+        );
+
+        var hitResult = level.clip(
+            new ClipContext(rayStart, rayEnd, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, minecraft.player)
+        );
+
+        targetLevel = level;
+
+        currentTarget = hitResult.getType() == BlockHitResult.Type.BLOCK 
+            ? hitResult
+            : null;
+    }
+    
+    @SubscribeEvent
+    public void onRenderLevelStage(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES)
+            return;
+
+        updateTarget(Minecraft.getInstance());
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
+    public void onMouseButton(InputEvent.MouseButton.Pre event) {
+        if (event.getButton() != GLFW.GLFW_MOUSE_BUTTON_LEFT)
+            return;
+
+        if (event.getAction() != GLFW.GLFW_PRESS)
+            return;
+
+        var minecraft = Minecraft.getInstance();
+
+        if (minecraft.level == null || minecraft.player == null || minecraft.screen == null)
+            return;
+
+        if (!runtime.getCameraSystem().hasWorld())
+            return;
+
+        event.setCanceled(true);
+
+        updateTarget(minecraft);
+
+        clickedLevel = minecraft.level;
+        clickedTarget = currentTarget;
+    }
+}

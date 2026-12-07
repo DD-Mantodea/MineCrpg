@@ -3,6 +3,9 @@ package com.mantodea.minecrpg.client;
 import com.mantodea.minecrpg.camera.CameraSystem;
 import com.mantodea.minecrpg.client.input.CameraInputHandler;
 import com.mantodea.minecrpg.client.input.VanillaInputHandler;
+import com.mantodea.minecrpg.client.input.MouseTargetingHandler;
+import com.mantodea.minecrpg.client.navigation.PathPreviewRenderer;
+import com.mantodea.minecrpg.client.navigation.PathPreviewState;
 
 public final class ClientRuntime {
     private final CameraSystem cameraSystem;
@@ -13,20 +16,39 @@ public final class ClientRuntime {
 
     private final VanillaInputHandler vanillaInputHandler;
 
+    private final MouseTargetingHandler mouseTargetingHandler;
+
+    private final PathPreviewState pathPreviewState;
+
+    private final PathPreviewRenderer pathPreviewRenderer;
+
     public ClientRuntime() {
         cameraSystem = new CameraSystem();
+
+        pathPreviewState = new PathPreviewState();
+        pathPreviewRenderer = new PathPreviewRenderer(pathPreviewState);
+
         worldHandler = new ClientWorldHandler(this);
         cameraInputHandler = new CameraInputHandler(this);
         vanillaInputHandler = new VanillaInputHandler(this);
+        mouseTargetingHandler = new MouseTargetingHandler(this);
     }
 
     public CameraSystem getCameraSystem() {
         return cameraSystem;
     }
 
+    public PathPreviewState getPathPreviewState() {
+        return pathPreviewState;
+    }
+
     public void onWorldLeave() {
         cameraInputHandler.resetMouseRotation();
 
+        pathPreviewState.clear();
+
         cameraSystem.onWorldLeave();
+
+        mouseTargetingHandler.clear();
     }
 }

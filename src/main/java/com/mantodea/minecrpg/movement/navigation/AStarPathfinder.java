@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.List;
 import java.util.PriorityQueue;
 
 import com.mantodea.minecrpg.movement.GroundDetector;
@@ -54,11 +53,16 @@ public final class AStarPathfinder {
 
         var startNode = new NavigationNode(start);
 
-        if (!startSupported || !groundDetector.canOccupy(level, target, settings.halfWidth(), settings.height(), settings.halfDepth()))
-            return new NavigationPath(new ArrayList<>(List.of(startNode)), new ArrayList<>(), false, 0);
+        if (!startSupported || !groundDetector.canOccupy(level, target, settings.halfWidth(), settings.height(), settings.halfDepth())) {
+            var nodes = new ArrayList<NavigationNode>();
+
+            nodes.add(startNode);
+
+            return new NavigationPath(nodes, new ArrayList<>(), false, 0);
+        }
 
         var openSet = new PriorityQueue<SearchEntry>(
-            Comparator.comparingDouble(SearchEntry::estimatedRemainingCost)
+            Comparator.comparingDouble(SearchEntry::estimatedTotalCost)
             .thenComparingDouble(SearchEntry::estimatedRemainingCost)
         );
 
