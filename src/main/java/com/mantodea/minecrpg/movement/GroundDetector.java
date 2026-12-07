@@ -12,11 +12,19 @@ public final class GroundDetector {
 
     public GroundDetector() {}
 
-    public SupportResult findSupport(CollisionGetter level, Vec3 footPos, double halfWidth, double halfDepth, double maxRise, double maxDrop) {
+    public ArrayList<SupportResult> findSupports(CollisionGetter level, Vec3 footPos, double halfWidth, double halfDepth, double maxRise, double maxDrop) {
         if (level == null || footPos == null)
             return null;
 
-        if (halfWidth <= 0 || halfDepth <= 0 || maxDrop < 0)
+        if (halfWidth <= 0 || halfDepth <= 0 || maxRise < 0 || maxDrop < 0
+            || !Double.isFinite(halfWidth)
+            || !Double.isFinite(halfDepth)
+            || !Double.isFinite(maxRise)
+            || !Double.isFinite(maxDrop)
+            || !Double.isFinite(footPos.x)
+            || !Double.isFinite(footPos.y)
+            || !Double.isFinite(footPos.z)
+        )
             throw new IllegalArgumentException("Invalid support query dimensions");
 
         var minX = footPos.x - halfWidth;
@@ -63,6 +71,8 @@ public final class GroundDetector {
 
         var footArea = halfWidth * 2 * halfDepth * 2;
 
+        var results = new ArrayList<SupportResult>();
+
         for (var entry : supportLayers.entrySet()) {
             var supportedArea = calculateUnionArea(entry.getValue());
 
@@ -71,10 +81,16 @@ public final class GroundDetector {
 
             var supportRatio = Math.min(1.0, supportedArea / footArea);
 
-            return new SupportResult(entry.getKey(), supportedArea, supportRatio);
+            results.add(new SupportResult(entry.getKey(), supportedArea, supportRatio));
         }
 
-        return null;
+        return new ArrayList<>(results);
+    }
+
+    public SupportResult findSupport(CollisionGetter level, Vec3 footPos, double halfWidth, double halfDepth, double maxRise, double maxDrop) {
+        var results = findSupports(level, footPos, halfWidth, halfDepth, maxRise, maxDrop);
+        
+        return results.isEmpty() ? null : results.get(0);
     }
 
     public SupportResult findSupport(CollisionGetter level, Vec3 footPos, double halfWidth, double halfDepth, double maxDrop) {
