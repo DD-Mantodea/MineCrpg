@@ -4,6 +4,7 @@ import com.mantodea.minecrpg.camera.CameraSystem;
 import com.mantodea.minecrpg.client.input.CameraInputHandler;
 import com.mantodea.minecrpg.client.input.VanillaInputHandler;
 import com.mantodea.minecrpg.client.input.MouseTargetingHandler;
+import com.mantodea.minecrpg.client.input.MouseTargetRenderer;
 import com.mantodea.minecrpg.client.navigation.PathPreviewRenderer;
 import com.mantodea.minecrpg.client.navigation.PathPreviewState;
 
@@ -18,9 +19,11 @@ public final class ClientRuntime {
 
     private final MouseTargetingHandler mouseTargetingHandler;
 
-    private final PathPreviewState pathPreviewState;
+    private final MouseTargetRenderer mouseTargetRenderer;
 
     private final PathPreviewRenderer pathPreviewRenderer;
+
+    private final PathPreviewState pathPreviewState;
 
     public ClientRuntime() {
         cameraSystem = new CameraSystem();
@@ -32,6 +35,7 @@ public final class ClientRuntime {
         cameraInputHandler = new CameraInputHandler(this);
         vanillaInputHandler = new VanillaInputHandler(this);
         mouseTargetingHandler = new MouseTargetingHandler(this);
+        mouseTargetRenderer = new MouseTargetRenderer(this);
     }
 
     public CameraSystem getCameraSystem() {
@@ -40,6 +44,10 @@ public final class ClientRuntime {
 
     public PathPreviewState getPathPreviewState() {
         return pathPreviewState;
+    }
+
+    public MouseTargetingHandler getMouseTargetingHandler() {
+        return mouseTargetingHandler;
     }
 
     public void onWorldLeave() {

@@ -1,7 +1,5 @@
 package com.mantodea.minecrpg.client;
 
-import org.checkerframework.checker.units.qual.min;
-
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;

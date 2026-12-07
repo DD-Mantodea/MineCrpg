@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
@@ -19,6 +20,10 @@ public final class MouseTargetingHandler {
     private ClientLevel targetLevel;
 
     private BlockHitResult currentTarget;
+
+    private Vec3 rayStart;
+
+    private Vec3 rayEnd;
 
     private ClientLevel clickedLevel;
 
@@ -35,6 +40,21 @@ public final class MouseTargetingHandler {
             return Optional.empty();
 
         return Optional.ofNullable(currentTarget);
+    }
+
+    public Vec3 getRayStart() {
+        return rayStart;
+    }
+
+    public Vec3 getRayEnd() {
+        return rayEnd;
+    }
+
+    public Optional<BlockHitResult> getClickedTarget(ClientLevel level) {
+        if (level == null || clickedLevel != level)
+            return Optional.empty();
+
+        return Optional.ofNullable(clickedTarget);
     }
 
     public Optional<BlockHitResult> consumeClickedTarget(ClientLevel level) {
@@ -57,6 +77,9 @@ public final class MouseTargetingHandler {
         targetLevel = null;
         currentTarget = null;
 
+        rayStart = null;
+        rayEnd = null;
+
         clickedLevel = null;
         clickedTarget = null;
     }
@@ -67,6 +90,8 @@ public final class MouseTargetingHandler {
         if (level == null || minecraft.player == null || minecraft.screen != null) {
             targetLevel = null;
             currentTarget = null;
+            rayStart = null;
+            rayEnd = null;
 
             return;
         }
@@ -76,6 +101,8 @@ public final class MouseTargetingHandler {
         if (GLFW.glfwGetInputMode(window, GLFW.GLFW_CURSOR) == GLFW.GLFW_CURSOR_DISABLED) {
             targetLevel = level;
             currentTarget = null;
+            rayStart = null;
+            rayEnd = null;
 
             return;
         }
@@ -85,18 +112,22 @@ public final class MouseTargetingHandler {
         if (!camera.isInitialized()) {
             targetLevel = level;
             currentTarget = null;
+            rayStart = null;
+            rayEnd = null;
 
             return;
         }
 
         var minecraftWindow = minecraft.getWindow();
 
-        var width = minecraftWindow.getWidth();
-        var height = minecraftWindow.getHeight();
+        var width = minecraftWindow.getGuiScaledWidth();
+        var height = minecraftWindow.getGuiScaledHeight();
 
         if (width <= 0 || height <= 0) {
             targetLevel = level;
             currentTarget = null;
+            rayStart = null;
+            rayEnd = null;
 
             return;
         }
@@ -107,6 +138,8 @@ public final class MouseTargetingHandler {
         if (mouseX < 0 || mouseX > width || mouseY < 0 || mouseY > height) {
             targetLevel = level;
             currentTarget = null;
+            rayStart = null;
+            rayEnd = null;
 
             return;
         }
@@ -118,9 +151,9 @@ public final class MouseTargetingHandler {
             .getPointOnPlane(leftScale, upScale)
             .normalize();
 
-        var rayStart = camera.getPosition();
+        rayStart = camera.getPosition();
 
-        var rayEnd = rayStart.add(
+        rayEnd = rayStart.add(
             rayDirection.scale(runtime.getCameraSystem().getConfig().getFarPlane())
         );
 
@@ -133,6 +166,9 @@ public final class MouseTargetingHandler {
         currentTarget = hitResult.getType() == BlockHitResult.Type.BLOCK 
             ? hitResult
             : null;
+
+        if (currentTarget != null)
+            rayEnd = currentTarget.getLocation();
     }
     
     @SubscribeEvent
@@ -153,7 +189,7 @@ public final class MouseTargetingHandler {
 
         var minecraft = Minecraft.getInstance();
 
-        if (minecraft.level == null || minecraft.player == null || minecraft.screen == null)
+        if (minecraft.level == null || minecraft.player == null || minecraft.screen != null)
             return;
 
         if (!runtime.getCameraSystem().hasWorld())
