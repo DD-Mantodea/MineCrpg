@@ -1,0 +1,153 @@
+package com.mantodea.minecrpg.client.navigation;
+
+import com.mantodea.minecrpg.navigation.core.compact.CompactHeightfieldBuilder;
+import com.mantodea.minecrpg.navigation.core.compact.ErosionBuilder;
+import com.mantodea.minecrpg.navigation.core.contour.ContourBuilder;
+import com.mantodea.minecrpg.navigation.core.detail.DetailMeshBuilder;
+import com.mantodea.minecrpg.navigation.core.distance.DistanceFieldBuilder;
+import com.mantodea.minecrpg.navigation.core.heightfield.Heightfield;
+import com.mantodea.minecrpg.navigation.core.heightfield.HeightfieldFilter;
+import com.mantodea.minecrpg.navigation.core.heightfield.HeightfieldRasterizer;
+import com.mantodea.minecrpg.navigation.core.heightfield.NavigationAreas;
+import com.mantodea.minecrpg.navigation.core.navmesh.NavMesh;
+import com.mantodea.minecrpg.navigation.core.navmesh.NavMeshBuilder;
+import com.mantodea.minecrpg.navigation.core.polymesh.PolyMeshBuilder;
+import com.mantodea.minecrpg.navigation.core.region.RegionFilter;
+import com.mantodea.minecrpg.navigation.core.region.WatershedRegionBuilder;
+
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+
+public final class ClientNavMeshBuilder {
+    private ClientNavMeshBuilder() {}
+
+    public static NavMesh build(ClientLevel level, BlockPos minInclusive, BlockPos maxExclusive, Settings settings) {
+        if (level == null || minInclusive == null || maxExclusive == null || settings == null)
+            throw new IllegalArgumentException("Arguments must be non-null");
+
+        var minX = minInclusive.getX();
+        var minY = minInclusive.getY();
+        var minZ = minInclusive.getZ();
+
+        var maxX = maxExclusive.getX();
+        var maxY = maxExclusive.getY();
+        var maxZ = maxExclusive.getZ();
+
+        if (maxX <= minX || maxY <= minY || maxZ <= minZ)
+            throw new IllegalArgumentException("Invalid build bounds");
+
+        if (minY < level.getMinBuildHeight() || maxY > level.getMaxBuildHeight())
+            throw new IllegalArgumentException("Build bounds exceed world height");
+
+        var width = (int) Math.ceil((maxX - minX) / settings.cellSize());
+
+        var depth = (int) Math.ceil((maxZ - minZ) / settings.cellSize());
+
+        var heightfield = new Heightfield(minX, minZ, width, depth, minY, maxY, settings.cellSize(), settings.cellHeight());
+
+        rasterizeWorld(level, minX, minY, minZ, maxX, maxY, maxZ, heightfield);
+
+        HeightfieldFilter.filter(heightfield, settings.walkableHeight(), settings.walkableClimb());
+
+        var compactHeightfield = CompactHeightfieldBuilder.build(heightfield, settings.walkableHeight(), settings.walkableClimb());
+
+        if (compactHeightfield.getSpanCount() == 0)
+            return null;
+
+        ErosionBuilder.erode(compactHeightfield, settings.erosionRadius());
+
+        var distanceField = DistanceFieldBuilder.build(compactHeightfield);
+
+        var regionSet = WatershedRegionBuilder.build(compactHeightfield, distanceField);
+
+        regionSet = RegionFilter.filter(compactHeightfield, regionSet, settings.minRegionSize(), settings.mergeRegionSize());
+
+        if (regionSet.getRegionCount() == 0)
+            return null;
+
+        var contourSet = ContourBuilder.build(compactHeightfield, regionSet, settings.maxSimplificationError(), settings.maxEdgeLength(), settings.contourBuildFlags());
+
+        if (contourSet.isEmpty())
+            return null;
+
+        var polyMesh = PolyMeshBuilder.build(contourSet, settings.maxVerticesPerPolygon());
+
+        if (polyMesh.getPolygonCount() == 0)
+            return null;
+
+        var detailMesh = DetailMeshBuilder.buildPolyMeshDetail(polyMesh, compactHeightfield, regionSet, settings.detailSampleDistance(), settings.detailSampleMaxError());
+
+        if (detailMesh == null)
+            return null;
+
+        return NavMeshBuilder.build(polyMesh, detailMesh);
+    }
+
+    private static void rasterizeWorld(ClientLevel level, int minX, int minY, int minZ, int maxX, int maxY, int maxZ, Heightfield heightfield) {
+        var position = new BlockPos.MutableBlockPos();
+
+        for (var z = minZ; z < maxZ; z++) {
+            for (var x = minX; x < maxX; x++) {
+                position.set(x, minY, z);
+
+                if (!level.hasChunk(x >> 4, z >> 4))
+                    throw new IllegalStateException("Cannot build NavMesh from an unloaded chunk at " + position);
+
+                for (var y = minY; y < maxY; y++) {
+                    position.set(x, y, z);
+
+                    var state = level.getBlockState(position);
+
+                    var collisionShape = state.getCollisionShape(level, position);
+
+                    if (collisionShape.isEmpty())
+                        continue;
+
+                    HeightfieldRasterizer.rasterize(collisionShape, x, y, z, heightfield, NavigationAreas.GROUND.get());
+                }
+            }
+        }
+    }
+    
+    public record Settings(
+        double cellSize,
+        double cellHeight,
+        int walkableHeight,
+        int walkableClimb,
+        int erosionRadius,
+        int minRegionSize,
+        int mergeRegionSize,
+        double maxSimplificationError,
+        int maxEdgeLength,
+        int contourBuildFlags,
+        int maxVerticesPerPolygon,
+        float detailSampleDistance,
+        float detailSampleMaxError
+    ) {
+        public Settings {
+            if (!Double.isFinite(cellSize) || cellSize <= 0)
+                throw new IllegalArgumentException("Cell size must be positive and finite");
+
+            if (!Double.isFinite(cellHeight) || cellHeight <= 0)
+                throw new IllegalArgumentException("Cell height must be positive and finite");
+
+            if (walkableHeight <= 0 || walkableClimb < 0 || erosionRadius < 0)
+                throw new IllegalArgumentException("Invalid walkable dimensions");
+
+            if (minRegionSize < 0 || mergeRegionSize < 0)
+                throw new IllegalArgumentException("Invalid region sizes");
+
+            if (!Double.isFinite(maxSimplificationError) || maxSimplificationError < 0)
+                throw new IllegalArgumentException("Invalid simplification error");
+
+            if (maxEdgeLength < 0 || maxVerticesPerPolygon < 3)
+                throw new IllegalArgumentException("Invalid polygon settings");
+
+            if (!Float.isFinite(detailSampleDistance) || detailSampleDistance < 0)
+                throw new IllegalArgumentException("Invalid detail sample distance");
+
+            if (!Float.isFinite(detailSampleMaxError) || detailSampleMaxError < 0)
+                throw new IllegalArgumentException("Invalid detail sample max error");
+        }
+    }
+}

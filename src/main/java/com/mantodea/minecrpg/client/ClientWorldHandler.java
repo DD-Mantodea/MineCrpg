@@ -1,8 +1,12 @@
 package com.mantodea.minecrpg.client;
 
+import com.mantodea.minecrpg.client.navigation.ClientNavMeshBuilder;
+import com.mantodea.minecrpg.client.navigation.ClientNavMeshRenderer;
+
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -93,6 +97,32 @@ public final class ClientWorldHandler {
             );
 
             activateCameraView();
+
+            var playerPosition = minecraft.player.blockPosition();
+
+            var radius = 1000;
+
+            var minInclusive = new BlockPos(playerPosition.getX() - radius, level.getMinBuildHeight(), playerPosition.getZ() - radius);
+
+            var maxExclusive = new BlockPos(playerPosition.getX() + radius + 1, level.getMaxBuildHeight(), playerPosition.getZ() + radius + 1);
+
+            var settings = new ClientNavMeshBuilder.Settings(
+                0.3,
+                0.2,
+                2,
+                1,
+                1,
+                8,
+                20,
+                1.3,
+                0,
+                0,
+                6,
+                1.8f,
+                0.2f
+            );
+
+            runtime.rebuildNavMesh(level, minInclusive, maxExclusive, settings);
 
             currentLevel = level;
 
