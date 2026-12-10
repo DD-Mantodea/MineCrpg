@@ -100,8 +100,6 @@ public final class ClientWorldHandler {
         }
 
         if (currentLevel != level) {
-            runtime.getPathPreviewState().clear();
-
             runtime.getCameraSystem().onDimensionChange(
                 getPlayerFocusPosition(minecraft.player)
             );

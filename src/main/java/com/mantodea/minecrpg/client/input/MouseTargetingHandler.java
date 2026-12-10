@@ -201,7 +201,5 @@ public final class MouseTargetingHandler {
 
         clickedLevel = minecraft.level;
         clickedTarget = currentTarget;
-
-        runtime.getNavigationController().handleMoveClick(minecraft.level, minecraft.player, clickedTarget);
     }
 }
