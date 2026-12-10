@@ -100,25 +100,33 @@ public final class ClientWorldHandler {
 
             var playerPosition = minecraft.player.blockPosition();
 
-            var radius = 1000;
+            var radius = 500;
 
-            var minInclusive = new BlockPos(playerPosition.getX() - radius, level.getMinBuildHeight(), playerPosition.getZ() - radius);
+            var minInclusive = new BlockPos(
+                playerPosition.getX() - radius, 
+                level.getMinBuildHeight(), 
+                playerPosition.getZ() - radius
+            );
 
-            var maxExclusive = new BlockPos(playerPosition.getX() + radius + 1, level.getMaxBuildHeight(), playerPosition.getZ() + radius + 1);
+            var maxExclusive = new BlockPos(
+                playerPosition.getX() + radius, 
+                level.getMaxBuildHeight(), 
+                playerPosition.getZ() + radius
+            );
 
             var settings = new ClientNavMeshBuilder.Settings(
-                0.3,
+                0.2,
                 0.2,
                 2,
-                1,
+                3,
                 1,
                 8,
                 20,
-                1.3,
+                0.5,
                 0,
                 0,
                 6,
-                1.8f,
+                0.6f,
                 0.2f
             );
 

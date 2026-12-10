@@ -154,7 +154,7 @@ public final class DetailMeshBuilder {
                 var offset = j * 3;
 
                 vertices[offset] += (float) mesh.getOriginX();
-                vertices[offset + 1] += (float) (mesh.getMinY() + cellHeight);
+                vertices[offset + 1] += (float) mesh.getMinY();
                 vertices[offset + 2] += (float) mesh.getOriginZ();
             }
 

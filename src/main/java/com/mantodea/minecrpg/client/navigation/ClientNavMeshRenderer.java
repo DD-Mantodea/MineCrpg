@@ -107,6 +107,7 @@ public final class ClientNavMeshRenderer {
                 addSurfaceVertex(consumer, pose, ax, ay, az, normal, color);
                 addSurfaceVertex(consumer, pose, bx, by, bz, normal, color);
                 addSurfaceVertex(consumer, pose, cx, cy, cz, normal, color);
+                addSurfaceVertex(consumer, pose, cx, cy, cz, normal, color);
             }
         }
     }
@@ -137,7 +138,7 @@ public final class ClientNavMeshRenderer {
     private Vec3 toWorldPosition(PolyMesh mesh, PolyMeshVertex vertex, double offset) {
         return new Vec3(
             mesh.getOriginX() + vertex.x() * mesh.getCellSize(),
-            mesh.getMinY() + vertex.y() * mesh.getCellSize() + offset,
+            mesh.getMinY() + vertex.y() * mesh.getCellHeight() + offset,
             mesh.getOriginZ() + vertex.z() * mesh.getCellSize()
         );
     }
