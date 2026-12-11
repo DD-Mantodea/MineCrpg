@@ -2,6 +2,8 @@ package com.mantodea.minecrpg.navigation.core.heightfield;
 
 import java.util.ArrayList;
 
+import com.mantodea.minecrpg.navigation.core.NavigationVoxel;
+
 public final class Heightfield {
     private final double originX;
     
@@ -15,13 +17,9 @@ public final class Heightfield {
     
     private final double maxY;
 
-    private final double cellSize;
-
-    private final double cellHeight;
-
     private final ArrayList<HeightfieldCell> cells = new ArrayList<>();
 
-    public Heightfield(double originX, double originZ, int width, int depth, double minY, double maxY, double cellSize, double cellHeight) {
+    public Heightfield(double originX, double originZ, int width, int depth, double minY, double maxY) {
         if (!Double.isFinite(originX) || !Double.isFinite(originZ))
             throw new IllegalArgumentException("Invalid origin");
 
@@ -31,18 +29,12 @@ public final class Heightfield {
         if (!Double.isFinite(minY) || !Double.isFinite(maxY) || maxY <= minY)
             throw new IllegalArgumentException("Invalid vertical bounds");
 
-        if (!Double.isFinite(cellSize) || cellSize <= 0)
-            throw new IllegalArgumentException("Invalid cell size");
-
-        if (!Double.isFinite(cellHeight) || cellHeight <= 0)
-            throw new IllegalArgumentException("Invalid cell height");
-
         var cellCount = (long) width * depth;
 
         if (cellCount > Integer.MAX_VALUE)
             throw new IllegalArgumentException("Heightfield is too large");
 
-        var heightCount = Math.ceil((maxY - minY) / cellHeight);
+        var heightCount = Math.ceil((maxY - minY) / NavigationVoxel.SIZE);
 
         if (heightCount > Integer.MAX_VALUE)
             throw new IllegalArgumentException("Heightfield vertical range is too large");
@@ -53,8 +45,6 @@ public final class Heightfield {
         this.depth = depth;
         this.minY = minY;
         this.maxY = maxY;
-        this.cellSize = cellSize;
-        this.cellHeight = cellHeight;
 
         for (var z = 0; z < depth; z++)
             for (var x = 0; x < width; x++)
@@ -85,14 +75,6 @@ public final class Heightfield {
         return maxY;
     }
 
-    public double getCellSize() {
-        return cellSize;
-    }
-
-    public double getCellHeight() {
-        return cellHeight;
-    }
-
     public HeightfieldCell getCell(int x, int z) {
         if (x < 0 || x >= width || z < 0 || z >= depth)
             throw new IndexOutOfBoundsException("Cell outside Heightfield");
@@ -104,8 +86,8 @@ public final class Heightfield {
         if (!Double.isFinite(worldX) || !Double.isFinite(worldZ))
             return null;
 
-        var x = (int) Math.floor((worldX - originX) / cellSize);
-        var z = (int) Math.floor((worldZ - originZ) / cellSize);
+        var x = (int) Math.floor((worldX - originX) / NavigationVoxel.SIZE);
+        var z = (int) Math.floor((worldZ - originZ) / NavigationVoxel.SIZE);
         
         if (x < 0 || x >= width || z < 0 || z >= depth)
             return null;
@@ -135,10 +117,10 @@ public final class Heightfield {
         if (clippedMax <= clippedMin)
             return;
 
-        var sMin = (int) Math.floor((clippedMin - minY) / cellHeight);
-        var sMax = (int) Math.ceil((clippedMax - minY) / cellHeight);
+        var sMin = (int) Math.floor((clippedMin - minY) / NavigationVoxel.SIZE);
+        var sMax = (int) Math.ceil((clippedMax - minY) / NavigationVoxel.SIZE);
 
-        var maxHeight = (int) Math.ceil((maxY - minY) / cellHeight);
+        var maxHeight = (int) Math.ceil((maxY - minY) / NavigationVoxel.SIZE);
 
         sMin = Math.max(sMin, 0);
         sMax = Math.min(sMax, maxHeight);
@@ -156,6 +138,6 @@ public final class Heightfield {
     }
 
     public double getWorldY(int heightIndex) {
-        return minY + heightIndex * cellHeight;
+        return minY + heightIndex * NavigationVoxel.SIZE;
     }
 }

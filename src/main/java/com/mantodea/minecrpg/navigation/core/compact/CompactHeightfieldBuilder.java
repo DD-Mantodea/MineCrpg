@@ -36,9 +36,7 @@ public final class CompactHeightfieldBuilder {
             walkableHeight,
             walkableClimb,
             heightfield.getWidth(), 
-            heightfield.getDepth(), 
-            heightfield.getCellSize(),
-            heightfield.getCellHeight(),
+            heightfield.getDepth(),
             cells,
             spans
         );

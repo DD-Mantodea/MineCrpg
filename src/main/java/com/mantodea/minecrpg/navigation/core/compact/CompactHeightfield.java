@@ -2,6 +2,8 @@ package com.mantodea.minecrpg.navigation.core.compact;
 
 import java.util.ArrayList;
 
+import com.mantodea.minecrpg.navigation.core.NavigationVoxel;
+
 public final class CompactHeightfield {
     private final double originX;
 
@@ -19,15 +21,11 @@ public final class CompactHeightfield {
 
     private final int depth;
 
-    private final double cellSize;
-
-    private final double cellHeight;
-
     private final ArrayList<CompactCell> cells;
 
     private final ArrayList<CompactSpan> spans;
 
-    CompactHeightfield(double originX, double originZ, double minY, double maxY, int walkableHeight, int walkableClimb, int width, int depth, double cellSize, double cellHeight, ArrayList<CompactCell> cells, ArrayList<CompactSpan> spans) {
+    CompactHeightfield(double originX, double originZ, double minY, double maxY, int walkableHeight, int walkableClimb, int width, int depth, ArrayList<CompactCell> cells, ArrayList<CompactSpan> spans) {
         this.originX = originX;
         this.originZ = originZ;
         this.minY = minY;
@@ -36,8 +34,6 @@ public final class CompactHeightfield {
         this.walkableClimb = walkableClimb;
         this.width = width;
         this.depth = depth;
-        this.cellSize = cellSize;
-        this.cellHeight = cellHeight;
         this.cells = new ArrayList<>(cells);
         this.spans = new ArrayList<>(spans);
     }
@@ -107,15 +103,7 @@ public final class CompactHeightfield {
         return walkableClimb;
     }
 
-    public double getCellSize() {
-        return cellSize;
-    }
-
-    public double getCellHeight() {
-        return cellHeight;
-    }
-
     public double getWorldY(int heightIndex) {
-        return minY + heightIndex * cellHeight;
+        return minY + heightIndex * NavigationVoxel.SIZE;
     }
 }

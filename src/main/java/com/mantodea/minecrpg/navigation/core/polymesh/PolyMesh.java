@@ -19,26 +19,16 @@ public final class PolyMesh {
 
     private final int depth;
 
-    private final double cellSize;
-
-    private final double cellHeight;
-
     private final double maxEdgeError;
 
     private final int maxVerticesPerPolygon;
 
-    public PolyMesh(ArrayList<PolyMeshVertex> vertices, ArrayList<PolyMeshPolygon> polygons, double originX, double originZ, double minY, double maxY, int width, int depth, double cellSize, double cellHeight, double maxEdgeError, int maxVerticesPerPolygon) {
+    public PolyMesh(ArrayList<PolyMeshVertex> vertices, ArrayList<PolyMeshPolygon> polygons, double originX, double originZ, double minY, double maxY, int width, int depth, double maxEdgeError, int maxVerticesPerPolygon) {
         if (vertices == null || polygons == null)
             throw new IllegalArgumentException("Vertices and polygons must be non-null");
 
         if (width <= 0 || depth <= 0)
             throw new IllegalArgumentException("Mesh dimensions must be positive");
-
-        if (!Double.isFinite(cellSize) || cellSize <= 0)
-            throw new IllegalArgumentException("Cell size must be positive and finite");
-
-        if (!Double.isFinite(cellHeight) || cellHeight <= 0)
-            throw new IllegalArgumentException("Cell height must be positive and finite");
 
         if (!Double.isFinite(maxEdgeError) || maxEdgeError < 0)
             throw new IllegalArgumentException("Max edge error must be non-negative and finite");
@@ -54,8 +44,6 @@ public final class PolyMesh {
         this.maxY = maxY;
         this.width = width;
         this.depth = depth;
-        this.cellSize = cellSize;
-        this.cellHeight = cellHeight;
         this.maxEdgeError = maxEdgeError;
         this.maxVerticesPerPolygon = maxVerticesPerPolygon;
 
@@ -122,14 +110,6 @@ public final class PolyMesh {
 
     public double getDepth() {
         return depth;
-    }
-
-    public double getCellSize() {
-        return cellSize;
-    }
-
-    public double getCellHeight() {
-        return cellHeight;
     }
 
     public double getMaxEdgeError() {

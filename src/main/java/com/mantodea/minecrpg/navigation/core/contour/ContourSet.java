@@ -19,10 +19,6 @@ public final class ContourSet {
 
     private final int depth;
 
-    private final double cellSize;
-
-    private final double cellHeight;
-
     private final double maxError;
 
     public ContourSet(ArrayList<Contour> contours, CompactHeightfield heightfield, double maxError) {
@@ -48,8 +44,6 @@ public final class ContourSet {
         this.maxY = heightfield.getMaxY();
         this.width = heightfield.getWidth();
         this.depth = heightfield.getDepth();
-        this.cellSize = heightfield.getCellSize();
-        this.cellHeight = heightfield.getCellHeight();
         this.maxError = maxError;
     }
 
@@ -94,14 +88,6 @@ public final class ContourSet {
 
     public int getDepth() {
         return depth;
-    }
-
-    public double getCellSize() {
-        return cellSize;
-    }
-
-    public double getCellHeight() {
-        return cellHeight;
     }
 
     public double getMaxError() {

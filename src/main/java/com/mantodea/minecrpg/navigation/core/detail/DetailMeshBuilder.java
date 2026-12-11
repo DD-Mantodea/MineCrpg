@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicReference;
 
+import com.mantodea.minecrpg.navigation.core.NavigationVoxel;
 import com.mantodea.minecrpg.navigation.core.compact.CompactDirection;
 import com.mantodea.minecrpg.navigation.core.compact.CompactHeightfield;
 import com.mantodea.minecrpg.navigation.core.polymesh.PolyMesh;
@@ -62,9 +63,6 @@ public final class DetailMeshBuilder {
         var triangles = new ArrayList<Integer>(512);
         var vertices = new float[256 * 3];
         var polygonVertices = new float[mesh.getMaxVerticesPerPolygon() * 3];
-
-        var polygonCellSize = (float) mesh.getCellSize();
-        var polygonCellHeight = (float) mesh.getCellHeight();
 
         var heightPatch = new HeightPatch();
 
@@ -143,9 +141,9 @@ public final class DetailMeshBuilder {
                 var vertex = mesh.getVertex(indices.get(j));
                 var offset = j * 3;
 
-                polygonVertices[offset] = vertex.x() * polygonCellSize;
-                polygonVertices[offset + 1] = vertex.y() * polygonCellHeight;
-                polygonVertices[offset + 2] = vertex.z() * polygonCellSize;
+                polygonVertices[offset] = vertex.x() * (float) NavigationVoxel.SIZE;
+                polygonVertices[offset + 1] = vertex.y() * (float) NavigationVoxel.SIZE;
+                polygonVertices[offset + 2] = vertex.z() * (float) NavigationVoxel.SIZE;
             }
 
             var boundsOffset = i * 4;
@@ -376,17 +374,6 @@ public final class DetailMeshBuilder {
         destination[0] = vertices[a] - vertices[b];
         destination[1] = vertices[a + 1] - vertices[b + 1];
         destination[2] = vertices[a + 2] - vertices[b + 2];
-    }
-
-    private static void sub(
-        float[] destination,
-        float[] a,
-        float[] vertices,
-        int b
-    ) {
-        destination[0] = a[0] - vertices[b];
-        destination[1] = a[1] - vertices[b + 1];
-        destination[2] = a[2] - vertices[b + 2];
     }
  
     private static void add(float[] destination, float[] a, float[] b, int bIndex) {
@@ -1131,9 +1118,7 @@ public final class DetailMeshBuilder {
 
         triangles.clear();
 
-        var cellSize = (float) compactHeightfield.getCellSize();
-        var inverseCellSize = 1.0f / cellSize;
-        var cellHeight = (float) compactHeightfield.getCellHeight();
+        var inverseCellSize = 1.0f / (float) NavigationVoxel.SIZE;
 
         var minExtent = polyMinExtent(vertices, vertexCount);
 
@@ -1188,12 +1173,12 @@ public final class DetailMeshBuilder {
                         edge[position],
                         edge[position + 1],
                         edge[position + 2],
-                        cellSize,
+                        (float) NavigationVoxel.SIZE,
                         inverseCellSize,
-                        cellHeight,
+                        (float) NavigationVoxel.SIZE,
                         heightSearchRadius,
                         heightPatch
-                    ) * cellHeight;
+                    ) * (float) NavigationVoxel.SIZE;
                 }
 
                 var indices = new int[MAX_VERTS_PER_EDGE];
@@ -1320,9 +1305,9 @@ public final class DetailMeshBuilder {
                         point[0],
                         point[1],
                         point[2],
-                        cellSize,
+                        (float) NavigationVoxel.SIZE,
                         inverseCellSize,
-                        cellHeight,
+                        (float) NavigationVoxel.SIZE,
                         heightSearchRadius,
                         heightPatch
                     ));
@@ -1372,9 +1357,9 @@ public final class DetailMeshBuilder {
 
                     var point = new float[3];
 
-                    point[0] = samples.get(sample) * sampleDist + getJitterX(i) * cellSize * 0.1f;
-                    point[1] = samples.get(sample + 1) * cellHeight;
-                    point[2] = samples.get(sample + 2) * sampleDist + getJitterY(i) * cellSize * 0.1f;
+                    point[0] = samples.get(sample) * sampleDist + getJitterX(i) * (float) NavigationVoxel.SIZE * 0.1f;
+                    point[1] = samples.get(sample + 1) * (float) NavigationVoxel.SIZE;
+                    point[2] = samples.get(sample + 2) * sampleDist + getJitterY(i) * (float) NavigationVoxel.SIZE * 0.1f;
 
                     var distance = distToTriMesh(
                         point,

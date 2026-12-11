@@ -1,5 +1,7 @@
 package com.mantodea.minecrpg.navigation.core.heightfield;
 
+import com.mantodea.minecrpg.navigation.core.NavigationVoxel;
+
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -19,8 +21,8 @@ public final class HeightfieldRasterizer {
         var fieldMinX = heightfield.getOriginX();
         var fieldMinZ = heightfield.getOriginZ();
 
-        var fieldMaxX = fieldMinX + heightfield.getWidth() * heightfield.getCellSize();
-        var fieldMaxZ = fieldMinZ + heightfield.getDepth() * heightfield.getCellSize();
+        var fieldMaxX = fieldMinX + heightfield.getWidth() * NavigationVoxel.SIZE;
+        var fieldMaxZ = fieldMinZ + heightfield.getDepth() * NavigationVoxel.SIZE;
 
         if (aabb.maxX <= fieldMinX || aabb.minX >= fieldMaxX || aabb.maxZ <= fieldMinZ || aabb.minZ >= fieldMaxZ)
             return;
@@ -30,10 +32,10 @@ public final class HeightfieldRasterizer {
         var clippedMinZ = Math.max(aabb.minZ, fieldMinZ);
         var clippedMaxZ = Math.min(aabb.maxZ, fieldMaxZ);
 
-        var minCellX = floorToInt((clippedMinX - fieldMinX) / heightfield.getCellSize());
-        var maxCellX = ceilToInt((clippedMaxX - fieldMinX) / heightfield.getCellSize());
-        var minCellZ = floorToInt((clippedMinZ - fieldMinZ) / heightfield.getCellSize());
-        var maxCellZ = ceilToInt((clippedMaxZ - fieldMinZ) / heightfield.getCellSize());
+        var minCellX = floorToInt((clippedMinX - fieldMinX) / NavigationVoxel.SIZE);
+        var maxCellX = ceilToInt((clippedMaxX - fieldMinX) / NavigationVoxel.SIZE);
+        var minCellZ = floorToInt((clippedMinZ - fieldMinZ) / NavigationVoxel.SIZE);
+        var maxCellZ = ceilToInt((clippedMaxZ - fieldMinZ) / NavigationVoxel.SIZE);
 
         minCellX = clamp(minCellX, 0, heightfield.getWidth());
         maxCellX = clamp(maxCellX, 0, heightfield.getWidth());

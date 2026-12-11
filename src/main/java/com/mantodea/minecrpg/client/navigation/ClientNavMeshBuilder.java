@@ -1,5 +1,6 @@
 package com.mantodea.minecrpg.client.navigation;
 
+import com.mantodea.minecrpg.navigation.core.NavigationVoxel;
 import com.mantodea.minecrpg.navigation.core.compact.CompactHeightfieldBuilder;
 import com.mantodea.minecrpg.navigation.core.compact.ErosionBuilder;
 import com.mantodea.minecrpg.navigation.core.contour.ContourBuilder;
@@ -42,18 +43,18 @@ public final class ClientNavMeshBuilder {
         var stats = new NavMeshBuildStats();
 
         stats.addBuildInfo("Bounds", (maxX - minX) + " x " + (maxY - minY) + " x " + (maxZ - minZ));
-        stats.addBuildInfo("Cell Size", settings.cellSize());
-        stats.addBuildInfo("Cell Height", settings.cellHeight());
+        stats.addBuildInfo("Cell Size", NavigationVoxel.SIZE);
+        stats.addBuildInfo("Cell Height", NavigationVoxel.SIZE);
 
         try {
-            var width = (int) Math.ceil((maxX - minX) / settings.cellSize());
+            var width = (int) Math.ceil((maxX - minX) / NavigationVoxel.SIZE);
 
-            var depth = (int) Math.ceil((maxZ - minZ) / settings.cellSize());
+            var depth = (int) Math.ceil((maxZ - minZ) / NavigationVoxel.SIZE);
 
             stats.addBuildInfo("Grid", width + " x " + depth);
             stats.addBuildInfo("Grid Cells", (long) width * depth);
 
-            var heightfield = new Heightfield(minX, minZ, width, depth, minY, maxY, settings.cellSize(), settings.cellHeight());
+            var heightfield = new Heightfield(minX, minZ, width, depth, minY, maxY);
             
             var rasterization = stats.measure("World Rasterization", () ->
                 rasterizeWorld(level, minX, minY, minZ, maxX, maxY, maxZ, heightfield)
@@ -243,8 +244,6 @@ public final class ClientNavMeshBuilder {
     }
     
     public record Settings(
-        double cellSize,
-        double cellHeight,
         int walkableHeight,
         int walkableClimb,
         int erosionRadius,
@@ -258,12 +257,6 @@ public final class ClientNavMeshBuilder {
         float detailSampleMaxError
     ) {
         public Settings {
-            if (!Double.isFinite(cellSize) || cellSize <= 0)
-                throw new IllegalArgumentException("Cell size must be positive and finite");
-
-            if (!Double.isFinite(cellHeight) || cellHeight <= 0)
-                throw new IllegalArgumentException("Cell height must be positive and finite");
-
             if (walkableHeight <= 0 || walkableClimb < 0 || erosionRadius < 0)
                 throw new IllegalArgumentException("Invalid walkable dimensions");
 

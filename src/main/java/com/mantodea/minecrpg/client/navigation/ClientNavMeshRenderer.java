@@ -1,6 +1,7 @@
 package com.mantodea.minecrpg.client.navigation;
 
 import com.mantodea.minecrpg.client.ClientRuntime;
+import com.mantodea.minecrpg.navigation.core.NavigationVoxel;
 import com.mantodea.minecrpg.navigation.core.heightfield.NavigationArea;
 import com.mantodea.minecrpg.navigation.core.heightfield.NavigationAreas;
 import com.mantodea.minecrpg.navigation.core.navmesh.NavMesh;
@@ -137,9 +138,9 @@ public final class ClientNavMeshRenderer {
 
     private Vec3 toWorldPosition(PolyMesh mesh, PolyMeshVertex vertex, double offset) {
         return new Vec3(
-            mesh.getOriginX() + vertex.x() * mesh.getCellSize(),
-            mesh.getMinY() + vertex.y() * mesh.getCellHeight() + offset,
-            mesh.getOriginZ() + vertex.z() * mesh.getCellSize()
+            mesh.getOriginX() + vertex.x() * NavigationVoxel.SIZE,
+            mesh.getMinY() + vertex.y() * NavigationVoxel.SIZE + offset,
+            mesh.getOriginZ() + vertex.z() * NavigationVoxel.SIZE
         );
     }
 

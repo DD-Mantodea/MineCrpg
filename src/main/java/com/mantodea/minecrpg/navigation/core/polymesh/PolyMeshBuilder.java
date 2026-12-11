@@ -79,8 +79,6 @@ public final class PolyMeshBuilder {
             contourSet.getMaxY(),
             contourSet.getWidth(),
             contourSet.getDepth(),
-            contourSet.getCellSize(),
-            contourSet.getCellHeight(),
             contourSet.getMaxError(),
             maxVerticesPerPolygon
         );
