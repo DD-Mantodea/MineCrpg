@@ -181,7 +181,8 @@ public final class DetailMeshBuilder {
                 compactHeightfield,
                 heightPatch,
                 vertices,
-                triangles
+                triangles,
+                metrics
             );
 
             if (metrics != null) {
@@ -1080,7 +1081,8 @@ public final class DetailMeshBuilder {
         CompactHeightfield compactHeightfield,
         HeightPatch heightPatch,
         float[] vertices,
-        ArrayList<Integer> triangles
+        ArrayList<Integer> triangles,
+        BuildMetrics metrics
     ) {
         var samples = new ArrayList<Integer>(512);
 
@@ -1099,6 +1101,8 @@ public final class DetailMeshBuilder {
         var cellHeight = (float) compactHeightfield.getCellHeight();
 
         var minExtent = polyMinExtent(vertices, vertexCount);
+
+        var phaseStart = metrics != null ? System.nanoTime() : 0L;
 
         if (sampleDist > 0) {
             for (int i = 0, j = inputVertexCount - 1; i < inputVertexCount; j = i++) {
@@ -1135,6 +1139,9 @@ public final class DetailMeshBuilder {
                     sampleCount = MAX_VERTS - 1 - vertexCount;
 
                 for (var k = 0; k <= sampleCount; ++k) {
+                    if (metrics != null)
+                        metrics.boundarySamplePoints++;
+
                     var u = (float) k / sampleCount;
                     var position = k * 3;
 
@@ -1208,12 +1215,26 @@ public final class DetailMeshBuilder {
             }
         }
 
+        if (metrics != null)
+            metrics.boundarySamplingNanos += System.nanoTime() - phaseStart;
+
         if (minExtent < sampleDist * 2) {
+            phaseStart = metrics != null ? System.nanoTime() : 0L;
+
             triangulateHull(vertexCount, vertices, hullCount, hull, inputVertexCount, triangles);
+
+            if (metrics != null)
+                metrics.initialHullNanos += System.nanoTime() - phaseStart;
+
             return vertexCount;
         }
 
+        phaseStart = metrics != null ? System.nanoTime() : 0L;
+
         triangulateHull(vertexCount, vertices, hullCount, hull, inputVertexCount, triangles);
+
+        if (metrics != null)
+            metrics.initialHullNanos += System.nanoTime() - phaseStart;
 
         if (triangles.isEmpty())
             throw new RuntimeException(
@@ -1221,6 +1242,8 @@ public final class DetailMeshBuilder {
             );
 
         if (sampleDist > 0) {
+            phaseStart = metrics != null ? System.nanoTime() : 0L;
+
             var minBounds = new float[3];
             var maxBounds = new float[3];
 
@@ -1275,13 +1298,24 @@ public final class DetailMeshBuilder {
 
             var sampleCount = samples.size() / 4;
 
+            if (metrics != null) {
+                metrics.interiorSamplingNanos += System.nanoTime() - phaseStart;
+                metrics.interiorGridPositions += (long) (x1 - x0) * (z1 - z0);
+                metrics.interiorCandidatePoints += samples.size() / 4;
+            }
+
             for (var iteration = 0; iteration < sampleCount; ++iteration) {
+                if (metrics != null)
+                    metrics.refinementIterations++;
+
                 if (vertexCount >= MAX_VERTS)
                     break;
 
                 var bestPoint = new float[3];
                 var bestDistance = 0f;
                 var bestIndex = -1;
+
+                var distanceEvaluationStart = metrics != null ? System.nanoTime() : 0L;
 
                 for (var i = 0; i < sampleCount; ++i) {
                     var sample = i * 4;
@@ -1295,12 +1329,19 @@ public final class DetailMeshBuilder {
                     point[1] = samples.get(sample + 1) * cellHeight;
                     point[2] = samples.get(sample + 2) * sampleDist + getJitterY(i) * cellSize * 0.1f;
 
+                    var triangleCount = triangles.size() / 4;
+
                     var distance = distToTriMesh(
                         point,
                         vertices,
                         triangles,
                         triangles.size() / 4
                     );
+
+                    if (metrics != null) {
+                        metrics.distanceEvaluationCalls++;
+                        metrics.triangleTests += triangleCount;
+                    }
 
                     if (distance < 0)
                         continue;
@@ -1312,6 +1353,9 @@ public final class DetailMeshBuilder {
                     }
                 }
 
+                if (metrics != null)
+                    metrics.distanceEvaluationNanos += System.nanoTime() - distanceEvaluationStart;
+
                 if (bestDistance <= sampleMaxError || bestIndex == -1)
                     break;
 
@@ -1320,7 +1364,17 @@ public final class DetailMeshBuilder {
                 copy(vertices, vertexCount * 3, bestPoint, 0);
                 vertexCount++;
 
+                if (metrics != null) {
+                    metrics.insertedVertices++;
+
+                    metrics.delaunayCalls++;
+                    phaseStart = System.nanoTime();
+                }
+
                 delaunayHull(vertexCount, vertices, hullCount, hull, triangles);
+            
+                if (metrics != null)
+                    metrics.delaunayUpdateNanos += System.nanoTime() - phaseStart;
             }
         }
 
@@ -1706,6 +1760,23 @@ public final class DetailMeshBuilder {
         private long patchCellPositions;
         private int polygonsProcessed;
 
+        private long boundarySamplingNanos;
+        private long initialHullNanos;
+        private long interiorSamplingNanos;
+        private long distanceEvaluationNanos;
+        private long delaunayUpdateNanos;
+
+        private long boundarySamplePoints;
+        private long interiorGridPositions;
+        private long interiorCandidatePoints;
+
+        private long distanceEvaluationCalls;
+        private long triangleTests;
+
+        private long refinementIterations;
+        private long delaunayCalls;
+        private long insertedVertices;
+
         public long getBoundsNanos() {
             return boundsNanos;
         }
@@ -1732,6 +1803,58 @@ public final class DetailMeshBuilder {
 
         public int getPolygonsProcessed() {
             return polygonsProcessed;
+        }
+
+        public long getBoundarySamplingNanos() {
+            return boundarySamplingNanos;
+        }
+
+        public long getInitialHullNanos() {
+            return initialHullNanos;
+        }
+
+        public long getInteriorSamplingNanos() {
+            return interiorSamplingNanos;
+        }
+
+        public long getDistanceEvaluationNanos() {
+            return distanceEvaluationNanos;
+        }
+
+        public long getDelaunayUpdateNanos() {
+            return delaunayUpdateNanos;
+        }
+
+        public long getBoundarySamplePoints() {
+            return boundarySamplePoints;
+        }
+
+        public long getInteriorGridPositions() {
+            return interiorGridPositions;
+        }
+
+        public long getInteriorCandidatePoints() {
+            return interiorCandidatePoints;
+        }
+
+        public long getDistanceEvaluationCalls() {
+            return distanceEvaluationCalls;
+        }
+
+        public long getTriangleTests() {
+            return triangleTests;
+        }
+
+        public long getRefinementIterations() {
+            return refinementIterations;
+        }
+
+        public long getDelaunayCalls() {
+            return delaunayCalls;
+        }
+
+        public long getInsertedVertices() {
+            return insertedVertices;
         }
     }
 }

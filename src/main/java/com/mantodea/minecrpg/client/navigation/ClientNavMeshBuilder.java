@@ -170,6 +170,23 @@ public final class ClientNavMeshBuilder {
             stats.addMetric("Patch Cell Positions", detailMetrics.getPatchCellPositions());
             stats.addMetric("Polygons Processed", detailMetrics.getPolygonsProcessed());
 
+            stats.addMetric("Boundary Sampling Time (ms)", detailMetrics.getBoundarySamplingNanos() / 1_000_000.0);
+            stats.addMetric("Initial Hull Time (ms)", detailMetrics.getInitialHullNanos() / 1_000_000.0);
+            stats.addMetric("Interior Sampling Time (ms)", detailMetrics.getInteriorSamplingNanos() / 1_000_000.0);
+            stats.addMetric("Distance Evaluation Time (ms)", detailMetrics.getDistanceEvaluationNanos() / 1_000_000.0);
+            stats.addMetric("Delaunay Update Time (ms)", detailMetrics.getDelaunayUpdateNanos() / 1_000_000.0);
+
+            stats.addMetric("Boundary Sample Points", detailMetrics.getBoundarySamplePoints());
+            stats.addMetric("Interior Grid Positions", detailMetrics.getInteriorGridPositions());
+            stats.addMetric("Interior Candidate Points", detailMetrics.getInteriorCandidatePoints());
+
+            stats.addMetric("Distance Evaluation Calls", detailMetrics.getDistanceEvaluationCalls());
+            stats.addMetric("Triangle Tests", detailMetrics.getTriangleTests());
+
+            stats.addMetric("Refinement Iterations", detailMetrics.getRefinementIterations());
+            stats.addMetric("Delaunay Calls", detailMetrics.getDelaunayCalls());
+            stats.addMetric("Inserted Vertices", detailMetrics.getInsertedVertices());
+
             if (detailMesh == null)
                 return null;
 
