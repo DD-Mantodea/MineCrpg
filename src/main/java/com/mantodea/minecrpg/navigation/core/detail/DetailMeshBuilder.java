@@ -446,20 +446,15 @@ public final class DetailMeshBuilder {
         return false;
     }
 
-    private static float distPtTri(float[] point, float[] vertices, int a, int b, int c) {
-        var v0 = new float[3];
-        var v1 = new float[3];
-        var v2 = new float[3];
+    private static float distPtTri(float[] point, float[] vertices, float[] cache, int vertexA, int offset) {
+        var v2x = point[0] - vertices[vertexA];
+        var v2z = point[2] - vertices[vertexA + 2];
 
-        sub(v0, vertices, c, a);
-        sub(v1, vertices, b, a);
-        sub(v2, point, vertices, a);
-
-        var dot00 = vdot2(v0, v0);
-        var dot01 = vdot2(v0, v1);
-        var dot02 = vdot2(v0, v2);
-        var dot11 = vdot2(v1, v1);
-        var dot12 = vdot2(v1, v2);
+        var dot00 = cache[offset + 6];
+        var dot01 = cache[offset + 7];
+        var dot02 = cache[offset] * v2x + cache[offset + 2] * v2z;
+        var dot11 = cache[offset + 8];
+        var dot12 = cache[offset + 3] * v2x + cache[offset + 5] * v2z;
 
         var invDenom = 1.0f / (dot00 * dot11 - dot01 * dot01);
         var u = (dot11 * dot02 - dot01 * dot12) * invDenom;
@@ -468,12 +463,49 @@ public final class DetailMeshBuilder {
         final float EPS = 1e-4f;
 
         if (u >= -EPS && v >= -EPS && (u + v) <= 1 + EPS) {
-            var y = vertices[a + 1] + v0[1] * u + v1[1] * v;
+            var y = vertices[vertexA + 1]
+                + cache[offset + 1] * u
+                + cache[offset + 4] * v;
 
             return Math.abs(y - point[1]);
         }
 
         return Float.MAX_VALUE;
+    }
+
+    private static void buildTriangleDistanceCache(float[] vertices, ArrayList<Integer> triangles, float[] cache, int[] vertexA) {
+        var triangleCount = triangles.size() / 4;
+
+        for (var i = 0; i < triangleCount; ++i) {
+            var triangle = i * 4;
+            var offset = i * 9;
+
+            var a = triangles.get(triangle) * 3;
+            var b = triangles.get(triangle + 1) * 3;
+            var c = triangles.get(triangle + 2) * 3;
+
+            var v0x = vertices[c] - vertices[a];
+            var v0y = vertices[c + 1] - vertices[a + 1];
+            var v0z = vertices[c + 2] - vertices[a + 2];
+
+            var v1x = vertices[b] - vertices[a];
+            var v1y = vertices[b + 1] - vertices[a + 1];
+            var v1z = vertices[b + 2] - vertices[a + 2];
+
+            cache[offset] = v0x;
+            cache[offset + 1] = v0y;
+            cache[offset + 2] = v0z;
+
+            cache[offset + 3] = v1x;
+            cache[offset + 4] = v1y;
+            cache[offset + 5] = v1z;
+
+            cache[offset + 6] = v0x * v0x + v0z * v0z;
+            cache[offset + 7] = v0x * v1x + v0z * v1z;
+            cache[offset + 8] = v1x * v1x + v1z * v1z;
+
+            vertexA[i] = a;
+        }
     }
 
     private static float distancePtSeg(
@@ -541,17 +573,20 @@ public final class DetailMeshBuilder {
     private static float distToTriMesh(
         float[] point,
         float[] vertices,
-        ArrayList<Integer> triangles,
+        float[] cache,
+        int[] vertexA,
         int triangleCount
     ) {
         var minDistance = Float.MAX_VALUE;
 
         for (var i = 0; i < triangleCount; i++) {
-            var a = triangles.get(i * 4) * 3;
-            var b = triangles.get(i * 4 + 1) * 3;
-            var c = triangles.get(i * 4 + 2) * 3;
-
-            var distance = distPtTri(point, vertices, a, b, c);
+            var distance = distPtTri(
+                point,
+                vertices,
+                cache,
+                vertexA[i],
+                i * 9
+            );
 
             if (distance < minDistance)
                 minDistance = distance;
@@ -1304,6 +1339,9 @@ public final class DetailMeshBuilder {
                 metrics.interiorCandidatePoints += samples.size() / 4;
             }
 
+            var triangleCache = new float[MAX_TRIS * 9];
+            var triangleVertexA = new int[MAX_TRIS];
+
             for (var iteration = 0; iteration < sampleCount; ++iteration) {
                 if (metrics != null)
                     metrics.refinementIterations++;
@@ -1317,6 +1355,15 @@ public final class DetailMeshBuilder {
 
                 var distanceEvaluationStart = metrics != null ? System.nanoTime() : 0L;
 
+                var triangleCount = triangles.size() / 4;
+
+                buildTriangleDistanceCache(
+                    vertices,
+                    triangles,
+                    triangleCache,
+                    triangleVertexA
+                );
+
                 for (var i = 0; i < sampleCount; ++i) {
                     var sample = i * 4;
 
@@ -1329,13 +1376,12 @@ public final class DetailMeshBuilder {
                     point[1] = samples.get(sample + 1) * cellHeight;
                     point[2] = samples.get(sample + 2) * sampleDist + getJitterY(i) * cellSize * 0.1f;
 
-                    var triangleCount = triangles.size() / 4;
-
                     var distance = distToTriMesh(
                         point,
                         vertices,
-                        triangles,
-                        triangles.size() / 4
+                        triangleCache,
+                        triangleVertexA,
+                        triangleCount
                     );
 
                     if (metrics != null) {
