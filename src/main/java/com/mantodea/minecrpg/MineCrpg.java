@@ -2,7 +2,6 @@ package com.mantodea.minecrpg;
 
 import org.slf4j.Logger;
 
-import com.mantodea.minecrpg.navigation.core.heightfield.NavigationAreas;
 import com.mojang.logging.LogUtils;
 
 import net.neoforged.bus.api.IEventBus;
@@ -15,6 +14,5 @@ public class MineCrpg {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public MineCrpg(IEventBus modEventBus, ModContainer modContainer) {
-        NavigationAreas.register(modEventBus);
     }
 }

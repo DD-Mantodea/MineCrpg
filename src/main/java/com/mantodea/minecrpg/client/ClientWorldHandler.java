@@ -1,12 +1,8 @@
 package com.mantodea.minecrpg.client;
 
-import com.mantodea.minecrpg.MineCrpg;
-import com.mantodea.minecrpg.client.navigation.ClientNavMeshBuilder;
-
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -97,45 +93,6 @@ public final class ClientWorldHandler {
             );
 
             activateCameraView();
-
-            var playerPosition = minecraft.player.blockPosition();
-
-            var radius = 100;
-
-            var minInclusive = new BlockPos(
-                playerPosition.getX() - radius, 
-                playerPosition.getY() - 10, 
-                playerPosition.getZ() - radius
-            );
-
-            var maxExclusive = new BlockPos(
-                playerPosition.getX() + radius, 
-                playerPosition.getY() + 10,
-                playerPosition.getZ() + radius
-            );
-
-            var settings = new ClientNavMeshBuilder.Settings(
-                2,
-                5,
-                1,
-                8,
-                20,
-                0.5,
-                0,
-                0,
-                6,
-                0.6f,
-                0.2f
-            );
-
-            try {
-                runtime.rebuildNavMesh(level, minInclusive, maxExclusive, settings);
-            } 
-            catch (RuntimeException e) {
-                MineCrpg.LOGGER.error("NavMesh build failed, will retry next tick", e);
-
-                return;
-            }
 
             currentLevel = level;
 
