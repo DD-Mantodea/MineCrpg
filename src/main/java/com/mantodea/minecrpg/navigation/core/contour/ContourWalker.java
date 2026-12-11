@@ -7,8 +7,6 @@ import com.mantodea.minecrpg.navigation.core.compact.CompactHeightfield;
 import com.mantodea.minecrpg.navigation.core.region.RegionSet;
 
 public final class ContourWalker {
-    private static final int MAX_ITERATIONS = 40000;
-
     private ContourWalker() {}
 
     public static ArrayList<ContourVertex> walk(int x, int z, int spanIndex, CompactHeightfield heightfield, RegionSet regionSet, int[] flags) {
@@ -53,7 +51,9 @@ public final class ContourWalker {
 
         var vertices = new ArrayList<ContourVertex>();
 
-        for (var iteration = 0; iteration < MAX_ITERATIONS; iteration++) {
+        var maxIterations = (long) heightfield.getWidth() * heightfield.getDepth() * 4L;
+
+        for (var iteration = 0; iteration < maxIterations; iteration++) {
             if ((flags[spanIndex] & (1 << direction)) != 0) {
                 var span = heightfield.getSpan(spanIndex);
 

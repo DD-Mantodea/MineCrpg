@@ -35,11 +35,28 @@ public final class DetailMeshBuilder {
         float sampleDist,
         float sampleMaxError
     ) {
+        return buildPolyMeshDetail(
+            mesh,
+            compactHeightfield,
+            regionSet,
+            sampleDist,
+            sampleMaxError,
+            null
+        );
+    }
+
+    public static DetailMesh buildPolyMeshDetail(
+        PolyMesh mesh,
+        CompactHeightfield compactHeightfield,
+        RegionSet regionSet,
+        float sampleDist,
+        float sampleMaxError,
+        BuildMetrics metrics
+    ) {
         if (mesh.getVertexCount() == 0 || mesh.getPolygonCount() == 0)
             return null;
 
         var polygonCount = mesh.getPolygonCount();
-        var cellHeight = (float) compactHeightfield.getCellHeight();
         var heightSearchRadius = Math.max(1, (int) Math.ceil(mesh.getMaxEdgeError()));
 
         var triangles = new ArrayList<Integer>(512);
@@ -56,6 +73,8 @@ public final class DetailMeshBuilder {
         var maxPatchDepth = 0;
 
         var bounds = new int[polygonCount * 4];
+
+        var boundsStart = metrics != null ? System.nanoTime() : 0L;
 
         for (var i = 0; i < polygonCount; ++i) {
             var polygon = mesh.getPolygon(i);
@@ -92,9 +111,15 @@ public final class DetailMeshBuilder {
             if (minX >= maxX || minZ >= maxZ)
                 continue;
 
+            if (metrics != null)
+                metrics.patchCellPositions += (long) (maxX - minX) * (maxZ - minZ);
+
             maxPatchWidth = Math.max(maxPatchWidth, maxX - minX);
             maxPatchDepth = Math.max(maxPatchDepth, maxZ - minZ);
         }
+
+        if (metrics != null)
+            metrics.boundsNanos += System.nanoTime() - boundsStart;
 
         heightPatch.data = new int[maxPatchWidth * maxPatchDepth];
 
@@ -130,6 +155,8 @@ public final class DetailMeshBuilder {
             heightPatch.width = bounds[boundsOffset + 1] - bounds[boundsOffset];
             heightPatch.depth = bounds[boundsOffset + 3] - bounds[boundsOffset + 2];
 
+            var phaseStart = metrics != null ? System.nanoTime() : 0L;
+
             getHeightData(
                 compactHeightfield,
                 regionSet,
@@ -137,6 +164,13 @@ public final class DetailMeshBuilder {
                 polygon,
                 heightPatch
             );
+
+            if (metrics != null) {
+                metrics.heightDataNanos += System.nanoTime() - phaseStart;
+                metrics.patchCellPositions += 0;
+            }
+
+            phaseStart = metrics != null ? System.nanoTime() : 0L;
 
             var currentVertexCount = buildPolyDetail(
                 polygonVertices,
@@ -149,6 +183,13 @@ public final class DetailMeshBuilder {
                 vertices,
                 triangles
             );
+
+            if (metrics != null) {
+                metrics.polyDetailNanos += System.nanoTime() - phaseStart;
+                metrics.polygonsProcessed++;
+            }
+
+            phaseStart = metrics != null ? System.nanoTime() : 0L;
 
             for (var j = 0; j < currentVertexCount; ++j) {
                 var offset = j * 3;
@@ -244,9 +285,15 @@ public final class DetailMeshBuilder {
 
                 detailTriangleCount++;
             }
+
+            if (metrics != null)
+                metrics.outputNanos += System.nanoTime() - phaseStart;
         }
 
-        return new DetailMesh(
+        
+        var finalizeStart = metrics != null ? System.nanoTime() : 0L;
+
+        var result = new DetailMesh(
             meshData,
             Arrays.copyOf(detailVertices, detailVertexCount * 3),
             Arrays.copyOf(detailTriangles, detailTriangleCount * 4),
@@ -254,6 +301,11 @@ public final class DetailMeshBuilder {
             detailVertexCount,
             detailTriangleCount
         );
+
+        if (metrics != null)
+            metrics.finalizeNanos += System.nanoTime() - finalizeStart;
+
+        return result;
     }
 
     private static float vdot2(float[] a, float[] b) {
@@ -1642,5 +1694,44 @@ public final class DetailMeshBuilder {
         private int width;
         private int depth;
         private int[] data;
+    }
+
+    public static final class BuildMetrics {
+        private long boundsNanos;
+        private long heightDataNanos;
+        private long polyDetailNanos;
+        private long outputNanos;
+        private long finalizeNanos;
+
+        private long patchCellPositions;
+        private int polygonsProcessed;
+
+        public long getBoundsNanos() {
+            return boundsNanos;
+        }
+
+        public long getHeightDataNanos() {
+            return heightDataNanos;
+        }
+
+        public long getPolyDetailNanos() {
+            return polyDetailNanos;
+        }
+
+        public long getOutputNanos() {
+            return outputNanos;
+        }
+
+        public long getFinalizeNanos() {
+            return finalizeNanos;
+        }
+
+        public long getPatchCellPositions() {
+            return patchCellPositions;
+        }
+
+        public int getPolygonsProcessed() {
+            return polygonsProcessed;
+        }
     }
 }

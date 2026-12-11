@@ -1,7 +1,6 @@
 package com.mantodea.minecrpg.client;
 
 import com.mantodea.minecrpg.client.navigation.ClientNavMeshBuilder;
-import com.mantodea.minecrpg.client.navigation.ClientNavMeshRenderer;
 
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -100,25 +99,25 @@ public final class ClientWorldHandler {
 
             var playerPosition = minecraft.player.blockPosition();
 
-            var radius = 500;
+            var radius = 100;
 
             var minInclusive = new BlockPos(
                 playerPosition.getX() - radius, 
-                level.getMinBuildHeight(), 
+                playerPosition.getY() - 10, 
                 playerPosition.getZ() - radius
             );
 
             var maxExclusive = new BlockPos(
                 playerPosition.getX() + radius, 
-                level.getMaxBuildHeight(), 
+                playerPosition.getY() + 10,
                 playerPosition.getZ() + radius
             );
 
             var settings = new ClientNavMeshBuilder.Settings(
-                0.2,
+                0.1,
                 0.2,
                 2,
-                3,
+                5,
                 1,
                 8,
                 20,

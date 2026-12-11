@@ -39,52 +39,162 @@ public final class ClientNavMeshBuilder {
         if (minY < level.getMinBuildHeight() || maxY > level.getMaxBuildHeight())
             throw new IllegalArgumentException("Build bounds exceed world height");
 
-        var width = (int) Math.ceil((maxX - minX) / settings.cellSize());
+        var stats = new NavMeshBuildStats();
 
-        var depth = (int) Math.ceil((maxZ - minZ) / settings.cellSize());
+        stats.addBuildInfo("Bounds", (maxX - minX) + " x " + (maxY - minY) + " x " + (maxZ - minZ));
+        stats.addBuildInfo("Cell Size", settings.cellSize());
+        stats.addBuildInfo("Cell Height", settings.cellHeight());
 
-        var heightfield = new Heightfield(minX, minZ, width, depth, minY, maxY, settings.cellSize(), settings.cellHeight());
+        try {
+            var width = (int) Math.ceil((maxX - minX) / settings.cellSize());
 
-        rasterizeWorld(level, minX, minY, minZ, maxX, maxY, maxZ, heightfield);
+            var depth = (int) Math.ceil((maxZ - minZ) / settings.cellSize());
 
-        HeightfieldFilter.filter(heightfield, settings.walkableHeight(), settings.walkableClimb());
+            stats.addBuildInfo("Grid", width + " x " + depth);
+            stats.addBuildInfo("Grid Cells", (long) width * depth);
 
-        var compactHeightfield = CompactHeightfieldBuilder.build(heightfield, settings.walkableHeight(), settings.walkableClimb());
+            var heightfield = new Heightfield(minX, minZ, width, depth, minY, maxY, settings.cellSize(), settings.cellHeight());
+            
+            var rasterization = stats.measure("World Rasterization", () ->
+                rasterizeWorld(level, minX, minY, minZ, maxX, maxY, maxZ, heightfield)
+            );
 
-        if (compactHeightfield.getSpanCount() == 0)
-            return null;
+            stats.addMetric("Blocks Scanned", rasterization.blocksScanned());
+            stats.addMetric("Non-empty Collision Shapes", rasterization.nonEmptyShapes());
+            
+            stats.measure("Heightfield Filter", () -> {
+                HeightfieldFilter.filter(heightfield, settings.walkableHeight(), settings.walkableClimb());
+                return null;
+            });
 
-        ErosionBuilder.erode(compactHeightfield, settings.erosionRadius());
+            var compactHeightfield = stats.measure("CompactHeightfield", () ->
+                CompactHeightfieldBuilder.build(heightfield, settings.walkableHeight(), settings.walkableClimb())
+            );
 
-        var distanceField = DistanceFieldBuilder.build(compactHeightfield);
+            stats.addMetric("Cells", (long) width * depth);
+            stats.addMetric("Spans", compactHeightfield.getSpanCount());
 
-        var regionSet = WatershedRegionBuilder.build(compactHeightfield, distanceField);
+            if (compactHeightfield.getSpanCount() == 0)
+                return null;
 
-        regionSet = RegionFilter.filter(compactHeightfield, regionSet, settings.minRegionSize(), settings.mergeRegionSize());
+            stats.measure("Erosion", () -> {
+                ErosionBuilder.erode(compactHeightfield, settings.erosionRadius());
+                return null;
+            });
 
-        if (regionSet.getRegionCount() == 0)
-            return null;
+            var distanceField = stats.measure("DistanceField", () ->
+                DistanceFieldBuilder.build(compactHeightfield)
+            );
 
-        var contourSet = ContourBuilder.build(compactHeightfield, regionSet, settings.maxSimplificationError(), settings.maxEdgeLength(), settings.contourBuildFlags());
+            stats.addMetric("Spans", distanceField.getSpanCount());
+            stats.addMetric("Maximum Distance", distanceField.getMaxDistance());
+            
+            var regionSet = stats.measure("Watershed Regions", () ->
+                WatershedRegionBuilder.build(compactHeightfield, distanceField)
+            );
 
-        if (contourSet.isEmpty())
-            return null;
+            stats.addMetric("Regions", regionSet.getRegionCount());
+            stats.addMetric("Spans", regionSet.getSpanCount());
 
-        var polyMesh = PolyMeshBuilder.build(contourSet, settings.maxVerticesPerPolygon());
+            var regionsBeforeFilter = regionSet.getRegionCount();
 
-        if (polyMesh.getPolygonCount() == 0)
-            return null;
+            var filteredRegionSet = stats.measure("RegionFilter", () ->
+                RegionFilter.filter(
+                    compactHeightfield,
+                    regionSet,
+                    settings.minRegionSize(),
+                    settings.mergeRegionSize()
+                )
+            );
 
-        var detailMesh = DetailMeshBuilder.buildPolyMeshDetail(polyMesh, compactHeightfield, regionSet, settings.detailSampleDistance(), settings.detailSampleMaxError());
+            stats.addMetric("Regions Before", regionsBeforeFilter);
+            stats.addMetric("Regions After", filteredRegionSet.getRegionCount());
 
-        if (detailMesh == null)
-            return null;
+            if (filteredRegionSet.getRegionCount() == 0)
+                return null;
 
-        return NavMeshBuilder.build(polyMesh, detailMesh);
+            var contourSet = stats.measure("Contours", () ->
+                ContourBuilder.build(
+                    compactHeightfield,
+                    filteredRegionSet,
+                    settings.maxSimplificationError(),
+                    settings.maxEdgeLength(),
+                    settings.contourBuildFlags()
+                )
+            );
+
+            var contourVertexCount = 0;
+            var rawContourVertexCount = 0;
+
+            for (var i = 0; i < contourSet.getContourCount(); i++) {
+                var contour = contourSet.getContour(i);
+                contourVertexCount += contour.getVertexCount();
+                rawContourVertexCount += contour.getRawVertexCount();
+            }
+
+            stats.addMetric("Contours", contourSet.getContourCount());
+            stats.addMetric("Simplified Vertices", contourVertexCount);
+            stats.addMetric("Raw Vertices", rawContourVertexCount);
+
+            if (contourSet.isEmpty())
+                return null;
+
+            var polyMesh = stats.measure("PolyMesh", () ->
+                PolyMeshBuilder.build(contourSet, settings.maxVerticesPerPolygon())
+            );
+
+            stats.addMetric("Vertices", polyMesh.getVertexCount());
+            stats.addMetric("Polygons", polyMesh.getPolygonCount());
+
+            if (polyMesh.getPolygonCount() == 0)
+                return null;
+
+            var detailMetrics = new DetailMeshBuilder.BuildMetrics();
+
+            var detailMesh = stats.measure("DetailMesh", () ->
+                DetailMeshBuilder.buildPolyMeshDetail(
+                    polyMesh,
+                    compactHeightfield,
+                    filteredRegionSet,
+                    settings.detailSampleDistance(),
+                    settings.detailSampleMaxError(),
+                    detailMetrics
+                )
+            );
+
+            stats.addMetric("Bounds Time (ms)", detailMetrics.getBoundsNanos() / 1_000_000);
+            stats.addMetric("Height Data Time (ms)", detailMetrics.getHeightDataNanos() / 1_000_000);
+            stats.addMetric("Poly Detail Time (ms)", detailMetrics.getPolyDetailNanos() / 1_000_000);
+            stats.addMetric("Output Time (ms)", detailMetrics.getOutputNanos() / 1_000_000);
+            stats.addMetric("Finalize Time (ms)", detailMetrics.getFinalizeNanos() / 1_000_000);
+            stats.addMetric("Patch Cell Positions", detailMetrics.getPatchCellPositions());
+            stats.addMetric("Polygons Processed", detailMetrics.getPolygonsProcessed());
+
+            if (detailMesh == null)
+                return null;
+
+            stats.addMetric("Meshes", detailMesh.getMeshCount());
+            stats.addMetric("Vertices", detailMesh.getVertexCount());
+            stats.addMetric("Triangles", detailMesh.getTriangleCount());
+
+            var navMesh = stats.measure("NavMesh Assembly", () ->
+                NavMeshBuilder.build(polyMesh, detailMesh)
+            );
+
+            stats.addMetric("Final Polygons", navMesh.getPolygonCount());
+
+            return navMesh;
+        }
+        finally {
+            stats.finish();
+        }
     }
 
-    private static void rasterizeWorld(ClientLevel level, int minX, int minY, int minZ, int maxX, int maxY, int maxZ, Heightfield heightfield) {
+    private static RasterizationStats rasterizeWorld(ClientLevel level, int minX, int minY, int minZ, int maxX, int maxY, int maxZ, Heightfield heightfield) {
         var position = new BlockPos.MutableBlockPos();
+
+        var blocksScanned = 0L;
+        var nonEmptyShapes = 0L;
 
         for (var z = minZ; z < maxZ; z++) {
             for (var x = minX; x < maxX; x++) {
@@ -94,6 +204,8 @@ public final class ClientNavMeshBuilder {
                     throw new IllegalStateException("Cannot build NavMesh from an unloaded chunk at " + position);
 
                 for (var y = minY; y < maxY; y++) {
+                    blocksScanned++;
+
                     position.set(x, y, z);
 
                     var state = level.getBlockState(position);
@@ -103,10 +215,14 @@ public final class ClientNavMeshBuilder {
                     if (collisionShape.isEmpty())
                         continue;
 
+                    nonEmptyShapes++;
+
                     HeightfieldRasterizer.rasterize(collisionShape, x, y, z, heightfield, NavigationAreas.GROUND.get());
                 }
             }
         }
+
+        return new RasterizationStats(blocksScanned, nonEmptyShapes);
     }
     
     public record Settings(
@@ -150,4 +266,6 @@ public final class ClientNavMeshBuilder {
                 throw new IllegalArgumentException("Invalid detail sample max error");
         }
     }
+
+    private record RasterizationStats(long blocksScanned, long nonEmptyShapes) {}
 }
