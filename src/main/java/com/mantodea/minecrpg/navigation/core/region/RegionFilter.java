@@ -430,19 +430,21 @@ public final class RegionFilter {
 
         var spanCounts = new int[maxRegionId + 1];
 
+        var regionSpanCounts = new int[maxRegionId + 1];
+
         var areas = new ArrayList<NavigationArea>();
 
         for (var i = 0; i <= maxRegionId; i++)
             areas.add(null);
 
+        for (var regionId : regionIds)
+            if (regionId > 0 && regionId <= maxRegionId)
+                regionSpanCounts[regionId]++;
+
         var nextRegionId = 1;
 
         for (var oldRegionId = 1; oldRegionId <= maxRegionId; oldRegionId++) {
-            var count = 0;
-
-            for (var regionId : regionIds)
-                if (regionId == oldRegionId)
-                    count++;
+            var count = regionSpanCounts[oldRegionId];
 
             if (count == 0)
                 continue;

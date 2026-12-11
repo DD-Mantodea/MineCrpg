@@ -1,5 +1,6 @@
 package com.mantodea.minecrpg.client;
 
+import com.mantodea.minecrpg.MineCrpg;
 import com.mantodea.minecrpg.client.navigation.ClientNavMeshBuilder;
 
 import net.minecraft.client.CameraType;
@@ -129,7 +130,14 @@ public final class ClientWorldHandler {
                 0.2f
             );
 
-            runtime.rebuildNavMesh(level, minInclusive, maxExclusive, settings);
+            try {
+                runtime.rebuildNavMesh(level, minInclusive, maxExclusive, settings);
+            } 
+            catch (RuntimeException e) {
+                MineCrpg.LOGGER.error("NavMesh build failed, will retry next tick", e);
+
+                return;
+            }
 
             currentLevel = level;
 

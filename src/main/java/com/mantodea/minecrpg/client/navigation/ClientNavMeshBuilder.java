@@ -218,7 +218,7 @@ public final class ClientNavMeshBuilder {
                 position.set(x, minY, z);
 
                 if (!level.hasChunk(x >> 4, z >> 4))
-                    throw new IllegalStateException("Cannot build NavMesh from an unloaded chunk at " + position);
+                    return null;
 
                 for (var y = minY; y < maxY; y++) {
                     blocksScanned++;
