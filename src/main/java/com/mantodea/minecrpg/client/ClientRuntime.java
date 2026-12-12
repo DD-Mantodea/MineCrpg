@@ -51,9 +51,9 @@ public final class ClientRuntime {
     }
 
     public void buildNavMesh(ClientLevel level, BlockPos min, BlockPos max) {
-        var patches = clientNavMeshBuilder.build(level, min, max);
+        var surfaces = clientNavMeshBuilder.build(level, min, max);
 
-        clientNavMeshRenderer.setPatches(patches);
+        clientNavMeshRenderer.setSurfaces(surfaces);
     }
 
     public void onWorldLeave() {

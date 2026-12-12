@@ -52,7 +52,7 @@ public final class SurfacePatchMerger {
                 if (current.minZ() != candidate.minZ() || current.maxZ() != candidate.maxZ() || current.maxX() != candidate.minX())
                     break;
 
-                current = VoxelRect.clone(current);
+                current = new VoxelRect(current.minX(), current.minZ(), candidate.maxX(), current.maxZ());
 
                 next++;
             }
@@ -85,7 +85,7 @@ public final class SurfacePatchMerger {
                 if (current.minX() != candidate.minX() || current.maxX() != candidate.maxX() || current.maxZ() != candidate.minZ())
                     break;
 
-                current = VoxelRect.clone(current);
+                current = new VoxelRect(current.minX(), current.minZ(), current.maxX(), candidate.maxZ());
 
                 next++;
             }
