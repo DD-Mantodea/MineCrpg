@@ -1,7 +1,9 @@
 
 package com.mantodea.minecrpg.client.navigation;
 
+import com.mantodea.minecrpg.navigation.NavMesh;
 import com.mantodea.minecrpg.navigation.surface.SurfaceBuilder;
+import com.mantodea.minecrpg.navigation.surface.SurfaceConnectionBuilder;
 import com.mantodea.minecrpg.navigation.surface.SurfaceManager;
 import com.mantodea.minecrpg.navigation.surface.SurfacePatch;
 import com.mantodea.minecrpg.navigation.surface.SurfacePatchBuilder;
@@ -14,7 +16,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 
 public final class ClientNavMeshBuilder {
-    public SurfaceManager build(ClientLevel level, BlockPos min, BlockPos max) {
+    public NavMesh build(ClientLevel level, BlockPos min, BlockPos max) {
         var minBlockX = min.getX();
         var minBlockY = min.getY();
         var minBlockZ = min.getZ();
@@ -40,10 +42,6 @@ public final class ClientNavMeshBuilder {
 
                     var shape = state.getCollisionShape(level, blockPos);
 
-                    if (state.is(net.minecraft.world.level.block.Blocks.OAK_FENCE)) 
-                        for (var aabb : shape.toAabbs()) 
-                            System.out.println("Fence AABB: " + aabb);
-
                     for (var aabb : shape.toAabbs())
                         builder.addAABB(aabb, blockY);
                 }
@@ -57,6 +55,10 @@ public final class ClientNavMeshBuilder {
 
         var merged = SurfacePatchMerger.merge(result);
 
-        return SurfaceBuilder.build(merged);
+        var surfaces = SurfaceBuilder.build(merged);
+
+        var adjacency = SurfaceConnectionBuilder.build(surfaces);
+
+        return new NavMesh(surfaces, adjacency);
     }
 }

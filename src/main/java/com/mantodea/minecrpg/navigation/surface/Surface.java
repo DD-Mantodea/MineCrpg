@@ -9,6 +9,8 @@ public class Surface {
 
     private final ArrayList<SurfacePatch> patches;
 
+    private final ArrayList<Integer> neighbors = new ArrayList<>();
+
     public Surface(int id, int voxelY) {
         this.id = id;
 
@@ -31,5 +33,16 @@ public class Surface {
 
     void addPatch(SurfacePatch patch) {
         patches.add(patch);
+    }
+
+    public ArrayList<Integer> getNeighbors() {
+        return new ArrayList<>(neighbors);
+    }
+
+    void addNeighbor(int surfaceId) {
+        if (surfaceId == id || neighbors.contains(surfaceId))
+            return;
+        
+        neighbors.add(surfaceId);
     }
 }
