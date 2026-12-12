@@ -2,6 +2,7 @@
 package com.mantodea.minecrpg.client.navigation;
 
 import com.mantodea.minecrpg.navigation.NavMesh;
+import com.mantodea.minecrpg.navigation.graph.NavGraphBuilder;
 import com.mantodea.minecrpg.navigation.surface.SurfaceBuilder;
 import com.mantodea.minecrpg.navigation.surface.SurfaceConnectionBuilder;
 import com.mantodea.minecrpg.navigation.surface.SurfaceManager;
@@ -59,6 +60,8 @@ public final class ClientNavMeshBuilder {
 
         var adjacency = SurfaceConnectionBuilder.build(surfaces);
 
-        return new NavMesh(surfaces, adjacency);
+        var graph = NavGraphBuilder.build(surfaces, adjacency);
+
+        return new NavMesh(surfaces, adjacency, graph);
     }
 }

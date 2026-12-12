@@ -8,6 +8,8 @@ import com.mantodea.minecrpg.client.input.CameraInputHandler;
 import com.mantodea.minecrpg.client.input.VanillaInputHandler;
 import com.mantodea.minecrpg.client.navigation.ClientNavMeshBuilder;
 import com.mantodea.minecrpg.client.navigation.ClientNavMeshRenderer;
+import com.mantodea.minecrpg.client.navigation.ClientPathRenderer;
+import com.mantodea.minecrpg.client.navigation.ClientPathfindingHandler;
 import com.mantodea.minecrpg.navigation.NavMesh;
 
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -33,6 +35,10 @@ public final class ClientRuntime {
 
     private final ClientNavMeshRenderer clientNavMeshRenderer;
 
+    private final ClientPathfindingHandler pathfindingHandler;
+
+    private final ClientPathRenderer clientPathRenderer;
+
     private NavMesh navMesh;
 
     public ClientRuntime() {
@@ -46,6 +52,9 @@ public final class ClientRuntime {
 
         clientNavMeshBuilder = new ClientNavMeshBuilder();
         clientNavMeshRenderer = new ClientNavMeshRenderer();
+
+        pathfindingHandler = new ClientPathfindingHandler(this);
+        clientPathRenderer = new ClientPathRenderer(this);
     }
 
     public CameraSystem getCameraSystem() {
@@ -54,6 +63,10 @@ public final class ClientRuntime {
 
     public MouseTargetingHandler getMouseTargetingHandler() {
         return mouseTargetingHandler;
+    }
+
+    public ClientPathfindingHandler getPathfindingHandler() {
+        return pathfindingHandler;
     }
 
     public Optional<NavMesh> getNavMesh() {
@@ -82,5 +95,7 @@ public final class ClientRuntime {
         navMesh = null;
 
         clientNavMeshRenderer.clear();
+
+        pathfindingHandler.clear();
     }
 }

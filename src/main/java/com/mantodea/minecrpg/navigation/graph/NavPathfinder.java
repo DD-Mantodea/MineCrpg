@@ -24,7 +24,7 @@ public final class NavPathfinder {
     }
 
     private static double distance(double x1, double z1, double x2, double z2) {
-        var dx = x1 - x1;
+        var dx = x1 - x2;
 
         var dz = z1 - z2;
 

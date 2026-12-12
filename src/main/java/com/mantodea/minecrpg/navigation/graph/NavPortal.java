@@ -20,11 +20,11 @@ public record NavPortal(int id, PatchRef from, PatchRef to, int fromVoxelY, int 
             throw new IllegalArgumentException("A portal must be an EDGE region.");
     }
 
-    public double midX() {
-        return (region.minX() + region.maxX()) / 2.0;
+    public int midX() {
+        return (region.minX() + region.maxX()) / 2;
     }
 
-    public double midZ() {
-        return (region.minZ() + region.maxZ()) / 2.0;
+    public int midZ() {
+        return (region.minZ() + region.maxZ()) / 2;
     }
 }

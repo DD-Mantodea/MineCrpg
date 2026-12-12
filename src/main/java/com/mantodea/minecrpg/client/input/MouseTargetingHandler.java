@@ -201,5 +201,7 @@ public final class MouseTargetingHandler {
 
         clickedLevel = minecraft.level;
         clickedTarget = currentTarget;
+
+        runtime.getPathfindingHandler().onTargetClicked(clickedLevel, clickedTarget);
     }
 }
