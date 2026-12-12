@@ -3,6 +3,7 @@ package com.mantodea.minecrpg.client.navigation;
 
 import com.mantodea.minecrpg.navigation.surface.SurfacePatch;
 import com.mantodea.minecrpg.navigation.surface.SurfacePatchBuilder;
+import com.mantodea.minecrpg.navigation.surface.SurfacePatchMerger;
 
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -48,6 +49,6 @@ public final class ClientNavMeshBuilder {
             }
         }
 
-        return result;
+        return SurfacePatchMerger.merge(result);
     }
 }

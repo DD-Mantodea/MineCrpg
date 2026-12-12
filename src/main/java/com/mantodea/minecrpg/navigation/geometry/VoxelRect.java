@@ -17,6 +17,10 @@ public record VoxelRect(int minX, int minZ, int maxX, int maxZ) {
         return maxZ - minZ;
     }
 
+    public static VoxelRect clone(VoxelRect rect) {
+        return new VoxelRect(rect.minX(), rect.minZ(), rect.maxX(), rect.maxZ());
+    }
+
     public static VoxelRect fromWorldPos(int worldOriginX, int worldOriginZ, VoxelRect rect) {
         return new VoxelRect(
             Math.addExact(worldOriginX, rect.minX()),
