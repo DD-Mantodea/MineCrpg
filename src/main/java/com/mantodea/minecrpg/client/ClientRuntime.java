@@ -3,6 +3,11 @@ package com.mantodea.minecrpg.client;
 import com.mantodea.minecrpg.camera.CameraSystem;
 import com.mantodea.minecrpg.client.input.CameraInputHandler;
 import com.mantodea.minecrpg.client.input.VanillaInputHandler;
+import com.mantodea.minecrpg.client.navigation.ClientNavMeshBuilder;
+import com.mantodea.minecrpg.client.navigation.ClientNavMeshRenderer;
+
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
 
 import com.mantodea.minecrpg.client.input.MouseTargetingHandler;
 import com.mantodea.minecrpg.client.input.MouseTargetRenderer;
@@ -20,6 +25,10 @@ public final class ClientRuntime {
 
     private final MouseTargetRenderer mouseTargetRenderer;
 
+    private final ClientNavMeshBuilder clientNavMeshBuilder;
+
+    private final ClientNavMeshRenderer clientNavMeshRenderer;
+
     public ClientRuntime() {
         cameraSystem = new CameraSystem();
 
@@ -28,6 +37,9 @@ public final class ClientRuntime {
         vanillaInputHandler = new VanillaInputHandler(this);
         mouseTargetingHandler = new MouseTargetingHandler(this);
         mouseTargetRenderer = new MouseTargetRenderer(this);
+
+        clientNavMeshBuilder = new ClientNavMeshBuilder();
+        clientNavMeshRenderer = new ClientNavMeshRenderer();
     }
 
     public CameraSystem getCameraSystem() {
@@ -36,6 +48,12 @@ public final class ClientRuntime {
 
     public MouseTargetingHandler getMouseTargetingHandler() {
         return mouseTargetingHandler;
+    }
+
+    public void buildNavMesh(ClientLevel level, BlockPos min, BlockPos max) {
+        var patches = clientNavMeshBuilder.build(level, min, max);
+
+        clientNavMeshRenderer.setPatches(patches);
     }
 
     public void onWorldLeave() {
