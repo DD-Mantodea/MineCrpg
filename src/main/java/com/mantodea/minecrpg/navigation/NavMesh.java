@@ -11,7 +11,7 @@ public record NavMesh(SurfaceManager surfaces, SurfaceAdjacency adjacency, NavGr
         Objects.requireNonNull(surfaces, "Surfaces must be non-null");
 
         Objects.requireNonNull(adjacency, "Adjacency must be non-null");
-        
+
         Objects.requireNonNull(graph, "Graph must be non-null");
     }
 }

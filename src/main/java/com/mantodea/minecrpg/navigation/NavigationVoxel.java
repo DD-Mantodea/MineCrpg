@@ -20,6 +20,14 @@ public final class NavigationVoxel {
         return voxel;
     }
 
+    public static int floorToVoxel(double worldCoordinate) {
+        return (int) Math.floor(worldCoordinate * SIZE + EPSILON);
+    }
+
+    public static int ceilToVoxel(double worldCoordinate) {
+        return (int) Math.ceil(worldCoordinate * SIZE - EPSILON);
+    }
+
     public static double toWorld(int voxelCoordinate) {
         return (double) voxelCoordinate / SIZE;
     }

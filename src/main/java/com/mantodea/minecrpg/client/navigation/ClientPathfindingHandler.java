@@ -1,38 +1,36 @@
-
 package com.mantodea.minecrpg.client.navigation;
 
 import java.util.ArrayList;
 import java.util.Optional;
 
+import com.mantodea.minecrpg.MineCrpg;
 import com.mantodea.minecrpg.client.ClientRuntime;
 import com.mantodea.minecrpg.navigation.NavigationVoxel;
-import com.mantodea.minecrpg.navigation.graph.NavCorridor;
-import com.mantodea.minecrpg.navigation.graph.NavPathfinder;
-import com.mantodea.minecrpg.navigation.graph.PatchRef;
-import com.mantodea.minecrpg.navigation.graph.PortalCrossing;
-import com.mantodea.minecrpg.navigation.surface.Surface;
-import com.mantodea.minecrpg.navigation.surface.SurfaceManager;
-import com.mantodea.minecrpg.navigation.surface.SurfacePatch;
+import com.mantodea.minecrpg.navigation.agent.AgentProfile;
+import com.mantodea.minecrpg.navigation.derive.NavMeshDeriver;
+import com.mantodea.minecrpg.navigation.object.BoxObject;
+import com.mantodea.minecrpg.navigation.object.InteractiveNavObject;
+import com.mantodea.minecrpg.navigation.query.NavPoint;
+import com.mantodea.minecrpg.navigation.query.NavQuery;
+import com.mantodea.minecrpg.navigation.query.NavQueryOptions;
+import com.mantodea.minecrpg.navigation.query.Path3D;
+import com.mantodea.minecrpg.navigation.world.VoxelBox;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 public final class ClientPathfindingHandler {
-    private static final int MAX_STEP_UP = NavigationVoxel.SIZE;
-    private static final int MAX_STEP_DOWN = NavigationVoxel.SIZE;
-
-    private static final double MAX_HORIZONTAL_DISTANCE = 0.75;
-    private static final double MAX_VERTICAL_DISTANCE = 2.0;
     private static final double PATH_OFFSET = 0.025;
 
     private final ClientRuntime runtime;
 
     private ArrayList<Vec3> pathPoints = new ArrayList<>();
 
-    private NavCorridor corridor;
+    private Path3D path;
 
     public ClientPathfindingHandler(ClientRuntime runtime) {
         this.runtime = runtime;
@@ -51,147 +49,132 @@ public final class ClientPathfindingHandler {
         if (player == null || minecraft.level != level)
             return;
 
-        var navMesh = runtime.getNavMesh().orElse(null);
+        var clickStart = System.nanoTime();
 
-        if (navMesh == null)
+        var navData = runtime.getNavData();
+
+        if (navData == null)
             return;
 
-        var surfaces = navMesh.surfaces();
+        var snapshot = navData.snapshot();
 
-        var start = locatePatch(surfaces, player.getX(), player.getY(), player.getZ());
+        var profile = buildProfile(player);
+
+        var start = new NavPoint(player.getX() * 16.0, player.getY() * 16.0, player.getZ() * 16.0);
 
         var hit = target.getLocation();
 
-        var goal = locatePatch(surfaces, hit.x, hit.y, hit.z);
+        var objects = dynamicObjects(level, navData);
 
-        if (start.isEmpty() || goal.isEmpty())
-            return;
+        var options = NavQueryOptions.DEFAULT;
 
-        var startLocation = start.get();
-        var goalLocation = goal.get();
+        Optional<Path3D> result;
 
-        var result = NavPathfinder.findCorridor(
-            navMesh.graph(),
-            startLocation.patch(),
-            startLocation.x() * NavigationVoxel.SIZE,
-            startLocation.z() * NavigationVoxel.SIZE,
-            goalLocation.patch(),
-            goalLocation.x() * NavigationVoxel.SIZE,
-            goalLocation.z() * NavigationVoxel.SIZE,
-            MAX_STEP_UP,
-            MAX_STEP_DOWN
-        );
+        var flying = player.getAbilities().flying || player.isSpectator();
+
+        if (flying) {
+            var goal = new NavPoint(hit.x * 16.0, (hit.y + 0.01) * 16.0, hit.z * 16.0);
+
+            result = NavQuery.findFlightPath(snapshot, profile, objects, start, goal, options);
+        } else {
+            var goal = new NavPoint(hit.x * 16.0, hit.y * 16.0, hit.z * 16.0);
+
+            result = NavQuery.findWalkPath(snapshot, profile, objects, start, goal, options);
+        }
+
+        var clickMs = (System.nanoTime() - clickStart) / 1_000_000.0;
+
+        if (flying) {
+            MineCrpg.LOGGER.info("Nav timing [flight]: click={}ms points={}", clickMs, result.map(path -> path.points().size()).orElse(0));
+        } else {
+            var timings = NavQuery.lastWalkTimings();
+
+            var deriveTimings = NavMeshDeriver.lastTimings();
+
+            MineCrpg.LOGGER.info(
+                "Nav timing [walk]: click={}ms total={}ms overlay={}ms derive={}ms search={}ms smooth={}ms | patches={}ms downstream={}ms | points={}",
+                clickMs, timings.totalMs(), timings.overlayMs(), timings.deriveMs(), timings.searchMs(), timings.smoothMs(),
+                deriveTimings.patchesMs(), deriveTimings.downstreamMs(), result.map(path -> path.points().size()).orElse(0)
+            );
+        }
 
         if (result.isEmpty())
             return;
 
-        corridor = result.get();
+        path = result.get();
 
-        buildPathPoints(
-            player,
-            startLocation,
-            goalLocation,
-            corridor
-        );
+        for (var point : path.points())
+            pathPoints.add(new Vec3(point.x() / 16.0, point.y() / 16.0 + PATH_OFFSET, point.z() / 16.0));
     }
 
-    private Optional<LocatedPatch> locatePatch(SurfaceManager manager, double x, double y, double z) {
-        var voxelX = x * NavigationVoxel.SIZE;
-        var voxelZ = z * NavigationVoxel.SIZE;
+    private ArrayList<InteractiveNavObject> dynamicObjects(ClientLevel level, ClientNavData navData) {
+        var result = new ArrayList<InteractiveNavObject>();
 
-        LocatedPatch best = null;
-        var bestScore = Double.POSITIVE_INFINITY;
+        var id = 0;
 
-        var surfaces = manager.getAllSurfaces();
+        for (var pos : navData.dynamicBlockPositions()) {
+            var state = level.getBlockState(pos);
 
-        for (var surface : surfaces) {
-            var surfaceY = NavigationVoxel.toWorld(surface.getVoxelY());
-            var verticalDistance = Math.abs(surfaceY - y);
+            var shape = state.getCollisionShape(level, pos);
 
-            if (verticalDistance > MAX_VERTICAL_DISTANCE)
-                continue;
+            for (var aabb : shape.toAabbs()) {
+                var minX = NavigationVoxel.floorToVoxel(pos.getX() + aabb.minX);
 
-            var patches = surface.getPatches();
+                var minY = NavigationVoxel.floorToVoxel(pos.getY() + aabb.minY);
 
-            for (var i = 0; i < patches.size(); i++) {
-                var bounds = patches.get(i).bounds();
+                var minZ = NavigationVoxel.floorToVoxel(pos.getZ() + aabb.minZ);
 
-                var nearestX = clamp(voxelX, bounds.minX() + 0.001, bounds.maxX() - 0.001);
-                var nearestZ = clamp(voxelZ, bounds.minZ() + 0.001, bounds.maxZ() - 0.001);
+                var maxX = NavigationVoxel.ceilToVoxel(pos.getX() + aabb.maxX);
 
-                var dx = voxelX - nearestX;
-                var dz = voxelZ - nearestZ;
+                var maxY = NavigationVoxel.ceilToVoxel(pos.getY() + aabb.maxY);
 
-                var horizontalDistance = Math.sqrt(dx * dx + dz * dz) / NavigationVoxel.SIZE;
+                var maxZ = NavigationVoxel.ceilToVoxel(pos.getZ() + aabb.maxZ);
 
-                if (horizontalDistance > MAX_HORIZONTAL_DISTANCE)
+                if (minX >= maxX || minY >= maxY || minZ >= maxZ)
                     continue;
 
-                var score = horizontalDistance + verticalDistance * 2.0;
-
-                if (score >= bestScore)
-                    continue;
-
-                bestScore = score;
-
-                best = new LocatedPatch(
-                    new PatchRef(surface.getId(), i),
-                    nearestX / NavigationVoxel.SIZE,
-                    nearestZ / NavigationVoxel.SIZE,
-                    surfaceY
-                );
+                result.add(new BoxObject(id++, new VoxelBox(minX, minY, minZ, maxX, maxY, maxZ, false)));
             }
         }
 
-        return Optional.ofNullable(best);
+        return result;
     }
 
-    private double clamp(double value, double min, double max) {
-        return Math.max(min, Math.min(max, value));
-    }
+    private AgentProfile buildProfile(Player player) {
+        var halfWidth = player.getBbWidth() / 2.0;
 
-    private void buildPathPoints(Player player, LocatedPatch start, LocatedPatch goal, NavCorridor corridor) {
-        pathPoints = new ArrayList<>();
+        var height = player.getBbHeight();
 
-        pathPoints.add(new Vec3(player.getX(), start.y() + PATH_OFFSET, player.getZ()));
+        var stepHeight = player.maxUpStep();
 
-        for (PortalCrossing crossing : corridor.crossings()) {
-            var portal = crossing.portal();
+        var jumpStrength = player.getAttributeValue(Attributes.JUMP_STRENGTH);
 
-            var x = NavigationVoxel.toWorld(portal.midX());
-            var z = NavigationVoxel.toWorld(portal.midZ());
+        var gravity = player.getAttributeValue(Attributes.GRAVITY);
 
-            var fromY = crossing.forward() ? portal.fromVoxelY() : portal.toVoxelY();
-            var toY = crossing.forward() ? portal.toVoxelY() : portal.fromVoxelY();
+        var jumpHeight = gravity > 0.0 ? jumpStrength * jumpStrength / (2.0 * gravity) : 0.0;
 
-            var entry = new Vec3(x, NavigationVoxel.toWorld(fromY) + PATH_OFFSET, z);
-            var exit = new Vec3(x, NavigationVoxel.toWorld(toY) + PATH_OFFSET, z);
+        var safeFall = player.getAttributeValue(Attributes.SAFE_FALL_DISTANCE);
 
-            addPathPoint(entry);
+        var maxFallHeight = safeFall + Math.max(0.0, player.getHealth() - 1.0);
 
-            addPathPoint(exit);
-        }
+        var moveSpeed = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
 
-        addPathPoint(new Vec3(goal.x(), goal.y() + PATH_OFFSET, goal.z()));
-    }
+        var canFly = player.getAbilities().mayfly || player.isSpectator();
 
-    private void addPathPoint(Vec3 point) {
-        if (pathPoints.isEmpty() || pathPoints.get(pathPoints.size() - 1).distanceToSqr(point) > 1.0E-8)
-            pathPoints.add(point);
+        return new AgentProfile(halfWidth, height, stepHeight, jumpHeight, maxFallHeight, moveSpeed, canFly, false, true);
     }
 
     public ArrayList<Vec3> getPathPoints() {
         return new ArrayList<>(pathPoints);
     }
 
-    public Optional<NavCorridor> getCorridor() {
-        return Optional.ofNullable(corridor);
+    public Optional<Path3D> getPath() {
+        return Optional.ofNullable(path);
     }
 
     public void clear() {
         pathPoints.clear();
-        corridor = null;
-    }
 
-    private record LocatedPatch(PatchRef patch, double x, double z, double y) {}
+        path = null;
+    }
 }

@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Objects;
 
+import com.mantodea.minecrpg.navigation.geometry.VoxelRect;
 import com.mantodea.minecrpg.navigation.surface.ContactRegion;
 import com.mantodea.minecrpg.navigation.surface.ContactType;
 import com.mantodea.minecrpg.navigation.surface.Surface;
@@ -16,24 +17,114 @@ public final class NavGraphBuilder {
     private NavGraphBuilder() {}
 
     public static NavGraph build(SurfaceManager manager, SurfaceAdjacency adjacency) {
-        Objects.requireNonNull(manager, "Manager must be non-null");
+        return build(manager, adjacency, (x, z, fromVoxelY, toVoxelY) -> true);
+    }
 
-        Objects.requireNonNull(adjacency, "Adjacency must be non-null");
+    public static NavGraph build(SurfaceManager manager, SurfaceAdjacency adjacency, CornerValidator cornerValidator) {
+        Objects.requireNonNull(manager, "manager must be non-null");
+
+        Objects.requireNonNull(adjacency, "adjacency must be non-null");
+
+        Objects.requireNonNull(cornerValidator, "cornerValidator must be non-null");
 
         var portals = new ArrayList<NavPortal>();
 
+        var voxelYBySurface = new HashMap<Integer, Integer>();
+
         var surfaces = manager.getAllSurfaces();
 
-        for (var surface : surfaces)
+        for (var surface : surfaces) {
+            voxelYBySurface.put(surface.getId(), surface.getVoxelY());
+
             addInternalPortals(surface, portals);
+        }
 
         for (var surface : surfaces)
             for (var connection : adjacency.getConnections(surface.getId()))
                 if (connection.getFromSurfaceId() < connection.getToSurfaceId())
                     addCrossPortals(connection, portals);
 
-        return new NavGraph(portals);
+        addCornerPortals(surfaces, cornerValidator, portals);
+
+        return new NavGraph(portals, voxelYBySurface);
     }
+
+    private static final int CELL_SIZE = 16 * 16;
+
+    private static void addCornerPortals(ArrayList<Surface> surfaces, CornerValidator validator, ArrayList<NavPortal> portals) {
+        var entries = new ArrayList<PatchEntry>();
+
+        for (var surface : surfaces) {
+            var patches = surface.getPatches();
+
+            for (var i = 0; i < patches.size(); i++)
+                entries.add(new PatchEntry(surface.getId(), i, surface.getVoxelY(), patches.get(i).bounds()));
+        }
+
+        var grid = new HashMap<CellKey, ArrayList<PatchEntry>>();
+
+        for (var entry : entries) {
+            var bounds = entry.bounds();
+
+            for (var cellX = Math.floorDiv(bounds.minX(), CELL_SIZE); cellX <= Math.floorDiv(bounds.maxX(), CELL_SIZE); cellX++)
+                for (var cellZ = Math.floorDiv(bounds.minZ(), CELL_SIZE); cellZ <= Math.floorDiv(bounds.maxZ(), CELL_SIZE); cellZ++)
+                    grid.computeIfAbsent(new CellKey(cellX, cellZ), k -> new ArrayList<>()).add(entry);
+        }
+
+        for (var a : entries) {
+            var bounds = a.bounds();
+
+            var xs = new int[] { bounds.minX(), bounds.maxX() };
+
+            var zs = new int[] { bounds.minZ(), bounds.maxZ() };
+
+            for (var cornerX : xs) {
+                for (var cornerZ : zs) {
+                    var cell = grid.get(new CellKey(Math.floorDiv(cornerX, CELL_SIZE), Math.floorDiv(cornerZ, CELL_SIZE)));
+
+                    if (cell == null)
+                        continue;
+
+                    for (var b : cell) {
+
+                        if (a.surfaceId() > b.surfaceId() || (a.surfaceId() == b.surfaceId() && a.patchIndex() >= b.patchIndex()))
+                            continue;
+
+                        if (!touchesOnlyAt(a.bounds(), b.bounds(), cornerX, cornerZ))
+                            continue;
+
+                        if (!validator.canPass(cornerX, cornerZ, a.voxelY(), b.voxelY()))
+                            continue;
+
+                        portals.add(new NavPortal(
+                            portals.size(),
+                            new PatchRef(a.surfaceId(), a.patchIndex()),
+                            new PatchRef(b.surfaceId(), b.patchIndex()),
+                            a.voxelY(),
+                            b.voxelY(),
+                            new ContactRegion(ContactType.CORNER, cornerX, cornerZ, cornerX, cornerZ, a.patchIndex(), b.patchIndex())
+                        ));
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean touchesOnlyAt(VoxelRect a, VoxelRect b, int x, int z) {
+        var minX = Math.max(a.minX(), b.minX());
+
+        var maxX = Math.min(a.maxX(), b.maxX());
+
+        var minZ = Math.max(a.minZ(), b.minZ());
+
+        var maxZ = Math.min(a.maxZ(), b.maxZ());
+
+        return minX == maxX && minZ == maxZ && minX == x && minZ == z;
+    }
+
+    private record PatchEntry(int surfaceId, int patchIndex, int voxelY, VoxelRect bounds) {}
+
+    private record CellKey(int x, int z) {}
 
     private static void addInternalPortals(Surface surface, ArrayList<NavPortal> portals) {
         var patches = surface.getPatches();
@@ -109,7 +200,7 @@ public final class NavGraphBuilder {
 
             if (lo < hi)
                 result.add(new Overlap(maxEdge.patchIndex(), minEdge.patchIndex(), lo, hi));
-        
+
             if (minEdge.max() < maxEdge.max())
                 minIndex++;
             else if (minEdge.max() > maxEdge.max())
