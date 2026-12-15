@@ -2,7 +2,7 @@ package com.mantodea.minecrpg.client.input;
 
 import org.lwjgl.glfw.GLFW;
 
-import com.mantodea.minecrpg.client.ClientRuntime;
+import com.mantodea.minecrpg.camera.CameraSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -10,7 +10,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
-public class CameraInputHandler {
+public final class CameraInputHandler {
     private static final float TICK_DELTA_TIME  = 1.0f / 20.0f;
 
     private static final float ZOOM_STEP = 2.0f;
@@ -29,10 +29,10 @@ public class CameraInputHandler {
 
     private double savedMouseY;
 
-    private final ClientRuntime runtime;
+    private final CameraSystem cameraSystem;
 
-    public CameraInputHandler(ClientRuntime runtime) {
-        this.runtime = runtime;
+    public CameraInputHandler(CameraSystem cameraSystem) {
+        this.cameraSystem = cameraSystem;
 
         NeoForge.EVENT_BUS.register(this);
     }
@@ -56,10 +56,10 @@ public class CameraInputHandler {
     public void onClientTick(ClientTickEvent.Post event) {
         var minecraft = Minecraft.getInstance();
 
-        if (!runtime.getCameraSystem().hasWorld())
+        if (!cameraSystem.hasWorld())
             return;
 
-        var controller = runtime.getCameraSystem()
+        var controller = cameraSystem
             .getController()
             .orElse(null);
 
@@ -148,7 +148,7 @@ public class CameraInputHandler {
 
     @SubscribeEvent
     public void onMouseScroll(InputEvent.MouseScrollingEvent event) {
-        if (!runtime.getCameraSystem().hasWorld())
+        if (!cameraSystem.hasWorld())
             return;
 
         if (Minecraft.getInstance().screen != null)
@@ -157,7 +157,7 @@ public class CameraInputHandler {
         if (event.getScrollDeltaY() == 0.0)
             return;
 
-        runtime.getCameraSystem()
+        cameraSystem
             .getController()
             .ifPresent(controller -> 
                 controller.adjustZoom(
@@ -187,7 +187,7 @@ public class CameraInputHandler {
         if (minecraft.level == null || minecraft.screen != null)
             return;
 
-        if (runtime.getCameraSystem().getState().isEmpty())
+        if (cameraSystem.getState().isEmpty())
             return;
 
         savedMouseX = minecraft.mouseHandler.xpos();

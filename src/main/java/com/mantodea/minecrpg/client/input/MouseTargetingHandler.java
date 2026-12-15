@@ -2,8 +2,9 @@ package com.mantodea.minecrpg.client.input;
 
 import java.util.Optional;
 import org.lwjgl.glfw.GLFW;
-import com.mantodea.minecrpg.client.ClientRuntime;
+import com.mantodea.minecrpg.camera.CameraSystem;
 import com.mantodea.minecrpg.client.navigation.BlockTargetProjector;
+import com.mantodea.minecrpg.client.session.ClientSessionState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.level.ClipContext;
@@ -16,7 +17,11 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 public final class MouseTargetingHandler {
-    private final ClientRuntime runtime;
+    private final CameraSystem cameraSystem;
+
+    private final ClientSessionState session;
+
+    private final MouseClickRouter clickRouter;
 
     private ClientLevel targetLevel;
 
@@ -32,8 +37,12 @@ public final class MouseTargetingHandler {
 
     private BlockHitResult clickedTarget;
 
-    public MouseTargetingHandler(ClientRuntime runtime) {
-        this.runtime = runtime;
+    public MouseTargetingHandler(CameraSystem cameraSystem, ClientSessionState session, MouseClickRouter clickRouter) {
+        this.cameraSystem = cameraSystem;
+
+        this.session = session;
+
+        this.clickRouter = clickRouter;
 
         NeoForge.EVENT_BUS.register(this);
     }
@@ -168,7 +177,7 @@ public final class MouseTargetingHandler {
         rayStart = camera.getPosition();
 
         rayEnd = rayStart.add(
-            rayDirection.scale(runtime.getCameraSystem().getConfig().getFarPlane())
+            rayDirection.scale(cameraSystem.getConfig().getFarPlane())
         );
 
         var hitResult = level.clip(
@@ -212,7 +221,7 @@ public final class MouseTargetingHandler {
         if (minecraft.level == null || minecraft.player == null || minecraft.screen != null)
             return;
 
-        if (!runtime.getCameraSystem().hasWorld())
+        if (!session.isActive())
             return;
 
         event.setCanceled(true);
@@ -222,11 +231,6 @@ public final class MouseTargetingHandler {
         clickedLevel = minecraft.level;
         clickedTarget = currentTarget;
 
-        if (runtime.getInteractionHandler().tryInteract(clickedLevel, clickedTarget))
-            return;
-
-        runtime.getInteractionHandler().cancelPending();
-
-        runtime.getPathfindingHandler().onTargetClicked(clickedLevel, BlockTargetProjector.projectToGround(clickedLevel, clickedTarget, minecraft.player));
+        clickRouter.route(clickedLevel, clickedTarget, minecraft.player);
     }
 }

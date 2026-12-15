@@ -5,15 +5,16 @@ import java.util.HashMap;
 import java.util.Objects;
 import java.util.Optional;
 
-import com.mantodea.minecrpg.navigation.NavigationVoxel;
+import com.mantodea.minecrpg.navigation.geometry.NavigationVoxel;
 import com.mantodea.minecrpg.navigation.world.CollisionSnapshot;
 import com.mantodea.minecrpg.navigation.world.VoxelBox;
+import com.mantodea.minecrpg.specialpath.SpecialPathBlock;
+import com.mantodea.minecrpg.specialpath.SpecialPathBlocks;
 
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
-import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 
 public final class ClientCollisionReader {
@@ -47,7 +48,7 @@ public final class ClientCollisionReader {
 
     private final HashMap<BlockPos, ArrayList<VoxelBox>> dynamicBlockBoxes = new HashMap<>();
 
-    private final ArrayList<BlockPos> ladderPositions = new ArrayList<>();
+    private final ArrayList<SpecialPathBlock> specialPathBlocks = new ArrayList<>();
 
     public ClientCollisionReader() {
         this(DEFAULT_BUDGET_NANOS);
@@ -82,7 +83,7 @@ public final class ClientCollisionReader {
         currentZ = minBlockZ;
         builder = CollisionSnapshot.builder(minBlockX, minBlockY, minBlockZ, maxBlockX, maxBlockY, maxBlockZ);
         dynamicBlockBoxes.clear();
-        ladderPositions.clear();
+        specialPathBlocks.clear();
         active = true;
     }
 
@@ -95,8 +96,8 @@ public final class ClientCollisionReader {
         return result;
     }
 
-    public ArrayList<BlockPos> getLadderPositions() {
-        return new ArrayList<>(ladderPositions);
+    public ArrayList<SpecialPathBlock> getSpecialPathBlocks() {
+        return new ArrayList<>(specialPathBlocks);
     }
 
     public Optional<CollisionSnapshot> tick() {
@@ -166,11 +167,8 @@ public final class ClientCollisionReader {
 
         var state = level.getBlockState(pos);
 
-        if (state.getBlock() instanceof LadderBlock) {
-            ladderPositions.add(pos.immutable());
-
-            return;
-        }
+        if (SpecialPathBlocks.find(state) != null)
+            specialPathBlocks.add(new SpecialPathBlock(pos.immutable(), state));
 
         var stateful = state.getBlock() instanceof DoorBlock || state.getBlock() instanceof FenceGateBlock || state.getBlock() instanceof TrapDoorBlock;
 

@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.GameRenderer;
 public abstract class GameRendererMixin {
     @Inject(method = "bobView", at = @At("HEAD"), cancellable = true)
     private void minecrpg$disableViewBobbing(PoseStack poseStack, float partialTick, CallbackInfo ci) {
-        if (MineCrpgClient.getRuntime().getCameraSystem().hasWorld())
+        if (MineCrpgClient.getRuntime().getSessionState().isActive())
             ci.cancel();
     }
 }

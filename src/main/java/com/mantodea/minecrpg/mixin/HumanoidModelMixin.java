@@ -21,7 +21,7 @@ public abstract class HumanoidModelMixin {
         if (!(entity instanceof LocalPlayer))
             return;
 
-        if (!MineCrpgClient.getRuntime().getCameraSystem().hasWorld())
+        if (!MineCrpgClient.getRuntime().getSessionState().isActive())
             return;
 
         head.xRot = 0;

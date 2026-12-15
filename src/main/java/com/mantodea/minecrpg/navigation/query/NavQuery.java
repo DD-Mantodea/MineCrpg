@@ -1,5 +1,7 @@
 package com.mantodea.minecrpg.navigation.query;
 
+import com.mantodea.minecrpg.navigation.geometry.NavPoint;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -31,13 +33,7 @@ public final class NavQuery {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("MineCrpg.Nav");
 
-    private static volatile NavQueryTimings lastWalkTimings;
-
     private NavQuery() {}
-
-    public static NavQueryTimings lastWalkTimings() {
-        return lastWalkTimings;
-    }
 
     public static Optional<Path3D> findWalkPath(
         CollisionSource source,
@@ -93,7 +89,8 @@ public final class NavQuery {
 
             return Optional.empty();
         } finally {
-            lastWalkTimings = new NavQueryTimings(
+            LOGGER.debug(
+                "Nav walk timing: overlay={}ms derive={}ms search={}ms smooth={}ms total={}ms",
                 overlayNs / 1_000_000.0,
                 stageNs[0] / 1_000_000.0,
                 stageNs[1] / 1_000_000.0,
@@ -225,7 +222,7 @@ public final class NavQuery {
 
                 addPoint(points, second);
 
-                events.add(new PathEvent("CLIMB", connection.objectId(), first));
+                events.add(new PathEvent(PathEventType.CLIMB, connection.objectId(), first));
 
                 continue;
             }

@@ -1,3 +1,5 @@
 package com.mantodea.minecrpg.navigation.query;
 
-public record PathEvent(String type, int objectId, NavPoint position) {}
+import com.mantodea.minecrpg.navigation.geometry.NavPoint;
+
+public record PathEvent(PathEventType type, int objectId, NavPoint position) {}

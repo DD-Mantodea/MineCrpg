@@ -7,7 +7,7 @@ import java.util.Objects;
 import java.util.TreeSet;
 
 import com.mantodea.minecrpg.navigation.NavMesh;
-import com.mantodea.minecrpg.navigation.NavigationVoxel;
+import com.mantodea.minecrpg.navigation.geometry.NavigationVoxel;
 import com.mantodea.minecrpg.navigation.geometry.VoxelRect;
 import com.mantodea.minecrpg.navigation.geometry.VoxelRectExtractor;
 import com.mantodea.minecrpg.navigation.graph.NavGraphBuilder;
@@ -21,13 +21,7 @@ import com.mantodea.minecrpg.navigation.world.VoxelBox;
 public final class NavMeshDeriver {
     public static final int DEFAULT_TILE_SIZE = 256;
 
-    private static volatile NavDeriveTimings lastTimings;
-
     private NavMeshDeriver() {}
-
-    public static NavDeriveTimings lastTimings() {
-        return lastTimings;
-    }
 
     public static NavMesh derive(CollisionSource source, int halfWidthVoxels, int heightVoxels) {
         return derive(source, halfWidthVoxels, heightVoxels, DEFAULT_TILE_SIZE);
@@ -45,11 +39,7 @@ public final class NavMeshDeriver {
         if (tileSize <= 0)
             throw new IllegalArgumentException("tileSize must be positive");
 
-        var start = System.nanoTime();
-
         var patchesByY = new Deriver(source, halfWidthVoxels, heightVoxels, tileSize).derivePatches();
-
-        var patchesDone = System.nanoTime();
 
         var merged = SurfacePatchMerger.merge(patchesByY);
 
@@ -58,10 +48,6 @@ public final class NavMeshDeriver {
         var adjacency = SurfaceConnectionBuilder.build(surfaces);
 
         var graph = NavGraphBuilder.build(surfaces, adjacency);
-
-        var end = System.nanoTime();
-
-        lastTimings = new NavDeriveTimings((patchesDone - start) / 1_000_000.0, (end - patchesDone) / 1_000_000.0, (end - start) / 1_000_000.0);
 
         return new NavMesh(surfaces, adjacency, graph);
     }

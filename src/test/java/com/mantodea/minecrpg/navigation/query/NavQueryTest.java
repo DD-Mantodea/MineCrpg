@@ -1,5 +1,7 @@
 package com.mantodea.minecrpg.navigation.query;
 
+import com.mantodea.minecrpg.navigation.geometry.NavPoint;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -162,7 +164,7 @@ class NavQueryTest {
         var result = NavQuery.findWalkPath(snapshot, PLAYER, objects, start, goal, NavQueryOptions.DEFAULT);
 
         assertTrue(result.isPresent());
-        assertTrue(result.get().events().stream().anyMatch(event -> event.type().equals("CLIMB")));
+        assertTrue(result.get().events().stream().anyMatch(event -> event.type() == PathEventType.CLIMB));
 
         var points = result.get().points();
 

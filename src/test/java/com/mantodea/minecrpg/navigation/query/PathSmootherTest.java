@@ -1,5 +1,7 @@
 package com.mantodea.minecrpg.navigation.query;
 
+import com.mantodea.minecrpg.navigation.geometry.NavPoint;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 

@@ -1,7 +1,7 @@
 package com.mantodea.minecrpg.client.input;
 
 import org.lwjgl.glfw.GLFW;
-import com.mantodea.minecrpg.client.ClientRuntime;
+import com.mantodea.minecrpg.client.session.ClientSessionState;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -9,12 +9,12 @@ import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
-public class VanillaInputHandler {
+public final class VanillaInputHandler {
 
-    private final ClientRuntime runtime;
-    
-    public VanillaInputHandler(ClientRuntime runtime) {
-        this.runtime = runtime;
+    private final ClientSessionState session;
+
+    public VanillaInputHandler(ClientSessionState session) {
+        this.session = session;
 
         NeoForge.EVENT_BUS.register(this);
     }
@@ -47,7 +47,7 @@ public class VanillaInputHandler {
         if (minecraft.screen != null)
             return;
 
-        if (!runtime.getCameraSystem().hasWorld())
+        if (!session.isActive())
             return;
 
         var button = event.getButton();
@@ -60,7 +60,7 @@ public class VanillaInputHandler {
     public void onMovementInputUpdate(MovementInputUpdateEvent event) {
         var minecraft = Minecraft.getInstance();
 
-        if (!runtime.getCameraSystem().hasWorld())
+        if (!session.isActive())
             return;
 
         if (event.getEntity() != minecraft.player)
@@ -85,7 +85,7 @@ public class VanillaInputHandler {
         if (minecraft.level == null || minecraft.screen != null)
             return;
 
-        if (runtime.getCameraSystem().getState().isEmpty())
+        if (!session.isActive())
             return;
 
         var key = event.getKey();

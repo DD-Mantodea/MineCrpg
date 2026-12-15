@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.Objects;
 
-import com.mantodea.minecrpg.navigation.NavigationVoxel;
+import com.mantodea.minecrpg.navigation.geometry.NavigationVoxel;
 
 public final class CollisionSnapshot implements CollisionSource {
     private final int minBlockX;

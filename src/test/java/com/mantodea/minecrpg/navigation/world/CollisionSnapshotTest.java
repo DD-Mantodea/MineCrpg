@@ -8,7 +8,7 @@ import java.util.ArrayList;
 
 import org.junit.jupiter.api.Test;
 
-import com.mantodea.minecrpg.navigation.NavigationVoxel;
+import com.mantodea.minecrpg.navigation.geometry.NavigationVoxel;
 
 class CollisionSnapshotTest {
     @Test

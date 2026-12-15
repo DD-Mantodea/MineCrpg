@@ -22,7 +22,7 @@ public abstract class MouseHandlerMixin {
         if (minecraft.screen != null)
             return;
 
-        if (!MineCrpgClient.getRuntime().getCameraSystem().hasWorld())
+        if (!MineCrpgClient.getRuntime().getSessionState().isActive())
             return;
 
         ci.cancel();

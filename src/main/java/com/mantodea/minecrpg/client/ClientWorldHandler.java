@@ -2,10 +2,8 @@ package com.mantodea.minecrpg.client;
 
 import com.mantodea.minecrpg.client.input.NavigationKeyMappings;
 
-import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -16,38 +14,20 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class ClientWorldHandler {
     private final ClientRuntime runtime;
 
+    private final ClientCameraViewController cameraViewController;
+
+    private final ClientNavWorldInitializer navWorldInitializer;
+
     private ClientLevel currentLevel;
-
-    private CameraType previousCameraType;
-
-    private boolean cameraViewActive;
 
     public ClientWorldHandler(ClientRuntime runtime) {
         this.runtime = runtime;
 
+        cameraViewController = new ClientCameraViewController();
+
+        navWorldInitializer = new ClientNavWorldInitializer(runtime);
+
         NeoForge.EVENT_BUS.register(this);
-    }
-
-    private void activateCameraView() {
-        if (cameraViewActive)
-            return;
-
-        var minecraft = Minecraft.getInstance();
-
-        previousCameraType = minecraft.options.getCameraType();
-        minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-
-        cameraViewActive = true;
-    }
-
-    private void deactivateCameraView() {
-        if (!cameraViewActive)
-            return;
-
-        Minecraft.getInstance().options.setCameraType(previousCameraType);
-
-        previousCameraType = null;
-        cameraViewActive = false;
     }
 
     private void ensureMouseCursorVisible() {
@@ -61,28 +41,27 @@ public final class ClientWorldHandler {
         return player.position().add(0, player.getBbHeight() * 0.75, 0);
     }
 
-    @SubscribeEvent 
+    @SubscribeEvent
     public void onLoggingIn(ClientPlayerNetworkEvent.LoggingIn event) {
-        activateCameraView();
+        cameraViewController.activate();
     }
 
-    @SubscribeEvent 
+    @SubscribeEvent
     public void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        deactivateCameraView();
-        
+        cameraViewController.deactivate();
+
         runtime.onWorldLeave();
 
         currentLevel = null;
     }
 
-    @SubscribeEvent 
+    @SubscribeEvent
     public void onClientTick(ClientTickEvent.Post event) {
         var minecraft = Minecraft.getInstance();
 
         var level = minecraft.level;
 
-        if (cameraViewActive && minecraft.options.getCameraType() != CameraType.THIRD_PERSON_BACK)
-            minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        cameraViewController.enforceThirdPerson();
 
         if (level == null || minecraft.player == null)
             return;
@@ -99,17 +78,11 @@ public final class ClientWorldHandler {
                 getPlayerFocusPosition(minecraft.player)
             );
 
-            activateCameraView();
+            cameraViewController.activate();
 
-            var player = minecraft.player;
+            navWorldInitializer.initialize(level, minecraft.player);
 
-            var pos = player.blockPosition();
-
-            var min = new BlockPos(pos.getX() - 100, pos.getY() - 10, pos.getZ() - 100);
-
-            var max = new BlockPos(pos.getX() + 100, pos.getY() + 10, pos.getZ() + 100);
-
-            runtime.buildNavMesh(level, min, max);
+            runtime.getSessionState().activate();
 
             currentLevel = level;
 

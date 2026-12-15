@@ -3,7 +3,7 @@ package com.mantodea.minecrpg.navigation.surface;
 import java.util.ArrayList;
 import java.util.HashMap;
 
-import com.mantodea.minecrpg.navigation.NavigationVoxel;
+import com.mantodea.minecrpg.navigation.geometry.NavigationVoxel;
 import com.mantodea.minecrpg.navigation.geometry.VoxelRect;
 import com.mantodea.minecrpg.navigation.geometry.VoxelRectExtractor;
 
