@@ -23,6 +23,8 @@ public final class ClientNavMeshRenderer {
 
     private SurfaceManager surfaceManager;
 
+    private boolean visible;
+
     public ClientNavMeshRenderer() {
         NeoForge.EVENT_BUS.register(this);
     }
@@ -35,9 +37,20 @@ public final class ClientNavMeshRenderer {
         surfaceManager = null;
     }
 
+    public void toggle() {
+        visible = !visible;
+    }
+
+    public boolean isVisible() {
+        return visible;
+    }
+
     @SubscribeEvent
     public void onRenderLevel(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES)
+            return;
+
+        if (!visible)
             return;
 
         var minecraft = Minecraft.getInstance();

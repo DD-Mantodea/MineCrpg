@@ -77,6 +77,10 @@ public final class NavMeshDeriver {
 
         var boxes = source.query(minX, minZ, maxX, maxZ);
 
+        return isWalkableCenter(boxes, level, x, z, halfWidthVoxels, heightVoxels);
+    }
+
+    public static boolean isWalkableCenter(ArrayList<VoxelBox> boxes, int level, double x, double z, int halfWidthVoxels, int heightVoxels) {
         var supported = false;
 
         for (var box : boxes) {

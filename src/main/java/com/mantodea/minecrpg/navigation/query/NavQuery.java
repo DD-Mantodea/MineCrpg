@@ -3,8 +3,12 @@ package com.mantodea.minecrpg.navigation.query;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Objects;
 import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.mantodea.minecrpg.navigation.NavMesh;
 import com.mantodea.minecrpg.navigation.agent.AgentProfile;
@@ -15,11 +19,18 @@ import com.mantodea.minecrpg.navigation.graph.PatchRef;
 import com.mantodea.minecrpg.navigation.object.InteractiveNavObject;
 import com.mantodea.minecrpg.navigation.object.NavConnector;
 import com.mantodea.minecrpg.navigation.surface.SurfaceManager;
+import com.mantodea.minecrpg.navigation.world.BoundedCollisionSource;
 import com.mantodea.minecrpg.navigation.world.CollisionSource;
 import com.mantodea.minecrpg.navigation.world.OverlayCollision;
 import com.mantodea.minecrpg.navigation.world.VoxelBox;
 
 public final class NavQuery {
+    private static final int LOCAL_MARGIN_BLOCKS = 16;
+
+    private static final int EXPANDED_MARGIN_BLOCKS = 48;
+
+    private static final Logger LOGGER = LoggerFactory.getLogger("MineCrpg.Nav");
+
     private static volatile NavQueryTimings lastWalkTimings;
 
     private NavQuery() {}
@@ -52,11 +63,7 @@ public final class NavQuery {
 
         long overlayNs = 0;
 
-        long deriveNs = 0;
-
-        long searchNs = 0;
-
-        long smoothNs = 0;
+        var stageNs = new long[3];
 
         try {
             var extraBoxes = new ArrayList<VoxelBox>();
@@ -73,148 +80,240 @@ public final class NavQuery {
 
             overlayNs = System.nanoTime() - totalStart;
 
-            var deriveStart = System.nanoTime();
+            LOGGER.debug("Nav walk begin: objects={} connectors={} bounds x={}..{} z={}..{}", objects.size(), connectors.size(), world.getMinBlockX(), world.getMaxBlockX(), world.getMinBlockZ(), world.getMaxBlockZ());
 
-            var mesh = NavMeshDeriver.derive(world, profile.halfWidthVoxels(), profile.heightVoxels());
+            for (var candidate : querySources(world, start, goal, connectors)) {
+                LOGGER.debug("Nav walk attempt: x={}..{} z={}..{}", candidate.getMinBlockX(), candidate.getMaxBlockX(), candidate.getMinBlockZ(), candidate.getMaxBlockZ());
 
-            deriveNs = System.nanoTime() - deriveStart;
+                var result = findWalkPathInSource(candidate, profile, connectors, start, goal, options, stageNs);
 
-            var nodes = new ArrayList<NavPoint>();
-
-            nodes.add(start);
-
-            nodes.add(goal);
-
-            for (var connector : connectors) {
-                nodes.add(connector.entry());
-
-                nodes.add(connector.exit());
+                if (result.isPresent())
+                    return result;
             }
 
-            var nodeCount = nodes.size();
-
-            var maxStepUp = profile.stepHeightVoxels() + profile.jumpHeightVoxels();
-
-            var maxStepDown = profile.allowFatalFall() ? 1_000_000 : profile.maxFallHeightVoxels();
-
-            var cache = new HashMap<PointPair, Optional<NavPath>>();
-
-            var distances = new double[nodeCount];
-
-            Arrays.fill(distances, Double.POSITIVE_INFINITY);
-
-            var previous = new int[nodeCount];
-
-            Arrays.fill(previous, -1);
-
-            var used = new boolean[nodeCount];
-
-            distances[0] = 0.0;
-
-            var searchStart = System.nanoTime();
-
-            for (var iteration = 0; iteration < nodeCount; iteration++) {
-                var current = -1;
-
-                for (var i = 0; i < nodeCount; i++)
-                    if (!used[i] && (current == -1 || distances[i] < distances[current]))
-                        current = i;
-
-                if (current == -1 || Double.isInfinite(distances[current]))
-                    break;
-
-                used[current] = true;
-
-                for (var next = 0; next < nodeCount; next++) {
-                    if (next == current || used[next])
-                        continue;
-
-                    var connector = connectorBetween(current, next, connectors.size());
-
-                    if (connector >= 0)
-                        relax(distances, previous, next, current, distances[current] + connectors.get(connector).cost());
-
-                    var basePath = basePath(cache, mesh, profile, nodes.get(current), nodes.get(next), maxStepUp, maxStepDown);
-
-                    if (basePath.isPresent())
-                        relax(distances, previous, next, current, distances[current] + basePath.get().length() / 16.0);
-                }
-            }
-
-            searchNs = System.nanoTime() - searchStart;
-
-            if (Double.isInfinite(distances[1]))
-                return Optional.empty();
-
-            var route = new ArrayList<Integer>();
-
-            for (var current = 1; current != -1; current = previous[current])
-                route.add(current);
-
-            var reversedRoute = new ArrayList<Integer>();
-
-            for (var i = route.size() - 1; i >= 0; i--)
-                reversedRoute.add(route.get(i));
-
-            var points = new ArrayList<NavPoint>();
-
-            var events = new ArrayList<PathEvent>();
-
-            for (var i = 1; i < reversedRoute.size(); i++) {
-                var from = reversedRoute.get(i - 1);
-
-                var to = reversedRoute.get(i);
-
-                var connector = connectorBetween(from, to, connectors.size());
-
-                if (connector >= 0) {
-                    var connection = connectors.get(connector);
-
-                    var first = from < to ? connection.entry() : connection.exit();
-
-                    var second = from < to ? connection.exit() : connection.entry();
-
-                    addPoint(points, first);
-
-                    addPoint(points, second);
-
-                    events.add(new PathEvent("CLIMB", connection.objectId(), first));
-
-                    continue;
-                }
-
-                var basePath = basePath(cache, mesh, profile, nodes.get(from), nodes.get(to), maxStepUp, maxStepDown);
-
-                if (basePath.isEmpty())
-                    return Optional.empty();
-
-                var smoothStart = System.nanoTime();
-
-                var smoothed = PathSmoother.smooth(world, profile, basePath.get());
-
-                smoothNs += System.nanoTime() - smoothStart;
-
-                for (var point : smoothed.points())
-                    addPoint(points, new NavPoint(point.x(), point.voxelY(), point.z()));
-            }
-
-            var length = length(points) / 16.0;
-
-            var actionPoints = distances[1] * options.actionCostPerBlock();
-
-            if (actionPoints > options.maxActionPoints())
-                return Optional.empty();
-
-            return Optional.of(new Path3D(points, length, actionPoints, events, false));
+            return Optional.empty();
         } finally {
             lastWalkTimings = new NavQueryTimings(
                 overlayNs / 1_000_000.0,
-                deriveNs / 1_000_000.0,
-                searchNs / 1_000_000.0,
-                smoothNs / 1_000_000.0,
+                stageNs[0] / 1_000_000.0,
+                stageNs[1] / 1_000_000.0,
+                stageNs[2] / 1_000_000.0,
                 (System.nanoTime() - totalStart) / 1_000_000.0
             );
         }
+    }
+
+    private static Optional<Path3D> findWalkPathInSource(
+        CollisionSource source,
+        AgentProfile profile,
+        ArrayList<NavConnector> connectors,
+        NavPoint start,
+        NavPoint goal,
+        NavQueryOptions options,
+        long[] stageNs
+    ) {
+        LOGGER.debug("Nav walk derive start: x={}..{} y={}..{} z={}..{} halfWidth={} height={}", source.getMinBlockX(), source.getMaxBlockX(), source.getMinBlockY(), source.getMaxBlockY(), source.getMinBlockZ(), source.getMaxBlockZ(), profile.halfWidthVoxels(), profile.heightVoxels());
+
+        var deriveStart = System.nanoTime();
+
+        var mesh = NavMeshDeriver.derive(source, profile.halfWidthVoxels(), profile.heightVoxels());
+
+        stageNs[0] += System.nanoTime() - deriveStart;
+
+        LOGGER.debug("Nav walk derive done: surfaces={} connections={}", mesh.surfaces().getAllSurfaces().size(), mesh.adjacency().size());
+
+        var nodes = new ArrayList<NavPoint>();
+
+        nodes.add(start);
+
+        nodes.add(goal);
+
+        for (var connector : connectors) {
+            nodes.add(connector.entry());
+
+            nodes.add(connector.exit());
+        }
+
+        var nodeCount = nodes.size();
+
+        var maxStepUp = profile.stepHeightVoxels();
+
+        var maxStepDown = profile.allowFatalFall() ? 1_000_000 : profile.maxFallHeightVoxels();
+
+        var cache = new HashMap<PointPair, Optional<NavPath>>();
+
+        var distances = new double[nodeCount];
+
+        Arrays.fill(distances, Double.POSITIVE_INFINITY);
+
+        var previous = new int[nodeCount];
+
+        Arrays.fill(previous, -1);
+
+        var used = new boolean[nodeCount];
+
+        distances[0] = 0.0;
+
+        LOGGER.debug("Nav walk search start: nodes={} maxStepUp={} maxStepDown={}", nodeCount, maxStepUp, maxStepDown);
+
+        var searchStart = System.nanoTime();
+
+        for (var iteration = 0; iteration < nodeCount; iteration++) {
+            var current = -1;
+
+            for (var i = 0; i < nodeCount; i++)
+                if (!used[i] && (current == -1 || distances[i] < distances[current]))
+                    current = i;
+
+            if (current == -1 || Double.isInfinite(distances[current]))
+                break;
+
+            used[current] = true;
+
+            for (var next = 0; next < nodeCount; next++) {
+                if (next == current || used[next])
+                    continue;
+
+                var connector = connectorBetween(current, next, connectors.size());
+
+                if (connector >= 0)
+                    relax(distances, previous, next, current, distances[current] + connectors.get(connector).cost());
+
+                var basePath = basePath(cache, mesh, profile, nodes.get(current), nodes.get(next), maxStepUp, maxStepDown, options);
+
+                if (basePath.isPresent())
+                    relax(distances, previous, next, current, distances[current] + basePath.get().length() / 16.0);
+            }
+        }
+
+        stageNs[1] += System.nanoTime() - searchStart;
+
+        LOGGER.debug("Nav walk search done: reachable={}", !Double.isInfinite(distances[1]));
+
+        if (Double.isInfinite(distances[1]))
+            return Optional.empty();
+
+        var route = new ArrayList<Integer>();
+
+        for (var current = 1; current != -1; current = previous[current])
+            route.add(current);
+
+        var reversedRoute = new ArrayList<Integer>();
+
+        for (var i = route.size() - 1; i >= 0; i--)
+            reversedRoute.add(route.get(i));
+
+        var points = new ArrayList<NavPoint>();
+
+        var events = new ArrayList<PathEvent>();
+
+        for (var i = 1; i < reversedRoute.size(); i++) {
+            var from = reversedRoute.get(i - 1);
+
+            var to = reversedRoute.get(i);
+
+            var connector = connectorBetween(from, to, connectors.size());
+
+            if (connector >= 0) {
+                var connection = connectors.get(connector);
+
+                var first = from < to ? connection.entry() : connection.exit();
+
+                var second = from < to ? connection.exit() : connection.entry();
+
+                addPoint(points, first);
+
+                addPoint(points, second);
+
+                events.add(new PathEvent("CLIMB", connection.objectId(), first));
+
+                continue;
+            }
+
+            var basePath = basePath(cache, mesh, profile, nodes.get(from), nodes.get(to), maxStepUp, maxStepDown, options);
+
+            if (basePath.isEmpty())
+                return Optional.empty();
+
+            LOGGER.debug("Nav walk smooth call: basePoints={}", basePath.get().points().size());
+
+            var smoothStart = System.nanoTime();
+
+            var smoothed = PathSmoother.smooth(source, profile, basePath.get());
+
+            stageNs[2] += System.nanoTime() - smoothStart;
+
+            LOGGER.debug("Nav walk smooth done: points={}", smoothed.points().size());
+
+            for (var point : smoothed.points())
+                addPoint(points, new NavPoint(point.x(), point.voxelY(), point.z()));
+        }
+
+        var length = length(points) / 16.0;
+
+        var actionPoints = distances[1] * options.actionCostPerBlock();
+
+        if (actionPoints > options.maxActionPoints())
+            return Optional.empty();
+
+        return Optional.of(new Path3D(points, length, actionPoints, events, false));
+    }
+
+    private static ArrayList<CollisionSource> querySources(CollisionSource world, NavPoint start, NavPoint goal, ArrayList<NavConnector> connectors) {
+        var minX = Math.min(start.x(), goal.x());
+
+        var maxX = Math.max(start.x(), goal.x());
+
+        var minZ = Math.min(start.z(), goal.z());
+
+        var maxZ = Math.max(start.z(), goal.z());
+
+        for (var connector : connectors) {
+            minX = Math.min(minX, Math.min(connector.entry().x(), connector.exit().x()));
+
+            maxX = Math.max(maxX, Math.max(connector.entry().x(), connector.exit().x()));
+
+            minZ = Math.min(minZ, Math.min(connector.entry().z(), connector.exit().z()));
+
+            maxZ = Math.max(maxZ, Math.max(connector.entry().z(), connector.exit().z()));
+        }
+
+        var minBlockX = (int) Math.floor(minX / 16.0);
+
+        var maxBlockX = (int) Math.floor(maxX / 16.0);
+
+        var minBlockZ = (int) Math.floor(minZ / 16.0);
+
+        var maxBlockZ = (int) Math.floor(maxZ / 16.0);
+
+        var result = new ArrayList<CollisionSource>();
+
+        var seen = new HashSet<String>();
+
+        for (var margin : new int[] { LOCAL_MARGIN_BLOCKS, EXPANDED_MARGIN_BLOCKS, 0 }) {
+            var candidate = margin == 0
+                ? world
+                : new BoundedCollisionSource(
+                    world,
+                    Math.max(world.getMinBlockX(), minBlockX - margin), world.getMinBlockY(),
+                    Math.max(world.getMinBlockZ(), minBlockZ - margin),
+                    Math.min(world.getMaxBlockX(), maxBlockX + margin), world.getMaxBlockY(),
+                    Math.min(world.getMaxBlockZ(), maxBlockZ + margin)
+                );
+
+            var key = candidate.getMinBlockX() + ":" + candidate.getMinBlockZ() + ":" + candidate.getMaxBlockX() + ":" + candidate.getMaxBlockZ();
+
+            if (seen.add(key))
+                result.add(candidate);
+
+            if (candidate.getMinBlockX() == world.getMinBlockX()
+                && candidate.getMinBlockZ() == world.getMinBlockZ()
+                && candidate.getMaxBlockX() == world.getMaxBlockX()
+                && candidate.getMaxBlockZ() == world.getMaxBlockZ())
+                break;
+        }
+
+        return result;
     }
 
     public static Optional<Path3D> findFlightPath(
@@ -266,7 +365,8 @@ public final class NavQuery {
         NavPoint from,
         NavPoint to,
         int maxStepUp,
-        int maxStepDown
+        int maxStepDown,
+        NavQueryOptions options
     ) {
         var key = new PointPair(from, to);
 
@@ -289,7 +389,7 @@ public final class NavQuery {
             mesh.graph(),
             fromLocation.patch(), fromLocation.x(), fromLocation.z(),
             toLocation.patch(), toLocation.x(), toLocation.z(),
-            maxStepUp, maxStepDown
+            maxStepUp, maxStepDown, options.upCostPerVoxel(), options.downCostPerVoxel()
         );
 
         cache.put(key, result);

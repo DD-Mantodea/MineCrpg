@@ -2,28 +2,46 @@ package com.mantodea.minecrpg.navigation.query;
 
 import java.util.ArrayList;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.mantodea.minecrpg.navigation.agent.AgentProfile;
 import com.mantodea.minecrpg.navigation.derive.NavMeshDeriver;
 import com.mantodea.minecrpg.navigation.graph.NavPath;
 import com.mantodea.minecrpg.navigation.graph.PathPoint;
 import com.mantodea.minecrpg.navigation.world.CollisionSource;
+import com.mantodea.minecrpg.navigation.world.VoxelBox;
 
 public final class PathSmoother {
     private static final double EPSILON = 1.0E-6;
 
     private static final int CURVE_SAMPLES = 6;
 
+    private static final int MAX_CURVE_SAMPLES = 1024;
+
+    private static final Logger LOGGER = LoggerFactory.getLogger("MineCrpg.Nav");
+
     private PathSmoother() {}
 
     public static NavPath smooth(CollisionSource source, AgentProfile profile, NavPath path) {
         var result = new ArrayList<PathPoint>();
 
-        for (var section : splitSections(path.points())) {
-            var smoothed = smoothSection(source, profile, section);
+        var sections = splitSections(path.points());
+
+        LOGGER.debug("Nav smooth begin: points={} sections={}", path.points().size(), sections.size());
+
+        for (var i = 0; i < sections.size(); i++) {
+            LOGGER.debug("Nav smooth section start: index={} points={}", i, sections.get(i).size());
+
+            var smoothed = smoothSection(source, profile, sections.get(i));
 
             for (var point : smoothed)
                 addPoint(result, point);
+
+            LOGGER.debug("Nav smooth section done: index={} points={}", i, smoothed.size());
         }
+
+        LOGGER.debug("Nav smooth done: points={}", result.size());
 
         var length = 0.0;
 
@@ -165,6 +183,16 @@ public final class PathSmoother {
         double endX, double endZ,
         int halfWidth, int height, int samples
     ) {
+        var minX = (int) Math.floor(Math.min(startX, Math.min(controlX, endX)) - halfWidth - 1);
+
+        var maxX = (int) Math.ceil(Math.max(startX, Math.max(controlX, endX)) + halfWidth + 1);
+
+        var minZ = (int) Math.floor(Math.min(startZ, Math.min(controlZ, endZ)) - halfWidth - 1);
+
+        var maxZ = (int) Math.ceil(Math.max(startZ, Math.max(controlZ, endZ)) + halfWidth + 1);
+
+        var boxes = source.query(minX, minZ, maxX, maxZ);
+
         for (var sample = 0; sample <= samples; sample++) {
             var t = sample / (double) samples;
 
@@ -174,7 +202,7 @@ public final class PathSmoother {
 
             var z = inverse * inverse * startZ + 2.0 * inverse * t * controlZ + t * t * endZ;
 
-            if (!NavMeshDeriver.isWalkableCenter(source, voxelY, x, z, halfWidth, height))
+            if (!NavMeshDeriver.isWalkableCenter(boxes, voxelY, x, z, halfWidth, height))
                 return false;
         }
 
@@ -268,11 +296,21 @@ public final class PathSmoother {
 
                 var control2Z = current.z() - outZ * k;
 
-                var samples = Math.max(6, (int) Math.ceil(
+                var samples = Math.min(MAX_CURVE_SAMPLES, Math.max(6, (int) Math.ceil(
                     Math.hypot(startX - control1X, startZ - control1Z)
                         + Math.hypot(control1X - control2X, control1Z - control2Z)
                         + Math.hypot(control2X - endX, control2Z - endZ)
-                ));
+                )));
+
+                var minX = (int) Math.floor(Math.min(Math.min(startX, control1X), Math.min(control2X, endX)) - halfWidth - 1);
+
+                var maxX = (int) Math.ceil(Math.max(Math.max(startX, control1X), Math.max(control2X, endX)) + halfWidth + 1);
+
+                var minZ = (int) Math.floor(Math.min(Math.min(startZ, control1Z), Math.min(control2Z, endZ)) - halfWidth - 1);
+
+                var maxZ = (int) Math.ceil(Math.max(Math.max(startZ, control1Z), Math.max(control2Z, endZ)) + halfWidth + 1);
+
+                var boxes = source.query(minX, minZ, maxX, maxZ);
 
                 var valid = true;
 
@@ -291,7 +329,7 @@ public final class PathSmoother {
                         + 3.0 * inverse * t * t * control2Z
                         + t * t * t * endZ;
 
-                    if (!NavMeshDeriver.isWalkableCenter(source, current.voxelY(), x, z, halfWidth, height)) {
+                    if (!NavMeshDeriver.isWalkableCenter(boxes, current.voxelY(), x, z, halfWidth, height)) {
                         valid = false;
 
                         break;
@@ -335,7 +373,7 @@ public final class PathSmoother {
 
         var second = Math.hypot(endX - controlX, endZ - controlZ);
 
-        return Math.max(CURVE_SAMPLES, (int) Math.ceil(first + second));
+        return Math.min(MAX_CURVE_SAMPLES, Math.max(CURVE_SAMPLES, (int) Math.ceil(first + second)));
     }
 
     private static void addPoint(ArrayList<PathPoint> points, PathPoint point) {

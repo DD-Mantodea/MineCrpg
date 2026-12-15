@@ -1,5 +1,7 @@
 package com.mantodea.minecrpg.client;
 
+import com.mantodea.minecrpg.client.input.NavigationKeyMappings;
+
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -85,8 +87,12 @@ public final class ClientWorldHandler {
         if (level == null || minecraft.player == null)
             return;
 
-        if (minecraft.screen == null)
+        if (minecraft.screen == null) {
             ensureMouseCursorVisible();
+
+            while (NavigationKeyMappings.TOGGLE_NAVMESH.consumeClick())
+                runtime.toggleNavMesh();
+        }
 
         if (currentLevel == null) {
             runtime.getCameraSystem().onWorldJoin(

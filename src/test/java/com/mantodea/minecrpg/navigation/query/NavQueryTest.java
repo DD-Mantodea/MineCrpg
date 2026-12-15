@@ -85,6 +85,57 @@ class NavQueryTest {
     }
 
     @Test
+    void stepAndJumpHeightDoNotAddUp() {
+        var builder = CollisionSnapshot.builder(0, -1, 0, 3, 2, 3);
+
+        for (var x = 0; x <= 3; x++)
+            for (var z = 0; z <= 3; z++)
+                fullBlock(builder, x, -1, z);
+
+        builder.addBlock(2, 0, 1, new ArrayList<>(java.util.List.of(new VoxelBox(32, 0, 16, 48, 24, 32, true))));
+
+        var snapshot = builder.build();
+
+        var result = NavQuery.findWalkPath(
+            snapshot, profile(0.3, 1.8, 1.0, 1.1025, 1.0, false), new ArrayList<>(),
+            new NavPoint(8, 0, 24), new NavPoint(40, 24, 24), NavQueryOptions.DEFAULT
+        );
+
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void verticalCostPrefersFlatDetour() {
+        var builder = CollisionSnapshot.builder(0, -1, 0, 10, 1, 10);
+
+        for (var x = 0; x <= 10; x++)
+            for (var z = 0; z <= 10; z++)
+                fullBlock(builder, x, -1, z);
+
+        for (var x = 4; x <= 6; x++)
+            for (var z = 4; z <= 6; z++)
+                fullBlock(builder, x, 0, z);
+
+        var snapshot = builder.build();
+
+        var agent = profile(0.3, 1.8, 1.0, 1.1025, 1.0, false);
+
+        var start = new NavPoint(24, 0, 88);
+
+        var goal = new NavPoint(152, 0, 88);
+
+        var free = NavQuery.findWalkPath(snapshot, agent, new ArrayList<>(), start, goal, new NavQueryOptions(Double.POSITIVE_INFINITY, 1.0, 0.0, 0.0));
+
+        assertTrue(free.isPresent());
+        assertTrue(free.get().points().stream().anyMatch(point -> point.y() > 8.0));
+
+        var penalized = NavQuery.findWalkPath(snapshot, agent, new ArrayList<>(), start, goal, new NavQueryOptions(Double.POSITIVE_INFINITY, 1.0, 10.0, 10.0));
+
+        assertTrue(penalized.isPresent());
+        assertFalse(penalized.get().points().stream().anyMatch(point -> point.y() > 0.1));
+    }
+
+    @Test
     void ladderConnectsSeparatedPlatforms() {
         var builder = CollisionSnapshot.builder(0, -1, 0, 6, 1, 2);
 
@@ -168,6 +219,27 @@ class NavQueryTest {
 
         assertTrue(result.isPresent());
         assertTrue(result.get().points().stream().anyMatch(point -> Math.abs(point.y() - 8) <= 1.0));
+    }
+
+    @Test
+    void localQueryExpandsWhenDetourLeavesMargin() {
+        var builder = CollisionSnapshot.builder(0, -1, 0, 63, 2, 63);
+
+        for (var x = 0; x <= 63; x++)
+            for (var z = 0; z <= 63; z++)
+                fullBlock(builder, x, -1, z);
+
+        for (var x = 31; x <= 33; x++)
+            for (var y = 0; y <= 2; y++)
+                for (var z = 10; z <= 54; z++)
+                    fullBlock(builder, x, y, z);
+
+        var result = NavQuery.findWalkPath(
+            builder.build(), PLAYER, new ArrayList<>(),
+            new NavPoint(256, 0, 512), new NavPoint(768, 0, 512), NavQueryOptions.DEFAULT
+        );
+
+        assertTrue(result.isPresent());
     }
 
     @Test

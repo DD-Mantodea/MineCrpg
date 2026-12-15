@@ -16,6 +16,12 @@ public final class FlightPlanner {
 
     private static final int MAX_CELLS = 2_000_000;
 
+    private static final int MAX_EXPANSIONS = 300_000;
+
+    private static final long MAX_SEARCH_NANOS = 500_000_000L;
+
+    private static final int MAX_SAMPLES = 1024;
+
     private FlightPlanner() {}
 
     public static ArrayList<NavPoint> findPath(
@@ -206,7 +212,17 @@ public final class FlightPlanner {
 
         open.add(new Node(startIndex, 0.0, distance(grid.center(startIndex), goal)));
 
+        var expansions = 0;
+
+        var deadline = System.nanoTime() + MAX_SEARCH_NANOS;
+
         while (!open.isEmpty()) {
+            if (++expansions > MAX_EXPANSIONS)
+                return null;
+
+            if ((expansions & 1023) == 0 && System.nanoTime() > deadline)
+                return null;
+
             var node = open.poll();
 
             if (closed[node.index()])
@@ -430,7 +446,7 @@ public final class FlightPlanner {
     private static boolean segmentFree(CollisionSource source, NavPoint start, NavPoint end, int halfWidth, int height, int minimumSamples) {
         var distance = distance(start, end);
 
-        var samples = Math.max(minimumSamples, (int) Math.ceil(distance));
+        var samples = Math.min(MAX_SAMPLES, Math.max(minimumSamples, (int) Math.ceil(distance)));
 
         for (var i = 0; i <= samples; i++) {
             var t = samples == 0 ? 0.0 : i / (double) samples;
@@ -453,7 +469,7 @@ public final class FlightPlanner {
 
         var second = Math.sqrt((endX - control.x()) * (endX - control.x()) + (endY - control.y()) * (endY - control.y()) + (endZ - control.z()) * (endZ - control.z()));
 
-        return Math.max(6, (int) Math.ceil(first + second));
+        return Math.min(MAX_SAMPLES, Math.max(6, (int) Math.ceil(first + second)));
     }
 
     private static boolean isFreeBody(CollisionSource source, NavPoint point, int halfWidth, int height) {

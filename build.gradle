@@ -18,6 +18,9 @@ sourceSets.main.resources {
 }
 
 repositories {
+    maven {
+        url = uri('https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/')
+    }
 }
 
 base {
@@ -61,6 +64,8 @@ configurations {
 
 dependencies {
     implementation "net.neoforged:neoforge:${neo_version}"
+
+    implementation "software.bernie.geckolib:geckolib-neoforge-1.21.1:${geckolib_version}"
 
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
 

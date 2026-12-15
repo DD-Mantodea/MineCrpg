@@ -3,6 +3,7 @@ package com.mantodea.minecrpg.client.input;
 import java.util.Optional;
 import org.lwjgl.glfw.GLFW;
 import com.mantodea.minecrpg.client.ClientRuntime;
+import com.mantodea.minecrpg.client.navigation.BlockTargetProjector;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.level.ClipContext;
@@ -24,6 +25,8 @@ public final class MouseTargetingHandler {
     private Vec3 rayStart;
 
     private Vec3 rayEnd;
+
+    private Vec3 groundTarget;
 
     private ClientLevel clickedLevel;
 
@@ -48,6 +51,13 @@ public final class MouseTargetingHandler {
 
     public Vec3 getRayEnd() {
         return rayEnd;
+    }
+
+    public Optional<Vec3> getGroundTarget(ClientLevel level) {
+        if (level == null || targetLevel != level)
+            return Optional.empty();
+
+        return Optional.ofNullable(groundTarget);
     }
 
     public Optional<BlockHitResult> getClickedTarget(ClientLevel level) {
@@ -80,11 +90,15 @@ public final class MouseTargetingHandler {
         rayStart = null;
         rayEnd = null;
 
+        groundTarget = null;
+
         clickedLevel = null;
         clickedTarget = null;
     }
 
     private void updateTarget(Minecraft minecraft) {
+        groundTarget = null;
+
         var level = minecraft.level;
 
         if (level == null || minecraft.player == null || minecraft.screen != null) {
@@ -167,8 +181,14 @@ public final class MouseTargetingHandler {
             ? hitResult
             : null;
 
-        if (currentTarget != null)
+        if (currentTarget != null) {
             rayEnd = currentTarget.getLocation();
+
+            var projected = BlockTargetProjector.projectToGround(level, currentTarget, minecraft.player);
+
+            if (projected != null)
+                groundTarget = projected.getLocation();
+        }
     }
     
     @SubscribeEvent
@@ -202,6 +222,11 @@ public final class MouseTargetingHandler {
         clickedLevel = minecraft.level;
         clickedTarget = currentTarget;
 
-        runtime.getPathfindingHandler().onTargetClicked(clickedLevel, clickedTarget);
+        if (runtime.getInteractionHandler().tryInteract(clickedLevel, clickedTarget))
+            return;
+
+        runtime.getInteractionHandler().cancelPending();
+
+        runtime.getPathfindingHandler().onTargetClicked(clickedLevel, BlockTargetProjector.projectToGround(clickedLevel, clickedTarget, minecraft.player));
     }
 }

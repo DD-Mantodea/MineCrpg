@@ -6,11 +6,14 @@ import com.mantodea.minecrpg.client.input.CameraInputHandler;
 import com.mantodea.minecrpg.client.input.MouseTargetingHandler;
 import com.mantodea.minecrpg.client.input.MouseTargetRenderer;
 import com.mantodea.minecrpg.client.input.VanillaInputHandler;
+import com.mantodea.minecrpg.client.navigation.ClientInteractionHandler;
+import com.mantodea.minecrpg.client.navigation.ClientMovementHandler;
 import com.mantodea.minecrpg.client.navigation.ClientNavData;
 import com.mantodea.minecrpg.client.navigation.ClientNavMeshBuilder;
 import com.mantodea.minecrpg.client.navigation.ClientNavMeshRenderer;
 import com.mantodea.minecrpg.client.navigation.ClientPathRenderer;
 import com.mantodea.minecrpg.client.navigation.ClientPathfindingHandler;
+import com.mantodea.minecrpg.navigation.NavMesh;
 import com.mantodea.minecrpg.navigation.derive.NavMeshDeriver;
 
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -35,9 +38,15 @@ public final class ClientRuntime {
 
     private final ClientPathfindingHandler pathfindingHandler;
 
+    private final ClientMovementHandler movementHandler;
+
+    private final ClientInteractionHandler interactionHandler;
+
     private final ClientPathRenderer clientPathRenderer;
 
     private ClientNavData navData;
+
+    private NavMesh baseMesh;
 
     public ClientRuntime() {
         cameraSystem = new CameraSystem();
@@ -52,6 +61,8 @@ public final class ClientRuntime {
         clientNavMeshRenderer = new ClientNavMeshRenderer();
 
         pathfindingHandler = new ClientPathfindingHandler(this);
+        movementHandler = new ClientMovementHandler(this);
+        interactionHandler = new ClientInteractionHandler(this);
         clientPathRenderer = new ClientPathRenderer(this);
     }
 
@@ -67,6 +78,14 @@ public final class ClientRuntime {
         return pathfindingHandler;
     }
 
+    public ClientInteractionHandler getInteractionHandler() {
+        return interactionHandler;
+    }
+
+    public void toggleNavMesh() {
+        clientNavMeshRenderer.toggle();
+    }
+
     public ClientNavData getNavData() {
         return navData;
     }
@@ -80,16 +99,16 @@ public final class ClientRuntime {
 
         var deriveStart = System.nanoTime();
 
-        var base = NavMeshDeriver.derive(navData.snapshot(), 0, 1);
+        baseMesh = NavMeshDeriver.derive(navData.snapshot(), 0, 1);
 
         var deriveMs = (System.nanoTime() - deriveStart) / 1_000_000.0;
 
-        clientNavMeshRenderer.setSurfaces(base.surfaces());
+        clientNavMeshRenderer.setSurfaces(baseMesh.surfaces());
 
         MineCrpg.LOGGER.info(
             "Nav geometry built: {} base surfaces, {} directed connections, scan={}ms baseDerive={}ms",
-            base.surfaces().getAllSurfaces().size(),
-            base.adjacency().size(),
+            baseMesh.surfaces().getAllSurfaces().size(),
+            baseMesh.adjacency().size(),
             scanMs, deriveMs
         );
     }
@@ -103,8 +122,14 @@ public final class ClientRuntime {
 
         navData = null;
 
+        baseMesh = null;
+
         clientNavMeshRenderer.clear();
 
         pathfindingHandler.clear();
+
+        movementHandler.clear();
+
+        interactionHandler.clear();
     }
 }

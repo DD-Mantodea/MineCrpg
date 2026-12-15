@@ -1,12 +1,17 @@
 package com.mantodea.minecrpg.navigation.graph;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.PriorityQueue;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.mantodea.minecrpg.navigation.surface.ContactRegion;
 
@@ -14,6 +19,10 @@ public final class NavPathfinder {
     private static final double EPSILON = 1.0E-7;
 
     private static final double CROSS_EPSILON = 1.0E-7;
+
+    private static final long SEARCH_TIMEOUT_NANOS = 1_000_000_000L;
+
+    private static final Logger LOGGER = LoggerFactory.getLogger("MineCrpg.Nav");
 
     private NavPathfinder() {}
 
@@ -23,14 +32,33 @@ public final class NavPathfinder {
         PatchRef goal, double goalX, double goalZ,
         int maxStepUp, int maxStepDown
     ) {
+        return findPath(graph, start, startX, startZ, goal, goalX, goalZ, maxStepUp, maxStepDown, 0.0, 0.0);
+    }
+
+    public static Optional<NavPath> findPath(
+        NavGraph graph,
+        PatchRef start, double startX, double startZ,
+        PatchRef goal, double goalX, double goalZ,
+        int maxStepUp, int maxStepDown,
+        double upCostPerVoxel, double downCostPerVoxel
+    ) {
         Objects.requireNonNull(graph, "graph must be non-null");
 
         Objects.requireNonNull(start, "start must be non-null");
 
         Objects.requireNonNull(goal, "goal must be non-null");
 
+        if (upCostPerVoxel < 0.0 || downCostPerVoxel < 0.0)
+            throw new IllegalArgumentException("vertical cost must be non-negative");
+
+        if (!reachable(graph, start, goal, maxStepUp, maxStepDown)) {
+            LOGGER.debug("Nav pathfinder unreachable: start={} goal={}", start, goal);
+
+            return Optional.empty();
+        }
+
         return Optional.ofNullable(
-            new Search(graph, start, startX, startZ, goal, goalX, goalZ, maxStepUp, maxStepDown).run()
+            new Search(graph, start, startX, startZ, goal, goalX, goalZ, maxStepUp, maxStepDown, upCostPerVoxel, downCostPerVoxel).run()
         );
     }
 
@@ -44,6 +72,63 @@ public final class NavPathfinder {
 
     private static double cross(double ax, double az, double bx, double bz) {
         return ax * bz - az * bx;
+    }
+
+    public static boolean isReachable(NavGraph graph, PatchRef start, PatchRef goal, int maxStepUp, int maxStepDown) {
+        Objects.requireNonNull(graph, "graph must be non-null");
+
+        Objects.requireNonNull(start, "start must be non-null");
+
+        Objects.requireNonNull(goal, "goal must be non-null");
+
+        return reachable(graph, start, goal, maxStepUp, maxStepDown);
+    }
+
+    private static boolean reachable(NavGraph graph, PatchRef start, PatchRef goal, int maxStepUp, int maxStepDown) {
+        if (start.equals(goal))
+            return true;
+
+        var open = new ArrayDeque<PatchRef>();
+
+        var visited = new HashSet<PatchRef>();
+
+        open.add(start);
+
+        visited.add(start);
+
+        while (!open.isEmpty()) {
+            var patch = open.poll();
+
+            for (var portalId : graph.portalIdsOf(patch)) {
+                var portal = graph.getPortal(portalId);
+
+                if (!canCross(portal, patch, maxStepUp, maxStepDown))
+                    continue;
+
+                var next = portal.from().equals(patch) ? portal.to() : portal.from();
+
+                if (!visited.add(next))
+                    continue;
+
+                if (next.equals(goal))
+                    return true;
+
+                open.add(next);
+            }
+        }
+
+        return false;
+    }
+
+    private static boolean canCross(NavPortal portal, PatchRef patch, int maxStepUp, int maxStepDown) {
+        if (portal.bypassHeight())
+            return true;
+
+        var delta = portal.from().equals(patch)
+            ? portal.toVoxelY() - portal.fromVoxelY()
+            : portal.fromVoxelY() - portal.toVoxelY();
+
+        return delta <= maxStepUp && -delta <= maxStepDown;
     }
 
     private enum Kind { ROOT, INTERVAL, FINAL }
@@ -140,13 +225,17 @@ public final class NavPathfinder {
 
         private final int maxStepDown;
 
+        private final double upCostPerVoxel;
+
+        private final double downCostPerVoxel;
+
         private final PriorityQueue<Node> open = new PriorityQueue<>(
             Comparator.comparingDouble((Node n) -> n.f).thenComparingDouble(n -> -n.g)
         );
 
         private final HashMap<RootKey, Double> bestRootCost = new HashMap<>();
 
-        private Search(NavGraph graph, PatchRef start, double startX, double startZ, PatchRef goal, double goalX, double goalZ, int maxStepUp, int maxStepDown) {
+        private Search(NavGraph graph, PatchRef start, double startX, double startZ, PatchRef goal, double goalX, double goalZ, int maxStepUp, int maxStepDown, double upCostPerVoxel, double downCostPerVoxel) {
             this.graph = graph;
             this.start = start;
             this.startX = startX;
@@ -156,6 +245,8 @@ public final class NavPathfinder {
             this.goalZ = goalZ;
             this.maxStepUp = maxStepUp;
             this.maxStepDown = maxStepDown;
+            this.upCostPerVoxel = upCostPerVoxel;
+            this.downCostPerVoxel = downCostPerVoxel;
         }
 
         private NavPath run() {
@@ -173,7 +264,17 @@ public final class NavPathfinder {
 
             open.add(Node.root(null, startX, startZ, 0.0, distance(startX, startZ, goalX, goalZ), start, -1, false, -1));
 
+            var searchStart = System.nanoTime();
+
+            var iterations = 0;
+
             while (!open.isEmpty()) {
+                if ((++iterations & 1023) == 0 && System.nanoTime() - searchStart > SEARCH_TIMEOUT_NANOS) {
+                    LOGGER.debug("Nav pathfinder timeout: open={} startX={} startZ={} goalX={} goalZ={}", open.size(), startX, startZ, goalX, goalZ);
+
+                    return null;
+                }
+
                 var node = open.poll();
 
                 switch (node.kind) {
@@ -216,7 +317,7 @@ public final class NavPathfinder {
                 var region = portal.region();
 
                 if (portal.isPoint()) {
-                    var cost = node.g + distance(node.rx, node.rz, region.minX(), region.minZ());
+                    var cost = node.g + distance(node.rx, node.rz, region.minX(), region.minZ()) + verticalCost(portal, patch);
 
                     offerRoot(region.minX(), region.minZ(), next, cost, node, portalId, forward, portalId);
 
@@ -224,18 +325,18 @@ public final class NavPathfinder {
                 }
 
                 if (isOnSegment(node.rx, node.rz, region)) {
-                    offerRoot(node.rx, node.rz, next, node.g, node, portalId, forward, portalId);
+                    offerRoot(node.rx, node.rz, next, node.g + verticalCost(portal, patch), node, portalId, forward, portalId);
 
                     continue;
                 }
 
                 if (isEdgeOn(node.rx, node.rz, region)) {
-                    slideAlong(node, node.rx, node.rz, region, next, portalId, forward);
+                    slideAlong(node, node.rx, node.rz, region, next, portalId, forward, node.g + verticalCost(portal, patch));
 
                     continue;
                 }
 
-                pushInterval(node, node.rx, node.rz, node.g, region.minX(), region.minZ(), region.maxX(), region.maxZ(), true, true, portal, forward);
+                pushInterval(node, node.rx, node.rz, node.g + verticalCost(portal, patch), region.minX(), region.minZ(), region.maxX(), region.maxZ(), true, true, portal, forward);
             }
         }
 
@@ -243,7 +344,7 @@ public final class NavPathfinder {
             return Math.abs(cross(region.minX() - rx, region.minZ() - rz, region.maxX() - rx, region.maxZ() - rz)) <= CROSS_EPSILON;
         }
 
-        private void slideAlong(Node parent, double rx, double rz, ContactRegion region, PatchRef next, int portalId, boolean forward) {
+        private void slideAlong(Node parent, double rx, double rz, ContactRegion region, PatchRef next, int portalId, boolean forward, double baseCost) {
             var d0 = distance(rx, rz, region.minX(), region.minZ());
 
             var d1 = distance(rx, rz, region.maxX(), region.maxZ());
@@ -254,7 +355,7 @@ public final class NavPathfinder {
 
             var z = useMin ? region.minZ() : region.maxZ();
 
-            offerRoot(x, z, next, parent.g + Math.min(d0, d1), parent, portalId, forward, portalId);
+            offerRoot(x, z, next, baseCost + Math.min(d0, d1), parent, portalId, forward, portalId);
         }
 
         private void expandInterval(Node node) {
@@ -312,7 +413,7 @@ public final class NavPathfinder {
                     var vz = region.minZ() - rz;
 
                     if (cross(ux, uz, vx, vz) <= CROSS_EPSILON && cross(wx, wz, vx, vz) >= -CROSS_EPSILON)
-                        offerRoot(region.minX(), region.minZ(), next, node.g + Math.sqrt(vx * vx + vz * vz), node, portalId, forward, portalId);
+                        offerRoot(region.minX(), region.minZ(), next, node.g + Math.sqrt(vx * vx + vz * vz) + verticalCost(other, patch), node, portalId, forward, portalId);
 
                     continue;
                 }
@@ -330,7 +431,7 @@ public final class NavPathfinder {
                     var vz = (d0 <= d1 ? region.minZ() : region.maxZ()) - rz;
 
                     if (cross(ux, uz, vx, vz) <= CROSS_EPSILON && cross(wx, wz, vx, vz) >= -CROSS_EPSILON)
-                        slideAlong(node, rx, rz, region, next, portalId, forward);
+                        slideAlong(node, rx, rz, region, next, portalId, forward, node.g + verticalCost(other, patch));
 
                     continue;
                 }
@@ -353,7 +454,7 @@ public final class NavPathfinder {
                     continue;
 
                 pushInterval(
-                    node, rx, rz, node.g,
+                    node, rx, rz, node.g + verticalCost(other, patch),
                     p0x + dx * range[0], p0z + dz * range[0],
                     p0x + dx * range[1], p0z + dz * range[1],
                     range[0] <= EPSILON, range[1] >= 1.0 - EPSILON,
@@ -511,15 +612,19 @@ public final class NavPathfinder {
             return aVertical ? ra.minX() == rb.minX() : ra.minZ() == rb.minZ();
         }
 
-        private boolean canCross(NavPortal portal, PatchRef patch) {
-            if (portal.bypassHeight())
-                return true;
-
+        private double verticalCost(NavPortal portal, PatchRef patch) {
             var delta = portal.from().equals(patch)
                 ? portal.toVoxelY() - portal.fromVoxelY()
                 : portal.fromVoxelY() - portal.toVoxelY();
 
-            return delta <= maxStepUp && -delta <= maxStepDown;
+            if (delta > 0)
+                return delta * upCostPerVoxel;
+
+            return -delta * downCostPerVoxel;
+        }
+
+        private boolean canCross(NavPortal portal, PatchRef patch) {
+            return NavPathfinder.canCross(portal, patch, maxStepUp, maxStepDown);
         }
 
         private NavPath buildPath(Node finalNode) {

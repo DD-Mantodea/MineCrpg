@@ -13,7 +13,7 @@ public final class ClientNavMeshBuilder {
             var snapshot = reader.tick();
 
             if (snapshot.isPresent())
-                return new ClientNavData(snapshot.get(), reader.getDynamicBlockPositions());
+                return new ClientNavData(snapshot.get(), reader.getDynamicBlockBoxes(), reader.getLadderPositions());
         }
     }
 }

@@ -1,7 +1,7 @@
 package com.mantodea.minecrpg.client.navigation;
 
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -13,6 +13,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 
 public final class ClientCollisionReader {
@@ -44,7 +45,9 @@ public final class ClientCollisionReader {
 
     private boolean active;
 
-    private final HashSet<BlockPos> dynamicBlockPositions = new HashSet<>();
+    private final HashMap<BlockPos, ArrayList<VoxelBox>> dynamicBlockBoxes = new HashMap<>();
+
+    private final ArrayList<BlockPos> ladderPositions = new ArrayList<>();
 
     public ClientCollisionReader() {
         this(DEFAULT_BUDGET_NANOS);
@@ -78,12 +81,22 @@ public final class ClientCollisionReader {
         currentY = minBlockY;
         currentZ = minBlockZ;
         builder = CollisionSnapshot.builder(minBlockX, minBlockY, minBlockZ, maxBlockX, maxBlockY, maxBlockZ);
-        dynamicBlockPositions.clear();
+        dynamicBlockBoxes.clear();
+        ladderPositions.clear();
         active = true;
     }
 
-    public ArrayList<BlockPos> getDynamicBlockPositions() {
-        return new ArrayList<>(dynamicBlockPositions);
+    public HashMap<BlockPos, ArrayList<VoxelBox>> getDynamicBlockBoxes() {
+        var result = new HashMap<BlockPos, ArrayList<VoxelBox>>();
+
+        for (var entry : dynamicBlockBoxes.entrySet())
+            result.put(entry.getKey(), new ArrayList<>(entry.getValue()));
+
+        return result;
+    }
+
+    public ArrayList<BlockPos> getLadderPositions() {
+        return new ArrayList<>(ladderPositions);
     }
 
     public Optional<CollisionSnapshot> tick() {
@@ -153,19 +166,18 @@ public final class ClientCollisionReader {
 
         var state = level.getBlockState(pos);
 
-        if (state.getBlock() instanceof DoorBlock || state.getBlock() instanceof FenceGateBlock || state.getBlock() instanceof TrapDoorBlock) {
-            dynamicBlockPositions.add(pos.immutable());
+        if (state.getBlock() instanceof LadderBlock) {
+            ladderPositions.add(pos.immutable());
 
             return;
         }
 
-        if (state.isAir())
+        var stateful = state.getBlock() instanceof DoorBlock || state.getBlock() instanceof FenceGateBlock || state.getBlock() instanceof TrapDoorBlock;
+
+        if (state.isAir() && !stateful)
             return;
 
         var shape = state.getCollisionShape(level, pos);
-
-        if (shape.isEmpty())
-            return;
 
         var boxes = new ArrayList<VoxelBox>();
 
@@ -185,8 +197,11 @@ public final class ClientCollisionReader {
             if (minX >= maxX || minY >= maxY || minZ >= maxZ)
                 continue;
 
-            boxes.add(new VoxelBox(minX, minY, minZ, maxX, maxY, maxZ));
+            boxes.add(new VoxelBox(minX, minY, minZ, maxX, maxY, maxZ, !stateful));
         }
+
+        if (stateful)
+            dynamicBlockBoxes.put(pos.immutable(), new ArrayList<>(boxes));
 
         if (!boxes.isEmpty())
             builder.addBlock(blockX, blockY, blockZ, boxes);
