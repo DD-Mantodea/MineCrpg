@@ -1,0 +1,33 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="xteamy_ruleset"
+version="1.0.0"
+displayName="XTeamY Ruleset"
+authors="Mantodea"
+description='''
+XTeamY campaign ruleset addon for MineCrpg.
+'''
+
+[[dependencies.xteamy_ruleset]]
+    modId="neoforge"
+    type="required"
+    versionRange="[${neo_version},)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.xteamy_ruleset]]
+    modId="minecraft"
+    type="required"
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.xteamy_ruleset]]
+    modId="minecrpg"
+    type="required"
+    versionRange="[1.0.0,)"
+    ordering="AFTER"
+    side="BOTH"

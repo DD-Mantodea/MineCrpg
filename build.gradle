@@ -21,6 +21,29 @@ repositories {
     maven {
         url = uri('https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/')
     }
+
+    mavenCentral()
+
+    maven {
+        url = uri('https://maven.firstdark.dev/snapshots')
+    }
+
+    maven {
+        url = uri('https://maven.latvian.dev/releases')
+
+        content {
+            includeGroup 'dev.latvian.mods'
+            includeGroup 'dev.latvian.apps'
+        }
+    }
+
+    maven {
+        url = uri('https://jitpack.io')
+
+        content {
+            includeGroup 'com.github.rtyley'
+        }
+    }
 }
 
 base {
@@ -42,6 +65,12 @@ runs {
 
     client {
         systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        arguments = ['--username', 'Player1']
+    }
+
+    create('client2') {
+        runType('client')
+        arguments = ['--username', 'Player2']
     }
 
     server {
@@ -66,6 +95,10 @@ dependencies {
     implementation "net.neoforged:neoforge:${neo_version}"
 
     implementation "software.bernie.geckolib:geckolib-neoforge-1.21.1:${geckolib_version}"
+
+    implementation "com.lowdragmc.ldlib2:ldlib2-neoforge-${minecraft_version}:${ldlib2_version}:all"
+
+    implementation "dev.latvian.mods:kubejs-neoforge:${kubejs_version}"
 
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
 

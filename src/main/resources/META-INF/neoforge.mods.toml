@@ -45,3 +45,19 @@ config="${mod_id}.mixins.json"
     versionRange="[4.9.0,)"
     ordering="AFTER"
     side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="ldlib2"
+    type="required"
+    versionRange="[2.2.51,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="kubejs"
+    type="required"
+    versionRange="[2101.7.2-build.382,)"
+    ordering="AFTER"
+    side="BOTH"
+
+

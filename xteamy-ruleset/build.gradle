@@ -1,0 +1,49 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.gradle.userdev' version '7.1.39'
+}
+
+version = '1.0.0'
+group = 'com.mantodea.xteamy.ruleset'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    mavenCentral()
+    maven { url = uri('https://maven.neoforged.net/releases') }
+    maven { url = uri('https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/') }
+    maven { url = uri('https://maven.firstdark.dev/snapshots') }
+    maven {
+        url = uri('https://maven.latvian.dev/releases')
+
+        content {
+            includeGroup 'dev.latvian.mods'
+            includeGroup 'dev.latvian.apps'
+        }
+    }
+
+    maven {
+        url = uri('https://jitpack.io')
+
+        content {
+            includeGroup 'com.github.rtyley'
+        }
+    }
+}
+
+dependencies {
+    implementation "net.neoforged:neoforge:${neo_version}"
+    implementation project(':')
+    implementation "com.lowdragmc.ldlib2:ldlib2-neoforge-${minecraft_version}:${ldlib2_version}:all"
+    implementation "dev.latvian.mods:kubejs-neoforge:${kubejs_version}"
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+test {
+    useJUnitPlatform()
+}

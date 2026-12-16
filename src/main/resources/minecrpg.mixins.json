@@ -2,7 +2,9 @@
   "required": true,
   "package": "com.mantodea.minecrpg.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": [],
+  "mixins": [
+    "LivingEntityCollisionMixin"
+  ],
   "client": [
     "AbstractClientPlayerMixin",
     "CameraMixin",

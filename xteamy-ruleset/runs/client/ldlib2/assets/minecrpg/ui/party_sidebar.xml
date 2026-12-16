@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ldlib2-ui xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/Low-Drag-MC/LDLib2/refs/heads/1.21/ldlib2-ui.xsd">
+    <style>
+        .card {
+            width: 46;
+            height: 60;
+            flex-direction: column;
+            margin-bottom: 1;
+            background: sprite(minecrpg:textures/gui/party/border.png);
+        }
+
+        .selected {
+            background: sprite(minecrpg:textures/gui/party/border_selected.png);
+        }
+        
+        scroller-view .__scroller_view_view-port__ {
+            background: empty !important;
+            padding-all: 0 !important;
+        }
+    </style>
+
+    <root style="width: 100%; height: 100%; flex-direction: row; padding-all: 8;">
+        <element class="sidebar">
+            <scroller-view style="width: 100%; height: 100%; background: #00000000;">
+                <element class="card selected"/>
+                <element class="card"/>
+            </scroller-view>
+        </element>
+    </root>
+</ldlib2-ui>
