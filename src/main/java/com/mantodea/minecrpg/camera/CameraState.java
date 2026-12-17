@@ -31,6 +31,14 @@ public class CameraState {
 
     private CameraTarget followTarget;
 
+    private Vec3 followTransitionStart;
+
+    private float followTransitionElapsed;
+
+    private float followTransitionDuration;
+
+    private boolean followTransitioning;
+
     public CameraState(CameraConfig config, Vec3 focusPosition) {
         this.config = Objects.requireNonNull(config);
 
@@ -170,11 +178,55 @@ public class CameraState {
     public void follow(CameraTarget target) {
         this.followTarget = Objects.requireNonNull(target);
         this.mode = CameraMode.FOLLOW;
+        this.followTransitionStart = this.focusPosition;
+        this.followTransitionElapsed = 0.0f;
+        this.followTransitionDuration = 0.0f;
+        this.followTransitioning = false;
+    }
+
+    public void beginFollow(CameraTarget target, float duration) {
+        this.followTarget = Objects.requireNonNull(target);
+        this.mode = CameraMode.FOLLOW;
+        this.followTransitionStart = this.focusPosition;
+        this.followTransitionElapsed = 0.0f;
+        this.followTransitionDuration = Math.max(0.001f, duration);
+        this.followTransitioning = true;
+        this.velocity = Vec3.ZERO;
+    }
+
+    public boolean isFollowTransitioning() {
+        return followTransitioning;
+    }
+
+    public Vec3 getFollowTransitionStart() {
+        return followTransitionStart;
+    }
+
+    public float getFollowTransitionElapsed() {
+        return followTransitionElapsed;
+    }
+
+    public float getFollowTransitionDuration() {
+        return followTransitionDuration;
+    }
+
+    public void setFollowTransitionElapsed(float elapsed) {
+        this.followTransitionElapsed = Math.max(0.0f, elapsed);
+    }
+
+    public void finishFollowTransition() {
+        this.followTransitioning = false;
+        this.followTransitionElapsed = 0.0f;
+        this.followTransitionDuration = 0.0f;
     }
 
     public void releaseFollow() {
         this.followTarget = null;
         this.mode = CameraMode.FREE;
+        this.followTransitionStart = null;
+        this.followTransitionElapsed = 0.0f;
+        this.followTransitionDuration = 0.0f;
+        this.followTransitioning = false;
     }
 
     public void setCinematicMode() {
@@ -195,5 +247,9 @@ public class CameraState {
         this.previousPitch = this.pitch;
         this.mode = CameraMode.FREE;
         this.followTarget = null;
+        this.followTransitionStart = null;
+        this.followTransitionElapsed = 0.0f;
+        this.followTransitionDuration = 0.0f;
+        this.followTransitioning = false;
     }
 }

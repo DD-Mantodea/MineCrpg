@@ -30,6 +30,22 @@ public final class CameraSystem {
         return state != null;
     }
 
+    public boolean tryFollow(CameraTarget target) {
+        if (state == null || controller == null || target == null || !target.isValid())
+            return false;
+
+        controller.beginFollow(target, 0.35f);
+
+        return true;
+    }
+
+    public void followEntity(net.minecraft.world.entity.Entity entity) {
+        if (state == null || controller == null || entity == null)
+            return;
+
+        state.follow(new EntityCameraTarget(entity));
+    }
+
     public void onWorldJoin(Vec3 initialFocus) {
         Objects.requireNonNull(initialFocus);
 

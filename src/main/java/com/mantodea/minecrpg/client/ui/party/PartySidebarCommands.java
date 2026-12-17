@@ -1,4 +1,6 @@
-package com.mantodea.minecrpg.client.ui;
+package com.mantodea.minecrpg.client.ui.party;
+
+import com.mantodea.minecrpg.client.ui.character.CharacterSheetUi;
 
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -14,9 +16,10 @@ public final class PartySidebarCommands {
                     .then(Commands.literal("reload")
                         .executes(context -> {
                             PartySidebarHud.reload();
+                            CharacterSheetUi.reload();
 
                             context.getSource().sendSystemMessage(
-                                Component.literal("Party sidebar UI reloaded")
+                                Component.literal("UI reloaded")
                             );
 
                             return 1;

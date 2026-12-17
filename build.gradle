@@ -29,6 +29,10 @@ repositories {
     }
 
     maven {
+        url = uri('https://maven.theillusivec4.top/')
+    }
+
+    maven {
         url = uri('https://maven.latvian.dev/releases')
 
         content {
@@ -99,6 +103,8 @@ dependencies {
     implementation "com.lowdragmc.ldlib2:ldlib2-neoforge-${minecraft_version}:${ldlib2_version}:all"
 
     implementation "dev.latvian.mods:kubejs-neoforge:${kubejs_version}"
+
+    implementation "top.theillusivec4.curios:curios-neoforge:${curios_version}"
 
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
 

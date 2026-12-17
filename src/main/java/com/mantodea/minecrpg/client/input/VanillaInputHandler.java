@@ -5,8 +5,11 @@ import com.mantodea.minecrpg.client.session.ClientSessionState;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.common.NeoForge;
 
 public final class VanillaInputHandler {
@@ -56,6 +59,23 @@ public final class VanillaInputHandler {
             event.setCanceled(true);
     }
 
+    @SubscribeEvent
+    public void onRenderGuiLayer(RenderGuiLayerEvent.Pre event) {
+        if (session.isActive() && VanillaGuiLayers.HOTBAR.equals(event.getName()))
+            event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public void onClientTick(ClientTickEvent.Post event) {
+        var minecraft = Minecraft.getInstance();
+
+        if (!session.isActive() || minecraft.player == null)
+            return;
+
+        minecraft.player.setShiftKeyDown(false);
+        minecraft.options.keyShift.setDown(false);
+    }
+
     @SubscribeEvent 
     public void onMovementInputUpdate(MovementInputUpdateEvent event) {
         var minecraft = Minecraft.getInstance();
@@ -76,6 +96,7 @@ public final class VanillaInputHandler {
         input.left = false;
         input.right = false;
         input.jumping = false;
+        input.shiftKeyDown = false;
     }
 
     @SubscribeEvent 

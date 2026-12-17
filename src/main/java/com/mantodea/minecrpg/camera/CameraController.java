@@ -63,6 +63,58 @@ public final class CameraController {
         );
     }
 
+    public void beginFollow(CameraTarget target, float duration) {
+        if (target == null || !Float.isFinite(duration) || duration <= 0.0f)
+            return;
+
+        state.beginFollow(target, duration);
+    }
+
+    public void updateFollow(float deltaTime) {
+        if (!Float.isFinite(deltaTime) || deltaTime <= 0.0f)
+            return;
+
+        if (state.getMode() != CameraMode.FOLLOW)
+            return;
+
+        var target = state.getFollowTarget();
+
+        if (target == null || !target.isValid()) {
+            state.releaseFollow();
+
+            return;
+        }
+
+        var targetPosition = target.getPosition();
+
+        if (state.isFollowTransitioning()) {
+            var elapsed = state.getFollowTransitionElapsed() + deltaTime;
+
+            state.setFollowTransitionElapsed(elapsed);
+
+            var duration = state.getFollowTransitionDuration();
+
+            var progress = Math.clamp(elapsed / duration, 0.0f, 1.0f);
+
+            var eased = progress * progress * (3.0f - 2.0f * progress);
+
+            state.setFocusPosition(
+                state.getFollowTransitionStart().lerp(targetPosition, eased)
+            );
+
+            if (progress >= 1.0f)
+                state.finishFollowTransition();
+        } else {
+            var alpha = 1.0f - (float) Math.exp(-state.getConfig().getFollowSmoothing() * deltaTime);
+
+            state.setFocusPosition(
+                state.getFocusPosition().lerp(targetPosition, alpha)
+            );
+        }
+
+        state.setVelocity(Vec3.ZERO);
+    }
+
     public void rotate(float deltaYaw) {
         if (!Float.isFinite(deltaYaw))
             return;

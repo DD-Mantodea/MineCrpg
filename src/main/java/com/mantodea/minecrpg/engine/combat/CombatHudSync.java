@@ -1,0 +1,97 @@
+package com.mantodea.minecrpg.engine.combat;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.UUID;
+
+import com.google.gson.Gson;
+import com.mantodea.minecrpg.MineCrpg;
+
+import net.minecraft.server.MinecraftServer;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+public final class CombatHudSync {
+    private static final Gson GSON = new Gson();
+
+    private static final int SYNC_INTERVAL_TICKS = 5;
+
+    private static int tickCounter;
+
+    private static String lastLoggedSignature = "";
+
+    private CombatHudSync() {}
+
+    public static void onServerTick(ServerTickEvent.Post event) {
+        if (++tickCounter % SYNC_INTERVAL_TICKS != 0)
+            return;
+
+        var snapshot = capture(event.getServer());
+
+        logChanges(snapshot);
+
+        PacketDistributor.sendToAllPlayers(new CombatHudPayload(GSON.toJson(snapshot)));
+    }
+
+    private static CombatHudSnapshot capture(MinecraftServer server) {
+        var session = MinecraftCombatBridge.firstActiveSession();
+
+        if (session == null)
+            return CombatHudSnapshot.inactive();
+
+        var view = CombatViewFactory.snapshot(session);
+        var currentIds = new HashSet<>(view.currentGroup());
+        var entries = new ArrayList<CombatHudEntry>();
+
+        for (var combatant : view.order()) {
+            entries.add(new CombatHudEntry(
+                combatant.id(),
+                nameFor(server, combatant.id()),
+                combatant.side().name(),
+                combatant.hp(),
+                combatant.maxHp(),
+                combatant.dying(),
+                currentIds.contains(combatant.id())
+            ));
+        }
+
+        return new CombatHudSnapshot(view.sessionId(), view.round(), view.active(), entries);
+    }
+
+    private static String nameFor(MinecraftServer server, String id) {
+        try {
+            var uuid = UUID.fromString(id);
+            var player = server.getPlayerList().getPlayer(uuid);
+
+            if (player != null)
+                return player.getGameProfile().getName();
+
+            for (var level : server.getAllLevels()) {
+                var entity = level.getEntities().get(uuid);
+
+                if (entity != null)
+                    return entity.getName().getString();
+            }
+        } catch (IllegalArgumentException ignored) {
+        }
+
+        return id.length() <= 8 ? id : id.substring(0, 8);
+    }
+
+    private static void logChanges(CombatHudSnapshot snapshot) {
+        var signature = GSON.toJson(snapshot);
+
+        if (signature.equals(lastLoggedSignature))
+            return;
+
+        lastLoggedSignature = signature;
+
+        MineCrpg.LOGGER.info(
+            "[MineCrpg-CombatHUD] send active={} session={} round={} order={}",
+            snapshot.active,
+            snapshot.sessionId,
+            snapshot.round,
+            snapshot.order.size()
+        );
+    }
+}

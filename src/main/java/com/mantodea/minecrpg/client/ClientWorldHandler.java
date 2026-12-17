@@ -78,6 +78,8 @@ public final class ClientWorldHandler {
                 getPlayerFocusPosition(minecraft.player)
             );
 
+            runtime.getCameraSystem().followEntity(minecraft.player);
+
             cameraViewController.activate();
 
             navWorldInitializer.initialize(level, minecraft.player);

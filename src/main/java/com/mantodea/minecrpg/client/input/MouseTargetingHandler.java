@@ -5,8 +5,12 @@ import org.lwjgl.glfw.GLFW;
 import com.mantodea.minecrpg.camera.CameraSystem;
 import com.mantodea.minecrpg.client.navigation.BlockTargetProjector;
 import com.mantodea.minecrpg.client.session.ClientSessionState;
+import com.mantodea.minecrpg.client.ui.inventory.ItemContextMenuScreen;
+import com.mantodea.minecrpg.client.ui.party.PartySidebarHud;
+import com.mantodea.minecrpg.inventory.ManagedInventoryNetwork;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -110,7 +114,8 @@ public final class MouseTargetingHandler {
 
         var level = minecraft.level;
 
-        if (level == null || minecraft.player == null || minecraft.screen != null) {
+        if (level == null || minecraft.player == null || minecraft.screen != null
+            || PartySidebarHud.isMouseOverHud()) {
             targetLevel = null;
             currentTarget = null;
             rayStart = null;
@@ -210,7 +215,9 @@ public final class MouseTargetingHandler {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     public void onMouseButton(InputEvent.MouseButton.Pre event) {
-        if (event.getButton() != GLFW.GLFW_MOUSE_BUTTON_LEFT)
+        var button = event.getButton();
+
+        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT && button != GLFW.GLFW_MOUSE_BUTTON_RIGHT)
             return;
 
         if (event.getAction() != GLFW.GLFW_PRESS)
@@ -221,16 +228,65 @@ public final class MouseTargetingHandler {
         if (minecraft.level == null || minecraft.player == null || minecraft.screen != null)
             return;
 
+        if (PartySidebarHud.isMouseOverHud())
+            return;
+
         if (!session.isActive())
             return;
 
-        event.setCanceled(true);
-
         updateTarget(minecraft);
+
+        var item = findItemUnderCursor(minecraft.level, rayStart, rayEnd);
+
+        if (item != null) {
+            event.setCanceled(true);
+
+            if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT)
+                ManagedInventoryNetwork.requestPickup(item.getId());
+            else
+                ItemContextMenuScreen.openWorldItem(item.getId());
+
+            return;
+        }
+
+        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT)
+            return;
+
+        event.setCanceled(true);
 
         clickedLevel = minecraft.level;
         clickedTarget = currentTarget;
 
         clickRouter.route(clickedLevel, clickedTarget, minecraft.player);
+    }
+
+    private ItemEntity findItemUnderCursor(ClientLevel level, Vec3 start, Vec3 end) {
+        var player = Minecraft.getInstance().player;
+
+        if (start == null || end == null || player == null)
+            return null;
+
+        ItemEntity nearest = null;
+        var nearestDistance = Double.MAX_VALUE;
+
+        for (var item : level.getEntitiesOfClass(
+            ItemEntity.class,
+            player.getBoundingBox().inflate(8.0),
+            entity -> entity.isAlive() && !entity.getItem().isEmpty()
+        )) {
+            var hit = item.getBoundingBox().inflate(0.35).clip(start, end);
+
+            if (hit.isEmpty())
+                continue;
+
+            var distance = start.distanceToSqr(hit.get());
+
+            if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearest = item;
+            }
+        }
+
+        return nearest;
     }
 }

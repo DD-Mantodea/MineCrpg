@@ -13,6 +13,7 @@ repositories {
     maven { url = uri('https://maven.neoforged.net/releases') }
     maven { url = uri('https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/') }
     maven { url = uri('https://maven.firstdark.dev/snapshots') }
+    maven { url = uri('https://maven.theillusivec4.top/') }
     maven {
         url = uri('https://maven.latvian.dev/releases')
 

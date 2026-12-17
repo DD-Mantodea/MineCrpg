@@ -2,8 +2,14 @@ package com.mantodea.minecrpg.client;
 
 import com.mantodea.minecrpg.MineCrpg;
 import com.mantodea.minecrpg.client.render.NpcEntityRenderer;
-import com.mantodea.minecrpg.client.ui.PartySidebarCommands;
-import com.mantodea.minecrpg.client.ui.PartySidebarHud;
+import com.mantodea.minecrpg.client.ui.character.CharacterSheetUi;
+import com.mantodea.minecrpg.client.ui.character.PlayerPreviewElement;
+import com.mantodea.minecrpg.client.ui.combat.CombatTurnOrderHud;
+import com.mantodea.minecrpg.client.ui.inventory.CharacterItemSlot;
+import com.mantodea.minecrpg.client.ui.inventory.ManagedInventoryElement;
+import com.mantodea.minecrpg.client.ui.party.PartySidebarCommands;
+import com.mantodea.minecrpg.client.ui.party.PartySidebarHud;
+import com.mantodea.minecrpg.client.input.PartySidebarInputHandler;
 import com.mantodea.minecrpg.engine.npc.NpcEntities;
 
 import net.minecraft.resources.ResourceLocation;
@@ -22,11 +28,23 @@ public final class MineCrpgClient {
     public MineCrpgClient(ModContainer container, IEventBus modEventBus) {
         runtime = new ClientRuntime();
 
+        CharacterItemSlot.register();
+
+        ManagedInventoryElement.register();
+
+        PlayerPreviewElement.register();
+
         modEventBus.addListener(MineCrpgClient::registerRenderers);
 
         modEventBus.addListener(MineCrpgClient::registerGuiLayers);
 
         NeoForge.EVENT_BUS.addListener(PartySidebarCommands::register);
+
+        NeoForge.EVENT_BUS.addListener(CharacterSheetUi::onClientTick);
+
+        NeoForge.EVENT_BUS.addListener(PlayerPreviewElement::onRenderNameTag);
+
+        new PartySidebarInputHandler();
     }
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
@@ -37,6 +55,11 @@ public final class MineCrpgClient {
         event.registerAboveAll(
             ResourceLocation.fromNamespaceAndPath(MineCrpg.MODID, "party_sidebar"),
             PartySidebarHud.INSTANCE
+        );
+
+        event.registerAboveAll(
+            ResourceLocation.fromNamespaceAndPath(MineCrpg.MODID, "combat_turn_order"),
+            CombatTurnOrderHud.INSTANCE
         );
     }
     

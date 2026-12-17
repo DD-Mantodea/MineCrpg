@@ -3,6 +3,8 @@ package com.mantodea.minecrpg.engine.combat;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.mantodea.minecrpg.engine.character.CharacterRules;
+import com.mantodea.minecrpg.engine.character.CharacterService;
 import com.mantodea.minecrpg.engine.npc.NpcEntity;
 
 import net.minecraft.network.chat.Component;
@@ -22,15 +24,17 @@ public final class MinecraftCombatBridge {
 
         var sessionId = "encounter-" + enemy.getStringUUID() + "-" + nextEncounterId++;
 
+        var profile = CharacterService.ensureFixed(player);
+
         var playerState = new CombatantState(
             player.getStringUUID(),
             CombatSide.PARTY,
-            0,
-            maxHp(player),
-            ac(player),
+            profile.agility,
+            CharacterRules.maxHp(profile),
+            profile.defense,
             1,
             1,
-            0
+            CharacterRules.modifier(profile.will)
         );
 
         var enemyState = new CombatantState(
@@ -67,6 +71,12 @@ public final class MinecraftCombatBridge {
 
     public static int activeSessionCount() {
         return COMBAT_SERVICE.activeSessionCount();
+    }
+
+    public static CombatSession firstActiveSession() {
+        var sessions = COMBAT_SERVICE.activeSessions();
+
+        return sessions.isEmpty() ? null : sessions.get(0);
     }
 
     public static void finishAllSessions() {

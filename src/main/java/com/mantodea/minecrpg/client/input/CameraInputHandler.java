@@ -2,7 +2,9 @@ package com.mantodea.minecrpg.client.input;
 
 import org.lwjgl.glfw.GLFW;
 
+import com.mantodea.minecrpg.camera.CameraMode;
 import com.mantodea.minecrpg.camera.CameraSystem;
+import com.mantodea.minecrpg.client.ui.party.PartySidebarHud;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -72,6 +74,8 @@ public final class CameraInputHandler {
 
         controller.zoom(TICK_DELTA_TIME);
 
+        controller.updateFollow(TICK_DELTA_TIME);
+
         if (minecraft.player == null) {
             state.setVelocity(Vec3.ZERO);
 
@@ -112,6 +116,12 @@ public final class CameraInputHandler {
 
         if (options.keyLeft.isDown())
             right -= 1.0f;
+
+        if (state.getMode() == CameraMode.FOLLOW && (forward != 0.0f || right != 0.0f)) {
+            state.releaseFollow();
+
+            state.setVelocity(Vec3.ZERO);
+        }
 
         var window = minecraft.getWindow().getWindow();
 
@@ -154,6 +164,9 @@ public final class CameraInputHandler {
         if (Minecraft.getInstance().screen != null)
             return;
 
+        if (PartySidebarHud.isMouseOverHud())
+            return;
+
         if (event.getScrollDeltaY() == 0.0)
             return;
 
@@ -185,6 +198,9 @@ public final class CameraInputHandler {
             return;
 
         if (minecraft.level == null || minecraft.screen != null)
+            return;
+
+        if (PartySidebarHud.isMouseOverHud())
             return;
 
         if (cameraSystem.getState().isEmpty())

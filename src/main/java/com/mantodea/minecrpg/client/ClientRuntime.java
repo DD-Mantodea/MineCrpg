@@ -16,6 +16,9 @@ import com.mantodea.minecrpg.client.render.ClientNavMeshRenderer;
 import com.mantodea.minecrpg.client.render.ClientPathRenderer;
 import com.mantodea.minecrpg.client.render.MouseTargetRenderer;
 import com.mantodea.minecrpg.client.session.ClientSessionState;
+import com.mantodea.minecrpg.engine.character.CharacterSyncStore;
+import com.mantodea.minecrpg.engine.combat.CombatHudStore;
+import com.mantodea.minecrpg.inventory.ManagedInventoryStore;
 import com.mantodea.minecrpg.navigation.derive.NavMeshDeriver;
 
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -113,6 +116,12 @@ public final class ClientRuntime {
         cameraInputHandler.resetMouseRotation();
 
         cameraSystem.onWorldLeave();
+
+        CombatHudStore.clear();
+
+        CharacterSyncStore.clear();
+
+        ManagedInventoryStore.clear();
 
         mouseTargetingHandler.clear();
 
