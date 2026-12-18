@@ -5,15 +5,19 @@ import org.lwjgl.glfw.GLFW;
 import com.mantodea.minecrpg.camera.CameraSystem;
 import com.mantodea.minecrpg.client.navigation.BlockTargetProjector;
 import com.mantodea.minecrpg.client.session.ClientSessionState;
+import com.mantodea.minecrpg.client.interaction.InteractableTarget;
+import com.mantodea.minecrpg.client.interaction.OutlineSelection;
+import com.mantodea.minecrpg.client.interaction.WorldTargetResolver;
+import com.mantodea.minecrpg.client.input.CursorShapeController;
 import com.mantodea.minecrpg.client.ui.inventory.ItemContextMenuScreen;
-import com.mantodea.minecrpg.client.ui.party.PartySidebarHud;
-import com.mantodea.minecrpg.inventory.ManagedInventoryNetwork;
+import com.mantodea.minecrpg.client.ui.hud.HudInteraction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import com.mantodea.minecrpg.MineCrpg;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
@@ -35,11 +39,19 @@ public final class MouseTargetingHandler {
 
     private Vec3 rayEnd;
 
+    private Vec3 itemRayEnd;
+
     private Vec3 groundTarget;
 
     private ClientLevel clickedLevel;
 
     private BlockHitResult clickedTarget;
+
+    private InteractableTarget currentInteractable;
+
+    private long lastTargetDebugAt;
+
+    private String lastTargetDebugKey = "";
 
     public MouseTargetingHandler(CameraSystem cameraSystem, ClientSessionState session, MouseClickRouter clickRouter) {
         this.cameraSystem = cameraSystem;
@@ -49,6 +61,13 @@ public final class MouseTargetingHandler {
         this.clickRouter = clickRouter;
 
         NeoForge.EVENT_BUS.register(this);
+    }
+
+    public Optional<InteractableTarget> getCurrentInteractable(ClientLevel level) {
+        if (level == null || targetLevel != level)
+            return Optional.empty();
+
+        return Optional.ofNullable(currentInteractable);
     }
 
     public Optional<BlockHitResult> getCurrentTarget(ClientLevel level) {
@@ -99,9 +118,11 @@ public final class MouseTargetingHandler {
     public void clear() {
         targetLevel = null;
         currentTarget = null;
+        currentInteractable = null;
 
         rayStart = null;
         rayEnd = null;
+        itemRayEnd = null;
 
         groundTarget = null;
 
@@ -111,15 +132,19 @@ public final class MouseTargetingHandler {
 
     private void updateTarget(Minecraft minecraft) {
         groundTarget = null;
+        currentInteractable = null;
+        itemRayEnd = null;
+        OutlineSelection.setHoveredEntityId(-1);
 
         var level = minecraft.level;
 
         if (level == null || minecraft.player == null || minecraft.screen != null
-            || PartySidebarHud.isMouseOverHud()) {
+            || HudInteraction.isMouseOverHud()) {
             targetLevel = null;
             currentTarget = null;
             rayStart = null;
             rayEnd = null;
+            CursorShapeController.setHand(false);
 
             return;
         }
@@ -131,6 +156,7 @@ public final class MouseTargetingHandler {
             currentTarget = null;
             rayStart = null;
             rayEnd = null;
+            CursorShapeController.setHand(false);
 
             return;
         }
@@ -181,9 +207,11 @@ public final class MouseTargetingHandler {
 
         rayStart = camera.getPosition();
 
-        rayEnd = rayStart.add(
+        var fullRayEnd = rayStart.add(
             rayDirection.scale(cameraSystem.getConfig().getFarPlane())
         );
+        rayEnd = fullRayEnd;
+        itemRayEnd = fullRayEnd;
 
         var hitResult = level.clip(
             new ClipContext(rayStart, rayEnd, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, minecraft.player)
@@ -203,6 +231,46 @@ public final class MouseTargetingHandler {
             if (projected != null)
                 groundTarget = projected.getLocation();
         }
+
+        updateInteractable(minecraft, level);
+        CursorShapeController.setHand(currentInteractable != null);
+    }
+
+    private void updateInteractable(Minecraft minecraft, ClientLevel level) {
+        var hit = currentTarget;
+        currentInteractable = WorldTargetResolver.resolve(
+            level,
+            minecraft.player,
+            rayStart,
+            itemRayEnd,
+            hit,
+            hit == null ? null : () -> clickRouter.route(level, hit, minecraft.player)
+        );
+
+        if (currentInteractable == null)
+            return;
+
+        var hoveredEntity = currentInteractable.item() != null
+            ? currentInteractable.item()
+            : currentInteractable.npc();
+
+        if (hoveredEntity == null)
+            return;
+
+        OutlineSelection.setHoveredEntityId(hoveredEntity.getId());
+
+        var now = System.currentTimeMillis();
+        if (now - lastTargetDebugAt > 500) {
+            MineCrpg.LOGGER.info(
+                "[MineCrpg-Interact] hover entity id={} pos={} target={} rayStart={} rayEnd={}",
+                hoveredEntity.getId(),
+                hoveredEntity.position(),
+                currentTarget == null ? null : currentTarget.getBlockPos(),
+                rayStart,
+                rayEnd
+            );
+            lastTargetDebugAt = now;
+        }
     }
     
     @SubscribeEvent
@@ -210,7 +278,28 @@ public final class MouseTargetingHandler {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES)
             return;
 
-        updateTarget(Minecraft.getInstance());
+        var minecraft = Minecraft.getInstance();
+        updateTarget(minecraft);
+
+        var now = System.currentTimeMillis();
+        if (minecraft.level != null && minecraft.player != null && now - lastTargetDebugAt > 1000) {
+            var nearby = minecraft.level.getEntitiesOfClass(
+                ItemEntity.class,
+                minecraft.player.getBoundingBox().inflate(8.0),
+                entity -> entity.isAlive() && !entity.getItem().isEmpty()
+            );
+            var key = "screen=" + minecraft.screen
+                + ",cursorMode=" + GLFW.glfwGetInputMode(minecraft.getWindow().getWindow(), GLFW.GLFW_CURSOR)
+                + ",session=" + session.isActive()
+                + ",nearbyItems=" + nearby.size()
+                + ",target=" + (currentTarget == null ? null : currentTarget.getBlockPos())
+                + ",interactable=" + (currentInteractable == null ? null : currentInteractable.id());
+            if (!key.equals(lastTargetDebugKey) || now - lastTargetDebugAt > 5000) {
+                MineCrpg.LOGGER.info("[MineCrpg-Interact] state {}", key);
+                lastTargetDebugKey = key;
+            }
+            lastTargetDebugAt = now;
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
@@ -228,23 +317,31 @@ public final class MouseTargetingHandler {
         if (minecraft.level == null || minecraft.player == null || minecraft.screen != null)
             return;
 
-        if (PartySidebarHud.isMouseOverHud())
+        if (HudInteraction.isMouseOverHud())
             return;
 
-        if (!session.isActive())
+        if (!session.isActive()) {
+            MineCrpg.LOGGER.info("[MineCrpg-Interact] press ignored: session active=false");
             return;
+        }
 
         updateTarget(minecraft);
 
-        var item = findItemUnderCursor(minecraft.level, rayStart, rayEnd);
+        MineCrpg.LOGGER.info(
+            "[MineCrpg-Interact] press button={} interactable={} block={} screen={}",
+            button,
+            currentInteractable == null ? null : currentInteractable.id(),
+            currentTarget == null ? null : currentTarget.getBlockPos(),
+            minecraft.screen
+        );
 
-        if (item != null) {
+        if (currentInteractable != null) {
             event.setCanceled(true);
 
             if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT)
-                ManagedInventoryNetwork.requestPickup(item.getId());
+                currentInteractable.primaryAction().run();
             else
-                ItemContextMenuScreen.openWorldItem(item.getId());
+                ItemContextMenuScreen.openMenu(currentInteractable.menuActions());
 
             return;
         }
@@ -260,33 +357,4 @@ public final class MouseTargetingHandler {
         clickRouter.route(clickedLevel, clickedTarget, minecraft.player);
     }
 
-    private ItemEntity findItemUnderCursor(ClientLevel level, Vec3 start, Vec3 end) {
-        var player = Minecraft.getInstance().player;
-
-        if (start == null || end == null || player == null)
-            return null;
-
-        ItemEntity nearest = null;
-        var nearestDistance = Double.MAX_VALUE;
-
-        for (var item : level.getEntitiesOfClass(
-            ItemEntity.class,
-            player.getBoundingBox().inflate(8.0),
-            entity -> entity.isAlive() && !entity.getItem().isEmpty()
-        )) {
-            var hit = item.getBoundingBox().inflate(0.35).clip(start, end);
-
-            if (hit.isEmpty())
-                continue;
-
-            var distance = start.distanceToSqr(hit.get());
-
-            if (distance < nearestDistance) {
-                nearestDistance = distance;
-                nearest = item;
-            }
-        }
-
-        return nearest;
-    }
 }

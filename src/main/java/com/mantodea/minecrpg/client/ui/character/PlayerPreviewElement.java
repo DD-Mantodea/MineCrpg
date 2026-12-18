@@ -4,21 +4,24 @@ import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-import com.lowdragmc.lowdraglib2.LDLib2Registries;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Scene;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
-import com.lowdragmc.lowdraglib2.registry.AutoRegistry;
-import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister;
+import com.lowdragmc.lowdraglib2.utils.data.BlockInfo;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.RemotePlayer;
+import com.mantodea.minecrpg.MineCrpg;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderNameTagEvent;
 import net.neoforged.neoforge.common.util.TriState;
 import org.joml.Vector3f;
 
-@LDLRegister(name = "player-preview", group = "scene", registry = "ldlib2:ui_element")
 public final class PlayerPreviewElement extends Scene {
     private static final float MIN_ZOOM = 1.5F;
     private static final float MAX_ZOOM = 8.0F;
@@ -27,6 +30,10 @@ public final class PlayerPreviewElement extends Scene {
         Collections.newSetFromMap(new WeakHashMap<>());
 
     private RemotePlayer previewPlayer;
+
+    private static RemotePlayer activePreview;
+
+    private static long previewDebugTicks;
 
     public PlayerPreviewElement() {
         super();
@@ -39,40 +46,6 @@ public final class PlayerPreviewElement extends Scene {
         setShowHoverBlockTips(false);
     }
 
-    @SuppressWarnings("unchecked")
-    public static void register() {
-        if (LDLib2Registries.UI_ELEMENTS.containKey("player-preview"))
-            return;
-
-        var annotation = PlayerPreviewElement.class.getAnnotation(LDLRegister.class);
-
-        AutoRegistry.Holder<LDLRegister, Scene, java.util.function.Supplier<Scene>> holder =
-            AutoRegistry.Holder.of(
-                annotation,
-                (Class<? extends Scene>) (Class<?>) PlayerPreviewElement.class,
-                (java.util.function.Supplier<Scene>) PlayerPreviewElement::new
-            );
-
-        var registry = LDLib2Registries.UI_ELEMENTS;
-        var wasFrozen = registry.isFrozen();
-
-        if (wasFrozen)
-            registry.unfreeze();
-
-        try {
-            registry.register("player-preview", (AutoRegistry.Holder) holder);
-        } finally {
-            if (wasFrozen)
-                registry.freeze();
-        }
-    }
-
-    @Override
-    public void loadXml(org.w3c.dom.Element element) {
-        super.loadXml(element);
-        initialize();
-    }
-
     public PlayerPreviewElement initialize() {
         var minecraft = Minecraft.getInstance();
 
@@ -80,6 +53,9 @@ public final class PlayerPreviewElement extends Scene {
             return this;
 
         createScene(minecraft.level);
+        // Invisible support floor: keeps the preview player grounded so it does
+        // not fall/play the airborne animation.
+        getDummyWorld().addBlock(new BlockPos(0, -1, 0), BlockInfo.fromBlock(Blocks.BARRIER));
         setRenderedCore(Collections.emptyList());
         setCenter(new Vector3f(0.0f, 1.0f, 0.0f));
         setCameraYawAndPitch(25.0f, 10.0f);
@@ -97,9 +73,50 @@ public final class PlayerPreviewElement extends Scene {
             target.setItem(index, source.getItem(index).copy());
 
         previewPlayer.setPos(0.0, 0.0, 0.0);
+        previewPlayer.setNoGravity(true);
+        previewPlayer.setOnGround(true);
+        activePreview = previewPlayer;
 
         getDummyWorld().addEntity(previewPlayer);
+        MineCrpg.LOGGER.info(
+            "[MineCrpg-Preview] initialized y={} onGround={} noGravity={} barrier={}",
+            previewPlayer.getY(),
+            previewPlayer.onGround(),
+            previewPlayer.isNoGravity(),
+            getDummyWorld().getBlockState(new BlockPos(0, -1, 0))
+        );
         return this;
+    }
+
+    public static void onClientTick(ClientTickEvent.Post event) {
+        if (activePreview == null)
+            return;
+
+        // Keep the preview anchored even if the dummy scene does not tick
+        // entity physics, preventing airborne/falling pose selection.
+        activePreview.setPos(0.0, 0.0, 0.0);
+        activePreview.setDeltaMovement(Vec3.ZERO);
+        activePreview.setNoGravity(true);
+        activePreview.setOnGround(true);
+        activePreview.setPose(Pose.STANDING);
+
+        if (++previewDebugTicks % 20 == 0) {
+            MineCrpg.LOGGER.info(
+                "[MineCrpg-Preview] tick y={} onGround={} noGravity={} pose={} delta={}",
+                activePreview.getY(),
+                activePreview.onGround(),
+                activePreview.isNoGravity(),
+                activePreview.getPose(),
+                activePreview.getDeltaMovement()
+            );
+        }
+    }
+
+    @Override
+    protected void onMouseUp(UIEvent event) {
+        super.onMouseUp(event);
+        // The preview supports camera rotation but never block selection.
+        lastSelectedPosFace = null;
     }
 
     @Override
@@ -129,5 +146,6 @@ public final class PlayerPreviewElement extends Scene {
         }
 
         previewPlayer = null;
+        activePreview = null;
     }
 }

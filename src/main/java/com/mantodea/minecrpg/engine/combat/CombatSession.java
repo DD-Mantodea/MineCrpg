@@ -2,10 +2,17 @@ package com.mantodea.minecrpg.engine.combat;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.function.Predicate;
 import java.util.random.RandomGenerator;
+
+import com.mantodea.minecrpg.engine.action.ActionContext;
+import com.mantodea.minecrpg.engine.action.ActionDefinition;
+import com.mantodea.minecrpg.engine.action.ActionHandler;
+import com.mantodea.minecrpg.engine.action.ActionResult;
+import com.mantodea.minecrpg.engine.action.ActionRuntime;
 
 public final class CombatSession {
     private final String id;
@@ -187,6 +194,45 @@ public final class CombatSession {
         begunMembers.add(participant.id());
 
         return true;
+    }
+
+    public ActionResult executeAction(
+        CombatantState actor,
+        ActionDefinition action,
+        ActionHandler handler,
+        ActionContext context
+    ) {
+        if (!isActive() || actor == null)
+            return ActionResult.failed("Combat is not active");
+
+        if (!begunMembers.contains(actor.id()) && !beginTurn(actor))
+            return ActionResult.failed("Actor cannot begin a turn");
+
+        if (!isCurrentActor(actor.id()))
+            return ActionResult.failed("Actor is not in the current turn group");
+
+        return ActionRuntime.execute(action, actor.actionCounts(), new HashMap<>(), handler, context);
+    }
+
+    public boolean canSpendMovement(CombatantState actor, int cost) {
+        if (!isActive() || actor == null || cost < 0)
+            return false;
+
+        if (!begunMembers.contains(actor.id()) && !beginTurn(actor))
+            return false;
+
+        return isCurrentActor(actor.id()) && actor.movementBudget().remaining() >= cost;
+    }
+
+    public boolean spendMovement(CombatantState actor, int cost) {
+        if (!canSpendMovement(actor, cost))
+            return false;
+
+        return actor.movementBudget().spend(cost);
+    }
+
+    private boolean isCurrentActor(String id) {
+        return currentGroup().stream().anyMatch(participant -> participant.id().equals(id));
     }
 
     public boolean endTurn(CombatantState participant) {

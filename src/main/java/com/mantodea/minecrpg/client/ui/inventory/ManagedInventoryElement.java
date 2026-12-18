@@ -4,19 +4,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import com.lowdragmc.lowdraglib2.LDLib2Registries;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot;
-import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister;
-import com.mantodea.minecrpg.client.ui.inventory.CharacterItemSlot;
 import com.mantodea.minecrpg.inventory.ManagedInventory;
 import com.mantodea.minecrpg.inventory.ManagedInventoryHandler;
-import com.mantodea.minecrpg.inventory.ManagedInventoryStore;
+import com.mantodea.minecrpg.client.inventory.ManagedInventoryStore;
 
 import dev.vfyjxf.taffy.style.FlexDirection;
 import net.minecraft.client.Minecraft;
 
-@LDLRegister(name = "managed-inventory", group = "inventory", registry = "ldlib2:ui_element")
 public final class ManagedInventoryElement extends UIElement {
     private static final UUID EMPTY_OWNER = new UUID(0L, 0L);
 
@@ -35,53 +31,6 @@ public final class ManagedInventoryElement extends UIElement {
         );
     }
 
-    @SuppressWarnings("unchecked")
-    public static void register() {
-        if (LDLib2Registries.UI_ELEMENTS.containKey("managed-inventory"))
-            return;
-
-        var annotation = ManagedInventoryElement.class.getAnnotation(
-            com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister.class
-        );
-
-        com.lowdragmc.lowdraglib2.registry.AutoRegistry.Holder<
-            com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister,
-            UIElement,
-            java.util.function.Supplier<UIElement>
-        > holder = com.lowdragmc.lowdraglib2.registry.AutoRegistry.Holder.of(
-            annotation,
-            (Class<? extends UIElement>) (Class<?>) ManagedInventoryElement.class,
-            (java.util.function.Supplier<UIElement>) ManagedInventoryElement::new
-        );
-
-        var registry = LDLib2Registries.UI_ELEMENTS;
-        var wasFrozen = registry.isFrozen();
-
-        if (wasFrozen)
-            registry.unfreeze();
-
-        try {
-            registry.register("managed-inventory", holder);
-        } finally {
-            if (wasFrozen)
-                registry.freeze();
-        }
-    }
-
-    @Override
-    public void loadXml(org.w3c.dom.Element element) {
-        super.loadXml(element);
-
-        if (element.hasAttribute("columns")) {
-            var parsed = Integer.parseInt(element.getAttribute("columns"));
-
-            if (parsed > 0)
-                columns = parsed;
-        }
-
-        initialize();
-    }
-
     public ManagedInventoryElement setSlotRightClickHandler(java.util.function.IntConsumer handler) {
         this.slotRightClickHandler = handler;
         return this;
@@ -96,12 +45,6 @@ public final class ManagedInventoryElement extends UIElement {
 
     public ManagedInventoryElement initialize() {
         bindDefaultInventory();
-        rebuild();
-        return this;
-    }
-
-    public ManagedInventoryElement setInventory(ManagedInventory inventory) {
-        this.inventory = inventory;
         rebuild();
         return this;
     }
@@ -160,15 +103,4 @@ public final class ManagedInventoryElement extends UIElement {
         }
     }
 
-    public int columns() {
-        return columns;
-    }
-
-    public ManagedInventory inventory() {
-        return inventory;
-    }
-
-    public List<ItemSlot> itemSlots() {
-        return List.copyOf(itemSlots);
-    }
 }

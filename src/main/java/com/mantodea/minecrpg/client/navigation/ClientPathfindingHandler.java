@@ -130,6 +130,16 @@ public final class ClientPathfindingHandler {
         }
     }
 
+    public void applyServerPath(Path3D path) {
+        if (pending != null) {
+            pending.cancel(true);
+
+            pending = null;
+        }
+
+        pathState.apply(path);
+    }
+
     public void clear() {
         if (pending != null) {
             pending.cancel(true);

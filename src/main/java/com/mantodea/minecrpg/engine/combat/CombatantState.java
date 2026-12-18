@@ -29,6 +29,10 @@ public final class CombatantState {
 
     private final ActionCounts actionCounts;
 
+    private final int baseMovement;
+
+    private final MovementBudget movementBudget;
+
     private final StatusTracker statuses = new StatusTracker();
 
     private boolean dying;
@@ -88,6 +92,10 @@ public final class CombatantState {
         this.willModifier = willModifier;
 
         this.actionCounts = new ActionCounts(baseMajorActions, baseMinorActions);
+
+        this.baseMovement = 6;
+
+        this.movementBudget = new MovementBudget(baseMovement);
     }
 
     public String id() {
@@ -116,6 +124,14 @@ public final class CombatantState {
 
     public ActionCounts actionCounts() {
         return actionCounts;
+    }
+
+    public MovementBudget movementBudget() {
+        return movementBudget;
+    }
+
+    public int baseMovement() {
+        return baseMovement;
     }
 
     public StatusTracker statuses() {
@@ -151,6 +167,7 @@ public final class CombatantState {
             return;
 
         actionCounts.reset(baseMajorActions, baseMinorActions);
+        movementBudget.reset();
     }
 
     public void startRound() {
@@ -159,6 +176,19 @@ public final class CombatantState {
 
     public void rest() {
         statuses.rest();
+    }
+
+    public void applyDamage(int amount) {
+        if (amount < 0)
+            throw new IllegalArgumentException("damage cannot be negative");
+
+        if (amount == 0 || dead)
+            return;
+
+        hp = Math.max(0, hp - amount);
+
+        if (hp == 0)
+            markDying();
     }
 
     public void markUnconscious() {

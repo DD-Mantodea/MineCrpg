@@ -1,5 +1,7 @@
 package com.mantodea.minecrpg.engine.npc;
 
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -8,8 +10,52 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 
 public final class NpcEntity extends PathfinderMob {
+    private ResourceLocation npcTypeId = NpcTypes.BANDIT_ID;
+
     public NpcEntity(EntityType<? extends NpcEntity> entityType, Level level) {
         super(entityType, level);
+    }
+
+    public ResourceLocation getNpcTypeId() {
+        return npcTypeId;
+    }
+
+    public NpcType getNpcType() {
+        var type = NpcTypes.get(npcTypeId);
+        return type == null ? NpcTypes.BANDIT.get() : type;
+    }
+
+    public void setNpcTypeId(ResourceLocation id) {
+        if (id != null)
+            this.npcTypeId = id;
+    }
+
+    public void setNpcType(NpcType npcType) {
+        if (npcType != null)
+            this.npcTypeId = npcType.id();
+    }
+
+    public String combatDisplayName(boolean dying) {
+        var name = getNpcType().displayName();
+        return dying ? name + "（倒地）" : name;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putString("NpcType", npcTypeId.toString());
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+
+        if (tag.contains("NpcType")) {
+            var id = ResourceLocation.tryParse(tag.getString("NpcType"));
+
+            if (id != null)
+                npcTypeId = id;
+        }
     }
 
     public static AttributeSupplier.Builder createAttributes() {

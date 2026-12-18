@@ -1,8 +1,10 @@
-package com.mantodea.minecrpg.inventory;
+package com.mantodea.minecrpg.client.inventory;
 
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+
+import com.mantodea.minecrpg.inventory.ManagedInventory;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;

@@ -1,7 +1,7 @@
 package com.mantodea.minecrpg.engine.character;
 
-import com.mantodea.minecrpg.inventory.ManagedInventoryNetwork;
-import com.mantodea.minecrpg.inventory.ServerManagedInventoryStore;
+import com.mantodea.minecrpg.inventory.network.ManagedInventoryNetwork;
+import com.mantodea.minecrpg.inventory.server.ServerManagedInventoryStore;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;

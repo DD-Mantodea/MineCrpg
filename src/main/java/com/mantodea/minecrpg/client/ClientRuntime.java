@@ -12,17 +12,19 @@ import com.mantodea.minecrpg.client.navigation.ClientNavData;
 import com.mantodea.minecrpg.client.navigation.ClientNavDataBuilder;
 import com.mantodea.minecrpg.client.navigation.ClientPathState;
 import com.mantodea.minecrpg.client.navigation.ClientPathfindingHandler;
+import com.mantodea.minecrpg.client.navigation.NpcAttackController;
 import com.mantodea.minecrpg.client.render.ClientNavMeshRenderer;
 import com.mantodea.minecrpg.client.render.ClientPathRenderer;
 import com.mantodea.minecrpg.client.render.MouseTargetRenderer;
 import com.mantodea.minecrpg.client.session.ClientSessionState;
 import com.mantodea.minecrpg.engine.character.CharacterSyncStore;
 import com.mantodea.minecrpg.engine.combat.CombatHudStore;
-import com.mantodea.minecrpg.inventory.ManagedInventoryStore;
+import com.mantodea.minecrpg.client.inventory.ManagedInventoryStore;
 import com.mantodea.minecrpg.navigation.derive.NavMeshDeriver;
 
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.neoforged.neoforge.common.NeoForge;
 
 public final class ClientRuntime {
     private final ClientSessionState sessionState;
@@ -57,6 +59,10 @@ public final class ClientRuntime {
         clientNavMeshRenderer = new ClientNavMeshRenderer();
 
         pathfindingHandler = new ClientPathfindingHandler(pathState, () -> navData);
+
+        var npcAttackController = new NpcAttackController(pathfindingHandler);
+
+        NeoForge.EVENT_BUS.addListener(npcAttackController::onClientTick);
 
         movementHandler = new ClientMovementHandler(pathState, sessionState);
 

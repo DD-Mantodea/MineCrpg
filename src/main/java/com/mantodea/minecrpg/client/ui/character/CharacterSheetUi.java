@@ -1,6 +1,9 @@
 package com.mantodea.minecrpg.client.ui.character;
 
-import com.lowdragmc.lowdraglib2.gui.holder.ModularUIScreen;
+import java.util.Optional;
+
+import com.lowdragmc.lowdraglib2.gui.hud.ModularHudLayer;
+import com.lowdragmc.lowdraglib2.gui.texture.ColorRectTexture;
 import com.lowdragmc.lowdraglib2.gui.texture.SpriteTexture;
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
@@ -11,10 +14,11 @@ import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
 import com.mantodea.minecrpg.MineCrpg;
 import com.mantodea.minecrpg.client.input.CharacterKeyMappings;
+import com.mantodea.minecrpg.client.ui.component.ContextMenuElement;
+import com.mantodea.minecrpg.client.ui.hud.HudInputTarget;
+import com.mantodea.minecrpg.client.ui.hud.HudInteraction;
 import com.mantodea.minecrpg.client.ui.inventory.CharacterItemSlot;
-import com.mantodea.minecrpg.client.ui.inventory.ItemContextMenuOverlay;
 import com.mantodea.minecrpg.client.ui.inventory.ManagedInventoryElement;
-import com.mantodea.minecrpg.inventory.ManagedInventoryNetwork;
 import com.mantodea.minecrpg.engine.character.CharacterRules;
 import com.mantodea.minecrpg.engine.character.CharacterSyncStore;
 
@@ -22,108 +26,83 @@ import dev.vfyjxf.taffy.style.AlignContent;
 import dev.vfyjxf.taffy.style.AlignItems;
 import dev.vfyjxf.taffy.style.FlexDirection;
 import dev.vfyjxf.taffy.style.TaffyPosition;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.Slot;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import org.lwjgl.glfw.GLFW;
 import top.theillusivec4.curios.api.CuriosApi;
 
-public final class CharacterSheetUi {
-    private static long appliedRevision = -1;
+public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
+    public static final CharacterSheetUi INSTANCE = new CharacterSheetUi();
 
-    private static float panelLeft = -1;
-    private static float panelTop = -1;
+    private long appliedRevision = -1;
 
-    private static boolean panelDragging;
+    private ContextMenuElement activeContextMenu;
 
-    private static UIElement activePanel;
+    private ModularUI modularUI;
 
-    private static ItemContextMenuOverlay activeContextMenu;
+    private UIElement root;
 
-    private static final int PANEL_DRAG_HANDLE_WIDTH = 240;
+    private UIElement panel;
 
-    private static final int PANEL_DRAG_HANDLE_HEIGHT = 18;
+    private boolean open;
+
+    private double lastDragX;
+
+    private double lastDragY;
 
     private CharacterSheetUi() {}
 
     public static boolean isOpen() {
-        return Minecraft.getInstance().screen instanceof CharacterSheetScreen;
-    }
-
-    public static boolean isPanelDragHandle(double guiX, double guiY) {
-        var left = panelLeft + (540 - PANEL_DRAG_HANDLE_WIDTH) / 2.0f;
-        var right = left + PANEL_DRAG_HANDLE_WIDTH;
-        return guiX >= left && guiX <= right
-            && guiY >= panelTop && guiY <= panelTop + PANEL_DRAG_HANDLE_HEIGHT;
-    }
-
-    public static void showInventoryMenu(int slot) {
-        if (activeContextMenu == null)
-            return;
-
-        var column = slot % 6;
-        var row = slot / 6;
-        var x = Math.min(384 + column * CharacterItemSlot.SIZE + 24, 540 - ItemContextMenuOverlay.WIDTH - 8);
-        var y = Math.min(67 + row * CharacterItemSlot.SIZE, 360 - 48);
-        activeContextMenu.showAt(x, y, java.util.List.of(
-            new ItemContextMenuOverlay.Entry("丢弃", () -> ManagedInventoryNetwork.requestDrop(slot)),
-            new ItemContextMenuOverlay.Entry("取消", () -> {})
-        ));
-    }
-
-    public static boolean isPanelDragging() {
-        return panelDragging;
-    }
-
-    public static void setPanelDragging(boolean dragging) {
-        panelDragging = dragging;
-    }
-
-    public static void movePanel(double dx, double dy) {
-        if (activePanel == null)
-            return;
-
-        var minecraft = Minecraft.getInstance();
-        panelLeft += (float) dx;
-        panelTop += (float) dy;
-        panelLeft = Math.max(0, Math.min(panelLeft, minecraft.getWindow().getGuiScaledWidth() - 540));
-        panelTop = Math.max(0, Math.min(panelTop, minecraft.getWindow().getGuiScaledHeight() - 360));
-        activePanel.layout(layout -> layout.left(panelLeft).top(panelTop));
+        return INSTANCE.open;
     }
 
     public static void open() {
         var minecraft = Minecraft.getInstance();
 
-        if (minecraft.player == null)
+        if (minecraft.player == null || minecraft.screen != null)
             return;
 
-        if (minecraft.screen instanceof CharacterSheetScreen) {
-            minecraft.setScreen(null);
-            return;
-        }
+        INSTANCE.open = !INSTANCE.open;
 
-        if (minecraft.screen != null)
-            return;
+        if (INSTANCE.open)
+            INSTANCE.rebuild();
+        else
+            INSTANCE.onOutsideClick();
 
-        var ui = buildModularUi();
-
-        if (ui == null)
-            return;
-
-        minecraft.setScreen(new CharacterSheetScreen(ui));
+        if (INSTANCE.root != null)
+            INSTANCE.root.setDisplay(INSTANCE.open);
     }
 
     public static void reload() {
-        var minecraft = Minecraft.getInstance();
+        INSTANCE.rebuild();
+    }
 
-        if (minecraft.screen instanceof CharacterSheetScreen) {
-            var ui = buildModularUi();
+    private void rebuild() {
+        if (modularUI != null)
+            modularUI.onRemoved();
 
-            if (ui != null)
-                minecraft.setScreen(new CharacterSheetScreen(ui));
-        }
+        modularUI = null;
+        root = null;
+        panel = null;
+        activeContextMenu = null;
+        appliedRevision = -1;
+
+        if (open)
+            getModularUI();
+    }
+
+    @Override
+    public ModularUI getModularUI() {
+        if (modularUI != null)
+            return modularUI;
+
+        buildModularUi();
+        return modularUI;
     }
 
     @SubscribeEvent
@@ -131,18 +110,139 @@ public final class CharacterSheetUi {
         while (CharacterKeyMappings.OPEN_CHARACTER.consumeClick())
             open();
 
-        var minecraft = Minecraft.getInstance();
+        var instance = INSTANCE;
 
-        if (minecraft.screen instanceof CharacterSheetScreen
-            && appliedRevision != CharacterSyncStore.revision()) {
-            var ui = buildModularUi();
+        if (instance.open && instance.appliedRevision != CharacterSyncStore.revision())
+            instance.rebuild();
 
-            if (ui != null)
-                minecraft.setScreen(new CharacterSheetScreen(ui));
-        }
+        instance.tickDrag();
     }
 
-    private static ModularUI buildModularUi() {
+    @Override
+    public boolean isVisible() {
+        return open;
+    }
+
+    @Override
+    public boolean isMouseOver(double guiX, double guiY) {
+        if (!open || panel == null)
+            return false;
+
+        if (activeContextMenu != null
+            && activeContextMenu.isDisplayed()
+            && activeContextMenu.isMouseOver((float) guiX, (float) guiY))
+            return true;
+
+        return panel.isMouseOver((float) guiX, (float) guiY);
+    }
+
+    @Override
+    public boolean mouseClicked(double guiX, double guiY, int button) {
+        if (!open)
+            return false;
+
+        var ui = getModularUI();
+
+        if (ui == null)
+            return false;
+
+        validModularUI(ui);
+
+        if (activeContextMenu != null
+            && activeContextMenu.isDisplayed()
+            && !activeContextMenu.isMouseOver((float) guiX, (float) guiY))
+            activeContextMenu.hideMenu();
+
+        if (button == 0 && CharacterPanelDragController.isDragHandle(guiX, guiY)) {
+            CharacterPanelDragController.setDragging(true);
+            lastDragX = guiX;
+            lastDragY = guiY;
+            return true;
+        }
+
+        ui.refreshHoveredElement((float) guiX, (float) guiY);
+        ui.getWidget().mouseClicked(guiX, guiY, button);
+        return true;
+    }
+
+    @Override
+    public boolean mouseReleased(double guiX, double guiY, int button) {
+        if (!open)
+            return false;
+
+        if (button == 0)
+            CharacterPanelDragController.setDragging(false);
+
+        var ui = getModularUI();
+
+        if (ui == null)
+            return false;
+
+        validModularUI(ui);
+        ui.refreshHoveredElement((float) guiX, (float) guiY);
+        ui.getWidget().mouseReleased(guiX, guiY, button);
+        return true;
+    }
+
+    @Override
+    public boolean mouseScrolled(double guiX, double guiY, double deltaX, double deltaY) {
+        if (!open)
+            return false;
+
+        var ui = getModularUI();
+
+        if (ui == null)
+            return false;
+
+        validModularUI(ui);
+        ui.refreshHoveredElement((float) guiX, (float) guiY);
+        ui.getWidget().mouseScrolled(guiX, guiY, deltaX, deltaY);
+        return true;
+    }
+
+    @Override
+    public void onOutsideClick() {
+        if (activeContextMenu != null && activeContextMenu.isDisplayed())
+            activeContextMenu.hideMenu();
+    }
+
+    private void tickDrag() {
+        if (!CharacterPanelDragController.isDragging())
+            return;
+
+        var minecraft = Minecraft.getInstance();
+        var window = minecraft.getWindow();
+
+        if (GLFW.glfwGetMouseButton(window.getWindow(), GLFW.GLFW_MOUSE_BUTTON_LEFT) != GLFW.GLFW_PRESS) {
+            CharacterPanelDragController.setDragging(false);
+            return;
+        }
+
+        var guiX = HudInteraction.toGuiX(minecraft);
+        var guiY = HudInteraction.toGuiY(minecraft);
+
+        CharacterPanelDragController.move(guiX - lastDragX, guiY - lastDragY);
+
+        lastDragX = guiX;
+        lastDragY = guiY;
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
+        if (!open)
+            return;
+
+        var ui = getModularUI();
+
+        if (ui == null)
+            return;
+
+        validModularUI(ui);
+        root.setDisplay(open);
+        ModularHudLayer.super.render(graphics, deltaTracker);
+    }
+
+    private ModularUI buildModularUi() {
         try {
             var root = new UIElement();
             root.layout(layout -> layout
@@ -154,31 +254,32 @@ public final class CharacterSheetUi {
             );
 
             var minecraft = Minecraft.getInstance();
-            if (panelLeft < 0)
-                panelLeft = Math.max(0, (minecraft.getWindow().getGuiScaledWidth() - 540) / 2.0f);
-            if (panelTop < 0)
-                panelTop = Math.max(0, (minecraft.getWindow().getGuiScaledHeight() - 360) / 2.0f);
+            CharacterPanelDragController.ensurePosition(
+                minecraft.getWindow().getGuiScaledWidth(),
+                minecraft.getWindow().getGuiScaledHeight()
+            );
 
             var panel = new UIElement();
             panel.layout(layout -> layout
                 .positionType(TaffyPosition.ABSOLUTE)
-                .left(panelLeft)
-                .top(panelTop)
-                .width(540)
-                .height(360)
+                .left(CharacterPanelDragController.panelLeft())
+                .top(CharacterPanelDragController.panelTop())
+                .width(CharacterPanelDragController.PANEL_WIDTH)
+                .height(CharacterPanelDragController.PANEL_HEIGHT)
             );
             panel.style(style -> style.background(
                 SpriteTexture.of("minecrpg:textures/gui/character/character_panel.png")
             ));
-            activePanel = panel;
+            CharacterPanelDragController.attach(panel);
 
             var preview = new PlayerPreviewElement().initialize();
+
             preview.layout(layout -> layout
                 .positionType(TaffyPosition.ABSOLUTE)
-                .left(194)
-                .top(44)
-                .width(152)
-                .height(298)
+                .left(0)
+                .top(40)
+                .width(540)
+                .height(318)
             );
             panel.addChild(preview);
 
@@ -186,7 +287,7 @@ public final class CharacterSheetUi {
             panel.addChild(buildLeftPanel());
             panel.addChild(buildDefensePanel());
 
-            var contextMenu = new ItemContextMenuOverlay();
+            var contextMenu = new ContextMenuElement();
             activeContextMenu = contextMenu;
             panel.addChild(buildBackpackPanel(contextMenu));
             panel.addChild(contextMenu);
@@ -198,7 +299,11 @@ public final class CharacterSheetUi {
             bindEquipment(ui);
             appliedRevision = CharacterSyncStore.revision();
 
-            return ModularUI.of(ui);
+            this.root = root;
+            this.panel = panel;
+            this.activeContextMenu = contextMenu;
+            this.modularUI = ModularUI.of(ui);
+            return modularUI;
         } catch (RuntimeException exception) {
             MineCrpg.LOGGER.error("[MineCrpg-CharacterUI] Failed to build Java UI", exception);
             return null;
@@ -209,12 +314,17 @@ public final class CharacterSheetUi {
         var left = new UIElement();
         left.layout(layout -> layout
             .positionType(TaffyPosition.ABSOLUTE)
-            .left(12)
-            .top(44)
-            .width(136)
-            .height(298)
+            .left(7)
+            .top(36)
+            .width(146)
+            .height(319)
             .flexDirection(FlexDirection.COLUMN)
+            .paddingTop(10)
             .alignItems(AlignItems.CENTER)
+        );
+        
+        left.style(style -> style
+            .background(SpriteTexture.of("minecrpg:textures/gui/character/status_background.png"))
         );
 
         var race = centeredLabel("半高精灵", 126, 11);
@@ -341,7 +451,7 @@ public final class CharacterSheetUi {
         return panel;
     }
 
-    private static UIElement buildBackpackPanel(ItemContextMenuOverlay contextMenu) {
+    private static UIElement buildBackpackPanel(ContextMenuElement contextMenu) {
         var panel = new UIElement();
         panel.layout(layout -> layout
             .positionType(TaffyPosition.ABSOLUTE)
@@ -352,12 +462,13 @@ public final class CharacterSheetUi {
             .flexDirection(FlexDirection.COLUMN)
             .alignItems(AlignItems.CENTER)
         );
+        panel.style(style -> style.background(new ColorRectTexture(0x80322A2D)));
 
         panel.addChild(buildSection("背包"));
 
         var inventory = new ManagedInventoryElement()
             .setColumns(6)
-            .setSlotRightClickHandler(CharacterSheetUi::showInventoryMenu)
+            .setSlotRightClickHandler(slot -> CharacterInventoryMenuController.open(slot, contextMenu))
             .initialize();
         inventory.layout(layout -> layout.marginTop(6));
         panel.addChild(inventory);
@@ -506,44 +617,11 @@ public final class CharacterSheetUi {
         );
     }
 
-    private static java.util.Optional<ItemSlot> findItemSlot(UI ui, String elementId) {
+    private static Optional<ItemSlot> findItemSlot(UI ui, String elementId) {
         return ui.selectId(elementId)
             .filter(ItemSlot.class::isInstance)
             .map(ItemSlot.class::cast)
             .findFirst();
     }
 
-    private static final class CharacterSheetScreen extends ModularUIScreen {
-        private CharacterSheetScreen(ModularUI modularUI) {
-            super(modularUI, Component.literal("Character"));
-        }
-
-        @Override
-        public boolean mouseClicked(double mouseX, double mouseY, int button) {
-            if (button == 0 && CharacterSheetUi.isPanelDragHandle(mouseX, mouseY)) {
-                CharacterSheetUi.setPanelDragging(true);
-                return true;
-            }
-
-            return super.mouseClicked(mouseX, mouseY, button);
-        }
-
-        @Override
-        public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-            if (button == 0 && CharacterSheetUi.isPanelDragging()) {
-                CharacterSheetUi.movePanel(dragX, dragY);
-                return true;
-            }
-
-            return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
-        }
-
-        @Override
-        public boolean mouseReleased(double mouseX, double mouseY, int button) {
-            if (button == 0)
-                CharacterSheetUi.setPanelDragging(false);
-
-            return super.mouseReleased(mouseX, mouseY, button);
-        }
-    }
 }

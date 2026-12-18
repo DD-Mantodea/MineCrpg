@@ -2,7 +2,7 @@ package com.mantodea.minecrpg.client.input;
 
 import org.lwjgl.glfw.GLFW;
 
-import com.mantodea.minecrpg.client.ui.party.PartySidebarHud;
+import com.mantodea.minecrpg.client.ui.hud.HudInteraction;
 
 import net.minecraft.client.Minecraft;
 import net.neoforged.bus.api.EventPriority;
@@ -22,20 +22,19 @@ public final class PartySidebarInputHandler {
         if (minecraft.level == null || minecraft.player == null || minecraft.screen != null)
             return;
 
-        if (!PartySidebarHud.isMouseOverHud())
-            return;
-
-        var guiX = toGuiX(minecraft);
-        var guiY = toGuiY(minecraft);
+        var guiX = HudInteraction.toGuiX(minecraft);
+        var guiY = HudInteraction.toGuiY(minecraft);
         var action = event.getAction();
+        var handled = false;
 
         if (action == GLFW.GLFW_PRESS) {
-            PartySidebarHud.INSTANCE.handleMousePressed(guiX, guiY, event.getButton());
+            handled = HudInteraction.dispatchMousePressed(guiX, guiY, event.getButton());
         } else if (action == GLFW.GLFW_RELEASE) {
-            PartySidebarHud.INSTANCE.handleMouseReleased(guiX, guiY, event.getButton());
+            handled = HudInteraction.dispatchMouseReleased(guiX, guiY, event.getButton());
         }
 
-        event.setCanceled(true);
+        if (handled)
+            event.setCanceled(true);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -45,32 +44,12 @@ public final class PartySidebarInputHandler {
         if (minecraft.level == null || minecraft.player == null || minecraft.screen != null)
             return;
 
-        if (!PartySidebarHud.isMouseOverHud())
-            return;
-
-        PartySidebarHud.INSTANCE.handleMouseScrolled(
-            toGuiX(minecraft),
-            toGuiY(minecraft),
+        if (HudInteraction.dispatchMouseScrolled(
+            HudInteraction.toGuiX(minecraft),
+            HudInteraction.toGuiY(minecraft),
             event.getScrollDeltaX(),
             event.getScrollDeltaY()
-        );
-
-        event.setCanceled(true);
-    }
-
-    private static double toGuiX(Minecraft minecraft) {
-        var window = minecraft.getWindow();
-
-        return minecraft.mouseHandler.xpos()
-            * window.getGuiScaledWidth()
-            / window.getScreenWidth();
-    }
-
-    private static double toGuiY(Minecraft minecraft) {
-        var window = minecraft.getWindow();
-
-        return minecraft.mouseHandler.ypos()
-            * window.getGuiScaledHeight()
-            / window.getScreenHeight();
+        ))
+            event.setCanceled(true);
     }
 }

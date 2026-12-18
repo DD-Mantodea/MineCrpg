@@ -10,6 +10,7 @@ import javax.annotation.Nullable;
 
 import com.lowdragmc.lowdraglib2.gui.texture.ITextureSize;
 import com.mantodea.minecrpg.MineCrpg;
+import com.mantodea.minecrpg.engine.npc.NpcEntity;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
@@ -44,6 +45,8 @@ public final class PortraitRenderService {
 
     private static final HashMap<UUID, PortraitEntry> CACHE = new HashMap<>();
 
+    private static final HashMap<UUID, ResourceLocation> NPC_CACHE = new HashMap<>();
+
     private static int generation;
 
     private PortraitRenderService() {}
@@ -64,8 +67,28 @@ public final class PortraitRenderService {
         return entry.location();
     }
 
+    @Nullable
+    public static ResourceLocation getPortrait(NpcEntity entity) {
+        var existing = NPC_CACHE.get(entity.getUUID());
+
+        if (existing != null)
+            return existing;
+
+        var location = ResourceLocation.fromNamespaceAndPath(
+            MineCrpg.MODID,
+            "portrait/npc/" + entity.getUUID() + "/" + generation++
+        );
+        var rendered = renderNpc(entity, location);
+
+        if (rendered != null)
+            NPC_CACHE.put(entity.getUUID(), rendered);
+
+        return rendered;
+    }
+
     public static void clear() {
         CACHE.clear();
+        NPC_CACHE.clear();
     }
 
     @Nullable
@@ -190,6 +213,91 @@ public final class PortraitRenderService {
             if (pushedModelView) {
                 modelViewStack.popMatrix();
 
+                RenderSystem.applyModelViewMatrix();
+            }
+        }
+    }
+
+    @Nullable
+    private static ResourceLocation renderNpc(NpcEntity entity, ResourceLocation location) {
+        var minecraft = Minecraft.getInstance();
+        RenderTarget target = new TextureTarget(WIDTH, HEIGHT, true, true);
+        target.setClearColor(0.0F, 0.0F, 0.0F, 0.0F);
+
+        var mainTarget = minecraft.getMainRenderTarget();
+        var projection = new Matrix4f(RenderSystem.getProjectionMatrix());
+        var sorting = RenderSystem.getVertexSorting();
+        var modelViewStack = RenderSystem.getModelViewStack();
+        var pushedModelView = false;
+        var previousBodyRot = entity.yBodyRot;
+        var previousBodyRotOld = entity.yBodyRotO;
+        var previousHeadRot = entity.yHeadRot;
+        var previousHeadRotOld = entity.yHeadRotO;
+
+        try {
+            // Match the player portrait's facing. LivingEntityRenderer normally
+            // applies 180 - yBodyRot, which turns a default-oriented NPC away.
+            entity.yBodyRot = 180.0F;
+            entity.yBodyRotO = 180.0F;
+            entity.yHeadRot = 180.0F;
+            entity.yHeadRotO = 180.0F;
+
+            target.clear(true);
+            target.bindWrite(true);
+            RenderSystem.enableDepthTest();
+            RenderSystem.setProjectionMatrix(
+                new Matrix4f().setOrtho(0.0F, WIDTH, HEIGHT, 0.0F, 1000.0F, ClientHooks.getGuiFarPlane()),
+                VertexSorting.ORTHOGRAPHIC_Z
+            );
+            modelViewStack.pushMatrix();
+            pushedModelView = true;
+            modelViewStack.translation(0.0F, 0.0F, 10000.0F - ClientHooks.getGuiFarPlane());
+            RenderSystem.applyModelViewMatrix();
+
+            var graphics = new GuiGraphics(minecraft, minecraft.renderBuffers().bufferSource());
+            var renderer = minecraft.getEntityRenderDispatcher().getRenderer(entity);
+            graphics.pose().pushPose();
+            graphics.pose().translate(0.0F, HEIGHT, 0.0F);
+            graphics.pose().scale(1.0F, -1.0F, 1.0F);
+
+            var unit = HEIGHT / 42.0F;
+            graphics.pose().translate(WIDTH / 2.0F, HEIGHT - 2.0F * unit, 50.0F);
+            var portraitScale = 44.0F * unit * 1.36F;
+            graphics.pose().scale(portraitScale, portraitScale, -portraitScale);
+            graphics.pose().translate(0.0F, entity.getBbHeight() * 0.75F, 0.0F);
+            graphics.pose().mulPose(new Quaternionf().rotateZ((float) Math.PI));
+
+            Lighting.setupForEntityInInventory();
+            var dispatcher = minecraft.getEntityRenderDispatcher();
+            dispatcher.setRenderShadow(false);
+
+            @SuppressWarnings({"rawtypes", "unchecked"})
+            var rawRenderer = (net.minecraft.client.renderer.entity.EntityRenderer) renderer;
+            rawRenderer.render(entity, 0.0F, 1.0F, graphics.pose(), graphics.bufferSource(), 15728880);
+
+            graphics.flush();
+            dispatcher.setRenderShadow(true);
+            graphics.pose().popPose();
+            Lighting.setupFor3DItems();
+
+            var texture = new PortraitTexture(target, location);
+            minecraft.getTextureManager().register(location, texture);
+            return location;
+        } catch (RuntimeException exception) {
+            MineCrpg.LOGGER.error("Failed to render NPC portrait for {}", entity.getUUID(), exception);
+            target.destroyBuffers();
+            return null;
+        } finally {
+            entity.yBodyRot = previousBodyRot;
+            entity.yBodyRotO = previousBodyRotOld;
+            entity.yHeadRot = previousHeadRot;
+            entity.yHeadRotO = previousHeadRotOld;
+            target.unbindWrite();
+            mainTarget.bindWrite(true);
+            RenderSystem.setProjectionMatrix(projection, sorting);
+
+            if (pushedModelView) {
+                modelViewStack.popMatrix();
                 RenderSystem.applyModelViewMatrix();
             }
         }

@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import com.google.gson.Gson;
 import com.mantodea.minecrpg.MineCrpg;
+import com.mantodea.minecrpg.engine.npc.NpcEntity;
 
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -46,19 +47,20 @@ public final class CombatHudSync {
         for (var combatant : view.order()) {
             entries.add(new CombatHudEntry(
                 combatant.id(),
-                nameFor(server, combatant.id()),
+                nameFor(server, combatant.id(), combatant.dying()),
                 combatant.side().name(),
                 combatant.hp(),
                 combatant.maxHp(),
                 combatant.dying(),
-                currentIds.contains(combatant.id())
+                currentIds.contains(combatant.id()),
+                combatant.movementRemaining()
             ));
         }
 
         return new CombatHudSnapshot(view.sessionId(), view.round(), view.active(), entries);
     }
 
-    private static String nameFor(MinecraftServer server, String id) {
+    private static String nameFor(MinecraftServer server, String id, boolean dying) {
         try {
             var uuid = UUID.fromString(id);
             var player = server.getPlayerList().getPlayer(uuid);
@@ -69,8 +71,16 @@ public final class CombatHudSync {
             for (var level : server.getAllLevels()) {
                 var entity = level.getEntities().get(uuid);
 
-                if (entity != null)
-                    return entity.getName().getString();
+                if (entity == null)
+                    continue;
+
+                if (entity.hasCustomName())
+                    return entity.getCustomName().getString();
+
+                if (entity instanceof NpcEntity npc)
+                    return npc.combatDisplayName(dying);
+
+                return entity.getName().getString();
             }
         } catch (IllegalArgumentException ignored) {
         }

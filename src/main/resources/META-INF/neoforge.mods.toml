@@ -67,4 +67,32 @@ config="${mod_id}.mixins.json"
     ordering="AFTER"
     side="BOTH"
 
+[[dependencies.${mod_id}]]
+    modId="entity_model_features"
+    type="required"
+    versionRange="[3.3.16,)"
+    ordering="AFTER"
+    side="CLIENT"
+
+[[dependencies.${mod_id}]]
+    modId="entity_texture_features"
+    type="required"
+    versionRange="[7.2.10,)"
+    ordering="AFTER"
+    side="CLIENT"
+
+[[dependencies.${mod_id}]]
+    modId="emf_compat_core"
+    type="required"
+    versionRange="[2.3.0,)"
+    ordering="AFTER"
+    side="CLIENT"
+
+[[dependencies.${mod_id}]]
+    modId="touch_n_motion"
+    type="required"
+    versionRange="[1.0.5,)"
+    ordering="AFTER"
+    side="CLIENT"
+
 

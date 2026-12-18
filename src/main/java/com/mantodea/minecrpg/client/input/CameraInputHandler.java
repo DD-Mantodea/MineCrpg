@@ -4,7 +4,7 @@ import org.lwjgl.glfw.GLFW;
 
 import com.mantodea.minecrpg.camera.CameraMode;
 import com.mantodea.minecrpg.camera.CameraSystem;
-import com.mantodea.minecrpg.client.ui.party.PartySidebarHud;
+import com.mantodea.minecrpg.client.ui.hud.HudInteraction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -164,7 +164,7 @@ public final class CameraInputHandler {
         if (Minecraft.getInstance().screen != null)
             return;
 
-        if (PartySidebarHud.isMouseOverHud())
+        if (HudInteraction.isMouseOverHud())
             return;
 
         if (event.getScrollDeltaY() == 0.0)
@@ -200,7 +200,7 @@ public final class CameraInputHandler {
         if (minecraft.level == null || minecraft.screen != null)
             return;
 
-        if (PartySidebarHud.isMouseOverHud())
+        if (HudInteraction.isMouseOverHud())
             return;
 
         if (cameraSystem.getState().isEmpty())

@@ -21,6 +21,7 @@ import com.mantodea.minecrpg.MineCrpg;
 import com.mantodea.minecrpg.camera.EntityCameraTarget;
 import com.mantodea.minecrpg.client.MineCrpgClient;
 import com.mantodea.minecrpg.client.ui.portrait.PortraitRenderService;
+import com.mantodea.minecrpg.client.ui.hud.HudInputTarget;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.vfyjxf.taffy.style.FlexDirection;
 import dev.vfyjxf.taffy.style.TaffyPosition;
@@ -30,18 +31,18 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 
-public final class PartySidebarHud implements ModularHudLayer {
+public final class PartySidebarHud implements ModularHudLayer, HudInputTarget {
     public static final PartySidebarHud INSTANCE = new PartySidebarHud();
 
-    private static final int NORMAL_BG = 0xFF514C4E;
+    private static final int SELF_BG = 0xFFB1823F;
 
-    private static final int SELECTED_BG = 0xFFB1823F;
+    private static final int TEAMMATE_BG = 0xFF514C4E;
 
     private static final ResourceLocation HEADER_TEXTURE = texture("party_header.png");
 
-    private static final ResourceLocation BORDER_TEXTURE = texture("party_border.png");
+    private static final ResourceLocation SELF_BORDER_TEXTURE = texture("border_self.png");
 
-    private static final ResourceLocation SELECTED_BORDER_TEXTURE = texture("party_border_selected.png");
+    private static final ResourceLocation TEAMMATE_BORDER_TEXTURE = texture("border_teammate.png");
 
     private ModularUI modularUI;
 
@@ -212,8 +213,10 @@ public final class PartySidebarHud implements ModularHudLayer {
         if (selectedPlayer == null || !desired.containsKey(selectedPlayer))
             selectedPlayer = desired.isEmpty() ? null : desired.keySet().iterator().next();
 
+        var localPlayerId = minecraft.player.getUUID();
+
         for (var entry : cards.entrySet())
-            entry.getValue().setSelected(entry.getKey().equals(selectedPlayer));
+            entry.getValue().setSelf(entry.getKey().equals(localPlayerId));
 
         var ordered = new ArrayList<UIElement>();
 
@@ -245,7 +248,7 @@ public final class PartySidebarHud implements ModularHudLayer {
             .height(38)
         );
 
-        background.style(style -> style.background(new ColorRectTexture(NORMAL_BG)));
+        background.style(style -> style.background(new ColorRectTexture(TEAMMATE_BG)));
         background.setAllowHitTest(false);
 
         var portrait = new UIElement();
@@ -270,7 +273,7 @@ public final class PartySidebarHud implements ModularHudLayer {
             .height(48)
         );
 
-        border.style(style -> style.background(SpriteTexture.of(BORDER_TEXTURE)));
+        border.style(style -> style.background(SpriteTexture.of(TEAMMATE_BORDER_TEXTURE)));
         border.setAllowHitTest(false);
 
         root.addChildren(background, portrait, border);
@@ -302,22 +305,30 @@ public final class PartySidebarHud implements ModularHudLayer {
             .tryFollow(new EntityCameraTarget(player));
     }
 
-    public static boolean isMouseOverHud() {
-        var hud = INSTANCE;
+    @Override
+    public boolean isVisible() {
+        return header != null || sidebar != null;
+    }
 
-        if (hud.header == null && hud.sidebar == null)
-            return false;
+    @Override
+    public boolean isMouseOver(double guiX, double guiY) {
+        return (header != null && header.isMouseOver((float) guiX, (float) guiY))
+            || (sidebar != null && sidebar.isMouseOver((float) guiX, (float) guiY));
+    }
 
-        var minecraft = Minecraft.getInstance();
+    @Override
+    public boolean mouseClicked(double guiX, double guiY, int button) {
+        return handleMousePressed(guiX, guiY, button);
+    }
 
-        if (minecraft.screen != null)
-            return false;
+    @Override
+    public boolean mouseReleased(double guiX, double guiY, int button) {
+        return handleMouseReleased(guiX, guiY, button);
+    }
 
-        var guiX = (float) toGuiX(minecraft);
-        var guiY = (float) toGuiY(minecraft);
-
-        return (hud.header != null && hud.header.isMouseOver(guiX, guiY))
-            || (hud.sidebar != null && hud.sidebar.isMouseOver(guiX, guiY));
+    @Override
+    public boolean mouseScrolled(double guiX, double guiY, double deltaX, double deltaY) {
+        return handleMouseScrolled(guiX, guiY, deltaX, deltaY);
     }
 
     public boolean handleMousePressed(double mouseX, double mouseY, int button) {
@@ -390,7 +401,7 @@ public final class PartySidebarHud implements ModularHudLayer {
 
         private ResourceLocation portraitLocation;
 
-        private boolean selected;
+        private boolean self;
 
         private CardView(UIElement root, UIElement background, UIElement portrait, UIElement border) {
             this.root = root;
@@ -408,16 +419,16 @@ public final class PartySidebarHud implements ModularHudLayer {
             portrait.style(style -> style.background(SpriteTexture.of(location)));
         }
 
-        private void setSelected(boolean value) {
-            if (selected == value)
+        private void setSelf(boolean value) {
+            if (self == value)
                 return;
 
-            selected = value;
+            self = value;
 
-            background.style(style -> style.background(new ColorRectTexture(value ? SELECTED_BG : NORMAL_BG)));
+            background.style(style -> style.background(new ColorRectTexture(value ? SELF_BG : TEAMMATE_BG)));
 
             border.style(style -> style.background(SpriteTexture.of(
-                value ? SELECTED_BORDER_TEXTURE : BORDER_TEXTURE
+                value ? SELF_BORDER_TEXTURE : TEAMMATE_BORDER_TEXTURE
             )));
         }
     }

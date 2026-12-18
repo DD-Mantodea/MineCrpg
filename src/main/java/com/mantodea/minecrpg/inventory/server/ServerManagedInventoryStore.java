@@ -1,8 +1,11 @@
-package com.mantodea.minecrpg.inventory;
+package com.mantodea.minecrpg.inventory.server;
 
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+
+import com.mantodea.minecrpg.inventory.ManagedInventory;
+import com.mantodea.minecrpg.inventory.network.ManagedInventoryNetwork;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;

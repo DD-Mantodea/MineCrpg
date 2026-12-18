@@ -73,7 +73,10 @@ public final class NavMeshDeriver {
             if (!box.standableTop() || box.maxY() != level)
                 continue;
 
-            if (overlapsFootprint(box, x, z, halfWidthVoxels)) {
+            // The path center must be over the support itself. Merely touching a
+            // narrow support (for example an iron bar) with the edge of the
+            // footprint is not enough: a smoothed path could then slide off it.
+            if (containsPoint(box, x, z)) {
                 supported = true;
 
                 break;
@@ -92,6 +95,11 @@ public final class NavMeshDeriver {
         }
 
         return true;
+    }
+
+    private static boolean containsPoint(VoxelBox box, double x, double z) {
+        return x >= box.minX() && x < box.maxX()
+            && z >= box.minZ() && z < box.maxZ();
     }
 
     private static boolean overlapsFootprint(VoxelBox box, double x, double z, int halfWidthVoxels) {

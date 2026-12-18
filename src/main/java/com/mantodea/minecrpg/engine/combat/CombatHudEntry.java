@@ -15,6 +15,8 @@ public final class CombatHudEntry {
 
     public boolean current;
 
+    public int movementRemaining;
+
     public CombatHudEntry() {}
 
     public CombatHudEntry(
@@ -33,5 +35,19 @@ public final class CombatHudEntry {
         this.maxHp = maxHp;
         this.dying = dying;
         this.current = current;
+    }
+
+    public CombatHudEntry(
+        String id,
+        String name,
+        String side,
+        int hp,
+        int maxHp,
+        boolean dying,
+        boolean current,
+        int movementRemaining
+    ) {
+        this(id, name, side, hp, maxHp, dying, current);
+        this.movementRemaining = movementRemaining;
     }
 }

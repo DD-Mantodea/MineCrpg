@@ -12,7 +12,11 @@
     "SoundEngineMixin",
     "ChannelMixin",
     "MouseHandlerMixin",
-    "HumanoidModelMixin"
+    "HumanoidModelMixin",
+    "ItemEntityRendererMixin",
+    "EntityOutlineMixin",
+    "PickupPacketDebugMixin",
+    "TouchNMotionPocketDelayMixin"
   ],
   "injectors": {
     "defaultRequire": 1

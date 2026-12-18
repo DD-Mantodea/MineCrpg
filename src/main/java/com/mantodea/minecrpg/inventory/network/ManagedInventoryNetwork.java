@@ -1,4 +1,11 @@
-package com.mantodea.minecrpg.inventory;
+package com.mantodea.minecrpg.inventory.network;
+
+import com.mantodea.minecrpg.MineCrpg;
+import com.mantodea.minecrpg.animation.AnimationService;
+import com.mantodea.minecrpg.inventory.ManagedInventory;
+import com.mantodea.minecrpg.inventory.ManagedInventoryService;
+import com.mantodea.minecrpg.client.inventory.ManagedInventoryStore;
+import com.mantodea.minecrpg.inventory.server.ServerManagedInventoryStore;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.level.ServerPlayer;
@@ -81,6 +88,19 @@ public final class ManagedInventoryNetwork {
 
             if (remainder.getCount() == stack.getCount())
                 return;
+
+            var taken = stack.getCount() - remainder.getCount();
+            MineCrpg.LOGGER.info(
+                "[MineCrpg-Anim] pickup success player={} itemEntityId={} stackCount={} taken={} remainder={}",
+                player.getName().getString(),
+                itemEntity.getId(),
+                stack.getCount(),
+                taken,
+                remainder.getCount()
+            );
+            // Trigger the animation through the animation service; the default
+            // backend sends the vanilla take-item packet for Touch'n Motion.
+            AnimationService.playPickup(player, itemEntity.getId(), taken);
 
             if (remainder.isEmpty()) {
                 itemEntity.discard();

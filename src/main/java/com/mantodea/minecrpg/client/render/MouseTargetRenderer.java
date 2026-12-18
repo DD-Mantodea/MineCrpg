@@ -1,7 +1,7 @@
 package com.mantodea.minecrpg.client.render;
 
 import com.mantodea.minecrpg.client.input.MouseTargetingHandler;
-import com.mantodea.minecrpg.interaction.BlockInteractions;
+import com.mantodea.minecrpg.interaction.block.BlockInteractions;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
@@ -48,46 +48,6 @@ public final class MouseTargetRenderer {
         var bufferSource = minecraft.renderBuffers().bufferSource();
         var consumer = bufferSource.getBuffer(RenderType.lines());
 
-        var target = handler.getCurrentTarget(minecraft.level).orElse(null);
-
-        if (target != null) {
-            renderMarker(consumer, poseStack, target, new Color(50, 255, 100));
-
-            var state = minecraft.level.getBlockState(target.getBlockPos());
-
-            var interactionHandler = BlockInteractions.find(state);
-
-            if (interactionHandler != null) {
-                AABB bounds = null;
-
-                for (var pos : interactionHandler.outlinePositions(minecraft.level, target.getBlockPos(), state)) {
-                    var shape = minecraft.level.getBlockState(pos).getShape(minecraft.level, pos);
-
-                    if (shape.isEmpty())
-                        continue;
-
-                    var box = shape.bounds().move(pos.getX(), pos.getY(), pos.getZ());
-
-                    if (bounds == null) {
-                        bounds = box;
-                    } else {
-                        bounds = new AABB(
-                            Math.min(bounds.minX, box.minX), Math.min(bounds.minY, box.minY), Math.min(bounds.minZ, box.minZ),
-                            Math.max(bounds.maxX, box.maxX), Math.max(bounds.maxY, box.maxY), Math.max(bounds.maxZ, box.maxZ)
-                        );
-                    }
-                }
-
-                if (bounds != null)
-                    renderOutline(consumer, poseStack, bounds.inflate(0.002), new Color(255, 210, 70));
-            }
-        }
-
-        var clicked = handler.getClickedTarget(minecraft.level).orElse(null);
-
-        if (clicked != null)
-            renderMarker(consumer, poseStack, clicked, new Color(255, 80, 80));
-
         handler.getGroundTarget(minecraft.level).ifPresent(position -> renderGroundRing(consumer, poseStack, position, new Color(80, 200, 255, 150)));
 
         bufferSource.endBatch(RenderType.lines());
@@ -95,17 +55,6 @@ public final class MouseTargetRenderer {
         poseStack.popPose();
     }
 
-    private void renderMarker(VertexConsumer consumer, PoseStack poseStack, BlockHitResult hit, Color color) {
-        var center = hit.getLocation().add(0, HEIGHT_OFFSET, 0);
-        var size = MARKER_SIZE;
-
-        renderLine(consumer, poseStack, center.add(-size, 0, 0), center.add(size, 0, 0), color);
-    
-        renderLine(consumer, poseStack, center.add(0, -size, 0), center.add(0, size, 0), color);
-
-        renderLine(consumer, poseStack, center.add(0, 0, -size), center.add(0, 0, size), color);
-    }
-    
     private void renderGroundRing(VertexConsumer consumer, PoseStack poseStack, Vec3 center, Color color) {
         var radius = 0.35;
 

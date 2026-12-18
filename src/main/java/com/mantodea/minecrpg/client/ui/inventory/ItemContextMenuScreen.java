@@ -1,92 +1,71 @@
 package com.mantodea.minecrpg.client.ui.inventory;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIScreen;
-import com.lowdragmc.lowdraglib2.gui.texture.SpriteTexture;
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
-import com.lowdragmc.lowdraglib2.gui.ui.elements.Button;
-import com.mantodea.minecrpg.client.ui.character.CharacterSheetUi;
-import com.mantodea.minecrpg.inventory.ManagedInventoryNetwork;
+import com.mantodea.minecrpg.client.ui.component.ContextMenuElement;
 
-import dev.vfyjxf.taffy.style.AlignItems;
-import dev.vfyjxf.taffy.style.FlexDirection;
-import dev.vfyjxf.taffy.style.TaffyPosition;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
 public final class ItemContextMenuScreen extends ModularUIScreen {
-    private final net.minecraft.client.gui.screens.Screen previousScreen;
+    private final Screen previousScreen;
 
-    private ItemContextMenuScreen(ModularUI modularUI, net.minecraft.client.gui.screens.Screen previousScreen) {
-        super(modularUI, Component.literal("Item Actions"));
+    private final ContextMenuElement menu;
+
+    private ItemContextMenuScreen(ModularUI modularUI, Screen previousScreen, ContextMenuElement menu) {
+        super(modularUI, Component.literal("World Actions"));
         this.previousScreen = previousScreen;
+        this.menu = menu;
     }
 
-    public static void openWorldItem(int entityId) {
-        open(false, entityId, -1);
-    }
-
-    public static void openInventorySlot(int slot) {
-        open(true, -1, slot);
-    }
-
-    private static void open(boolean inventory, int entityId, int slot) {
+    public static void openMenu(List<ContextMenuElement.Entry> actions) {
         var minecraft = Minecraft.getInstance();
 
-        if (minecraft.screen != null && !CharacterSheetUi.isOpen())
-            return;
-
         var previousScreen = minecraft.screen;
-
-        var actions = inventory
-            ? java.util.List.of(
-                new Action("丢弃", () -> ManagedInventoryNetwork.requestDrop(slot)),
-                new Action("取消", () -> {})
-            )
-            : java.util.List.of(
-                new Action("拾取", () -> ManagedInventoryNetwork.requestPickup(entityId)),
-                new Action("取消", () -> {})
-            );
-
-        var panelWidth = 96;
-        var panelHeight = 14 + actions.size() * 17;
-
-        var root = new UIElement();
-        root.layout(layout -> layout
-            .width(minecraft.getWindow().getGuiScaledWidth())
-            .height(minecraft.getWindow().getGuiScaledHeight())
-        );
-
-        var panel = new UIElement();
-        panel.layout(layout -> layout
-            .positionType(TaffyPosition.ABSOLUTE)
-            .left(menuLeft(minecraft, panelWidth))
-            .top(menuTop(minecraft, panelHeight))
-            .width(panelWidth)
-            .height(panelHeight)
-            .flexDirection(FlexDirection.COLUMN)
-            .alignItems(AlignItems.CENTER)
-        );
-        panel.style(style -> style.background(
-            SpriteTexture.of("minecrpg:textures/gui/character/context_menu.png")
-                .setBorder(8, 8, 8, 8)
-        ));
+        var wrapped = new ArrayList<ContextMenuElement.Entry>();
 
         for (var action : actions) {
-            var button = new Button();
-            button.setText(action.label(), false);
-            button.layout(layout -> layout.width(panelWidth - 12).height(15).marginTop(1));
-            button.setOnClick(event -> {
+            wrapped.add(new ContextMenuElement.Entry(action.label(), () -> {
                 action.action().run();
                 minecraft.setScreen(previousScreen);
-            });
-            panel.addChild(button);
+            }));
         }
 
-        root.addChild(panel);
-        minecraft.setScreen(new ItemContextMenuScreen(ModularUI.of(UI.of(root)), previousScreen));
+        var rootWidth = Math.max(1, minecraft.getWindow().getGuiScaledWidth());
+        var rootHeight = Math.max(1, minecraft.getWindow().getGuiScaledHeight());
+        var root = new UIElement();
+        root.layout(layout -> layout.width(rootWidth).height(rootHeight));
+
+        var menuWidth = ContextMenuElement.widthFor(wrapped);
+        var menuHeight = ContextMenuElement.heightFor(wrapped);
+        var window = minecraft.getWindow();
+        var mouseX = minecraft.mouseHandler.xpos() / Math.max(1, window.getScreenWidth()) * window.getGuiScaledWidth();
+        var mouseY = minecraft.mouseHandler.ypos() / Math.max(1, window.getScreenHeight()) * window.getGuiScaledHeight();
+        var menuX = Mth.clamp((int) mouseX, 4, Math.max(4, window.getGuiScaledWidth() - menuWidth - 4));
+        var menuY = Mth.clamp((int) mouseY, 4, Math.max(4, window.getGuiScaledHeight() - menuHeight - 4));
+
+        var menu = new ContextMenuElement();
+        menu.showAt(menuX, menuY, wrapped);
+        root.addChild(menu);
+
+        minecraft.setScreen(new ItemContextMenuScreen(ModularUI.of(UI.of(root)), previousScreen, menu));
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (!menu.isMouseOver((float) mouseX, (float) mouseY)) {
+            Minecraft.getInstance().setScreen(previousScreen);
+            return true;
+        }
+
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
@@ -94,17 +73,4 @@ public final class ItemContextMenuScreen extends ModularUIScreen {
         Minecraft.getInstance().setScreen(previousScreen);
     }
 
-    private static int menuLeft(Minecraft minecraft, int width) {
-        var window = minecraft.getWindow();
-        var mouseX = minecraft.mouseHandler.xpos() / Math.max(1, window.getScreenWidth()) * window.getGuiScaledWidth();
-        return Mth.clamp((int) mouseX - width / 2, 4, Math.max(4, window.getGuiScaledWidth() - width - 4));
-    }
-
-    private static int menuTop(Minecraft minecraft, int height) {
-        var window = minecraft.getWindow();
-        var mouseY = minecraft.mouseHandler.ypos() / Math.max(1, window.getScreenHeight()) * window.getGuiScaledHeight();
-        return Mth.clamp((int) mouseY + 6, 4, Math.max(4, window.getGuiScaledHeight() - height - 4));
-    }
-
-    private record Action(String label, Runnable action) {}
 }

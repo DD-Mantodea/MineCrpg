@@ -1,4 +1,4 @@
-package com.mantodea.minecrpg.inventory;
+package com.mantodea.minecrpg.inventory.network;
 
 import com.mantodea.minecrpg.MineCrpg;
 

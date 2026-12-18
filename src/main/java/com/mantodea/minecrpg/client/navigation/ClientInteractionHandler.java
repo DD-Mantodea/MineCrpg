@@ -1,6 +1,6 @@
 package com.mantodea.minecrpg.client.navigation;
 
-import com.mantodea.minecrpg.interaction.BlockInteractions;
+import com.mantodea.minecrpg.interaction.block.BlockInteractions;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;

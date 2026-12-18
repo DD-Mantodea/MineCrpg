@@ -1,7 +1,7 @@
 package com.mantodea.minecrpg.engine.character;
 
 import com.mantodea.minecrpg.inventory.ManagedInventoryService;
-import com.mantodea.minecrpg.inventory.ServerManagedInventoryStore;
+import com.mantodea.minecrpg.inventory.server.ServerManagedInventoryStore;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 

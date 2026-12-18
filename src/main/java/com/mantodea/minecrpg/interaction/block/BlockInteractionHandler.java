@@ -1,4 +1,4 @@
-package com.mantodea.minecrpg.interaction;
+package com.mantodea.minecrpg.interaction.block;
 
 import java.util.ArrayList;
 

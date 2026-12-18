@@ -12,7 +12,9 @@ import com.lowdragmc.lowdraglib2.gui.ui.data.Transform2D;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
 import com.mantodea.minecrpg.MineCrpg;
 import com.mantodea.minecrpg.client.ui.portrait.PortraitRenderService;
+import com.mantodea.minecrpg.client.ui.hud.HudInputTarget;
 import com.mantodea.minecrpg.engine.combat.CombatHudEntry;
+import com.mantodea.minecrpg.engine.npc.NpcEntity;
 import com.mantodea.minecrpg.engine.combat.CombatHudSnapshot;
 import com.mantodea.minecrpg.engine.combat.CombatHudStore;
 
@@ -25,16 +27,20 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 
-public final class CombatTurnOrderHud implements ModularHudLayer {
+public final class CombatTurnOrderHud implements ModularHudLayer, HudInputTarget {
     public static final CombatTurnOrderHud INSTANCE = new CombatTurnOrderHud();
 
-    private static final ResourceLocation BORDER = texture("party_border.png");
+    private static final ResourceLocation SELF_BORDER = texture("border_self.png");
 
-    private static final ResourceLocation SELECTED_BORDER = texture("party_border_selected.png");
+    private static final ResourceLocation TEAMMATE_BORDER = texture("border_teammate.png");
 
-    private static final int PARTY_BG = 0xFF514C4E;
+    private static final ResourceLocation ENEMY_BORDER = texture("border_enemy.png");
 
-    private static final int ENEMY_BG = 0xFF6A3B36;
+    private static final int SELF_BG = 0xFFB1823F;
+
+    private static final int TEAMMATE_BG = 0xFF514C4E;
+
+    private static final int ENEMY_BG = 0xFF460B08;
 
     private ModularUI modularUI;
 
@@ -42,9 +48,36 @@ public final class CombatTurnOrderHud implements ModularHudLayer {
 
     private UIElement orderRow;
 
+    private boolean active;
+
     private String lastSignature = "";
 
     private CombatTurnOrderHud() {}
+
+    @Override
+    public boolean isVisible() {
+        return active && root != null && orderRow != null;
+    }
+
+    @Override
+    public boolean isMouseOver(double guiX, double guiY) {
+        return orderRow != null && orderRow.isMouseOver((float) guiX, (float) guiY);
+    }
+
+    @Override
+    public boolean mouseClicked(double guiX, double guiY, int button) {
+        return true;
+    }
+
+    @Override
+    public boolean mouseReleased(double guiX, double guiY, int button) {
+        return true;
+    }
+
+    @Override
+    public boolean mouseScrolled(double guiX, double guiY, double deltaX, double deltaY) {
+        return true;
+    }
 
     @Override
     public ModularUI getModularUI() {
@@ -102,6 +135,7 @@ public final class CombatTurnOrderHud implements ModularHudLayer {
         var snapshot = CombatHudStore.get();
         var active = snapshot.active && snapshot.order != null && !snapshot.order.isEmpty();
 
+        this.active = active;
         root.setDisplay(active);
 
         if (!active) {
@@ -127,6 +161,25 @@ public final class CombatTurnOrderHud implements ModularHudLayer {
             snapshot.round,
             snapshot.order.size()
         );
+    }
+
+    private static boolean isSelf(CombatHudEntry combatant) {
+        var player = Minecraft.getInstance().player;
+        return player != null && combatant.id != null && combatant.id.equals(player.getStringUUID());
+    }
+
+    private static int backgroundFor(CombatHudEntry combatant) {
+        if ("ENEMY".equals(combatant.side))
+            return ENEMY_BG;
+
+        return isSelf(combatant) ? SELF_BG : TEAMMATE_BG;
+    }
+
+    private static ResourceLocation borderFor(CombatHudEntry combatant) {
+        if ("ENEMY".equals(combatant.side))
+            return ENEMY_BORDER;
+
+        return isSelf(combatant) ? SELF_BORDER : TEAMMATE_BORDER;
     }
 
     private UIElement createCard(CombatHudEntry combatant) {
@@ -165,9 +218,7 @@ public final class CombatTurnOrderHud implements ModularHudLayer {
             .height(38)
         );
 
-        background.style(style -> style.background(new ColorRectTexture(
-            "ENEMY".equals(combatant.side) ? ENEMY_BG : PARTY_BG
-        )));
+        background.style(style -> style.background(new ColorRectTexture(backgroundFor(combatant))));
 
         background.setAllowHitTest(false);
 
@@ -184,17 +235,23 @@ public final class CombatTurnOrderHud implements ModularHudLayer {
         portrait.setAllowHitTest(false);
 
         var player = findPlayer(combatant.id);
+        var portraitLocation = (ResourceLocation) null;
 
         if (player != null) {
-            var portraitLocation = PortraitRenderService.getPortrait(player);
-
-            if (portraitLocation != null)
-                portrait.style(style -> style.background(SpriteTexture.of(portraitLocation)));
+            portraitLocation = PortraitRenderService.getPortrait(player);
         } else {
-            portrait.style(style -> style.background(new ColorRectTexture(
-                "ENEMY".equals(combatant.side) ? 0xFF4A2422 : 0xFF3F3835
-            )));
+            var npc = findNpc(combatant.id);
+
+            if (npc != null)
+                portraitLocation = PortraitRenderService.getPortrait(npc);
         }
+
+        var resolvedPortrait = portraitLocation;
+
+        if (resolvedPortrait != null)
+            portrait.style(style -> style.background(SpriteTexture.of(resolvedPortrait)));
+        else
+            portrait.style(style -> style.background(new ColorRectTexture(backgroundFor(combatant))));
 
         var border = new UIElement();
 
@@ -206,9 +263,7 @@ public final class CombatTurnOrderHud implements ModularHudLayer {
             .height(48)
         );
 
-        border.style(style -> style.background(SpriteTexture.of(
-            combatant.current ? SELECTED_BORDER : BORDER
-        )));
+        border.style(style -> style.background(SpriteTexture.of(borderFor(combatant))));
 
         border.setAllowHitTest(false);
 
@@ -223,6 +278,26 @@ public final class CombatTurnOrderHud implements ModularHudLayer {
         wrapper.addChildren(card, name);
 
         return wrapper;
+    }
+
+    private static NpcEntity findNpc(String id) {
+        try {
+            var minecraft = Minecraft.getInstance();
+
+            if (minecraft.level == null)
+                return null;
+
+            var uuid = UUID.fromString(id);
+
+            for (var entity : minecraft.level.entitiesForRendering()) {
+                if (entity instanceof NpcEntity npc && npc.getUUID().equals(uuid))
+                    return npc;
+            }
+
+            return null;
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
     }
 
     private static AbstractClientPlayer findPlayer(String id) {
