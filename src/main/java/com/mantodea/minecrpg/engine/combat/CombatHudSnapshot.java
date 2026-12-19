@@ -11,6 +11,10 @@ public final class CombatHudSnapshot {
 
     public boolean turnModeActive;
 
+    public int turnCooldownTicks;
+
+    public int turnCooldownTotalTicks;
+
     public ArrayList<CombatHudEntry> order = new ArrayList<>();
 
     public CombatHudSnapshot() {}

@@ -29,17 +29,40 @@ public final class ActionNetwork {
             TurnMovementPayload.STREAM_CODEC,
             ActionNetwork::handleSpendMovement
         );
+        event.registrar("1").playToServer(
+            TurnEndPayload.TYPE,
+            TurnEndPayload.STREAM_CODEC,
+            ActionNetwork::handleEndTurn
+        );
+    }
+
+    private static void handleEndTurn(TurnEndPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (context.player() instanceof ServerPlayer player) {
+                if (MinecraftCombatBridge.isPlayerInCombat(player))
+                    MinecraftCombatBridge.endCombatTurn(player);
+                else
+                    TurnModeService.endTurn(player);
+            }
+        });
+    }
+
+    public static void requestEndTurn() {
+        PacketDistributor.sendToServer(TurnEndPayload.INSTANCE);
     }
 
     private static void handleTurnMode(TurnModePayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (!payload.active() && MinecraftCombatBridge.activeSessionCount() > 0)
+            if (!payload.active() && context.player() instanceof ServerPlayer player
+                && MinecraftCombatBridge.isPlayerInCombat(player))
                 return;
 
-            TurnModeService.setActive(payload.active());
-
-            if (payload.active() && context.player() instanceof ServerPlayer player)
-                TurnModeService.resetAll(player.server.getPlayerList().getPlayers());
+            if (payload.active() && context.player() instanceof ServerPlayer player) {
+                if (!TurnModeService.isOnCooldown(player.server, player.getUUID()))
+                    TurnModeService.enterTurnMode(player);
+            } else if (context.player() instanceof ServerPlayer player) {
+                TurnModeService.exitTurnMode(player);
+            }
         });
     }
 

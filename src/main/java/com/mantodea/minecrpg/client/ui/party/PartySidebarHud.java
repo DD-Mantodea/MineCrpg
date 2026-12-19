@@ -18,9 +18,12 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.ScrollerView;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 import com.mantodea.minecrpg.MineCrpg;
+import com.mantodea.minecrpg.common.Localization;
 import com.mantodea.minecrpg.camera.EntityCameraTarget;
 import com.mantodea.minecrpg.client.MineCrpgClient;
 import com.mantodea.minecrpg.client.ui.portrait.PortraitRenderService;
+import com.mantodea.minecrpg.client.input.HoverCursor;
+import com.mantodea.minecrpg.client.ui.hud.HoverHint;
 import com.mantodea.minecrpg.client.ui.hud.HudInputTarget;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.vfyjxf.taffy.style.FlexDirection;
@@ -297,9 +300,9 @@ public final class PartySidebarHud implements ModularHudLayer, HudInputTarget {
         hoverBorder.layout(layout -> layout
             .positionType(TaffyPosition.ABSOLUTE)
             .left(0)
-            .top(0)
+            .top(2)
             .width(46)
-            .height(48)
+            .height(46)
         );
 
         hoverBorder.style(style -> style.background(
@@ -340,6 +343,16 @@ public final class PartySidebarHud implements ModularHudLayer, HudInputTarget {
     @Override
     public boolean isVisible() {
         return header != null || sidebar != null;
+    }
+
+    @Override
+    public HoverHint hoverHint(double guiX, double guiY) {
+        for (var card : cards.values()) {
+            if (card.root.isMouseOver((float) guiX, (float) guiY))
+                return new HoverHint(Localization.string("minecrpg.hover.follow_player"), (int) guiX + 10, (int) guiY - 18, HoverCursor.HAND);
+        }
+
+        return null;
     }
 
     @Override

@@ -22,4 +22,8 @@ public interface HudInputTarget {
     }
 
     default void onOutsideClick() {}
+
+    default HoverHint hoverHint(double guiX, double guiY) {
+        return null;
+    }
 }

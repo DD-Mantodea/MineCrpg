@@ -9,14 +9,19 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
+import com.lowdragmc.lowdraglib2.gui.ui.data.Transform2D;
 import com.mantodea.minecrpg.MineCrpg;
+import com.mantodea.minecrpg.common.Localization;
 import com.mantodea.minecrpg.client.MineCrpgClient;
 import com.mantodea.minecrpg.client.ui.hud.HudInputTarget;
 import com.mantodea.minecrpg.client.targeting.TargetMode;
+import com.mantodea.minecrpg.client.ui.hud.HoverHint;
 import com.mantodea.minecrpg.client.ui.hud.HudInteraction;
+import com.mantodea.minecrpg.client.input.HoverCursor;
 import com.mantodea.minecrpg.client.ui.portrait.PortraitRenderService;
 import com.mantodea.minecrpg.engine.action.ActionNetwork;
 import com.mantodea.minecrpg.engine.action.ActionDefinitions;
+import com.mantodea.minecrpg.engine.combat.CombatHudSnapshot;
 import com.mantodea.minecrpg.engine.combat.CombatHudStore;
 
 import dev.vfyjxf.taffy.style.TaffyPosition;
@@ -47,10 +52,27 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
     private static final ResourceLocation ORB_HOVER =
         ResourceLocation.fromNamespaceAndPath("minecrpg", "textures/gui/actions/orb_hover.png");
 
+    private static final ResourceLocation ORB_COOLDOWN =
+        ResourceLocation.fromNamespaceAndPath("minecrpg", "textures/gui/actions/orb_cooldown_hover.png");
+
+    private static final ResourceLocation EXIT_TURN_BUTTON =
+        ResourceLocation.fromNamespaceAndPath("minecrpg", "textures/gui/actions/exit_turn_mode_button.png");
+
+    private static final ResourceLocation ESCAPE_BATTLE_BUTTON =
+        ResourceLocation.fromNamespaceAndPath("minecrpg", "textures/gui/actions/escape_battle_button.png");
+
+    private static final ResourceLocation BUTTON_HOVER =
+        ResourceLocation.fromNamespaceAndPath("minecrpg", "textures/gui/actions/button_hover.png");
+
+    private static final ResourceLocation BUTTON_DISABLED =
+        ResourceLocation.fromNamespaceAndPath("minecrpg", "textures/gui/actions/button_disable_hover.png");
+
     private static final ResourceLocation MOVEMENT_BAR =
         ResourceLocation.fromNamespaceAndPath("minecrpg", "textures/gui/actions/movement_bar.png");
 
     private static List<MovementPixel> movementPixels;
+
+    private static List<CooldownPixel> cooldownPixels;
 
     private ModularUI modularUI;
 
@@ -63,6 +85,44 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
     private UIElement orbElement;
 
     private UIElement orbHoverElement;
+
+    private UIElement orbPulseElement;
+
+    private UIElement exitTurnButton;
+
+    private UIElement exitTurnHover;
+
+    private UIElement exitTurnDisabled;
+
+    private UIElement escapeBattleButton;
+
+    private UIElement escapeBattleHover;
+
+    private long exitTurnShownAt = -1L;
+
+    private long exitTurnHideStartedAt = -1L;
+
+    private long escapeBattleShownAt = -1L;
+
+    private long escapeBattleHideStartedAt = -1L;
+
+    private boolean lastTurnModeActive;
+
+    private long turnModeFillStartedAt = -1L;
+
+    private double ringFillStartFraction;
+
+    private boolean lastLocalPlayerTurn;
+
+    private int lastCooldownTicks;
+
+    private long orbPulseStartedAt = -1L;
+
+    private double lastRingFraction;
+
+    private double ringDrainStartFraction;
+
+    private long ringDrainStartedAt = -1L;
 
     private ResourceLocation portraitLocation;
 
@@ -84,8 +144,74 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
     }
 
     @Override
+    public HoverHint hoverHint(double guiX, double guiY) {
+        var snapshot = CombatHudStore.get();
+
+        if (snapshot == null)
+            return null;
+
+        if (isHovering(barLeft + 108, barTop + 22, 24, 24)) {
+            return new HoverHint(Localization.string("minecrpg.hover.attack"), (int) guiX + 10, (int) guiY - 18, HoverCursor.HAND);
+        }
+
+        if (isHovering(barLeft + 332, barTop + 27, 31, 31)) {
+            var inTurnMode = snapshot.turnModeActive;
+            var cooldown = !inTurnMode && snapshot.turnCooldownTicks > 0;
+            var text = inTurnMode
+                ? Localization.string("minecrpg.hover.end_turn")
+                : cooldown
+                    ? Localization.string(
+                        "minecrpg.hover.turn_cooldown",
+                        String.format("%.1f", snapshot.turnCooldownTicks / 20.0)
+                    )
+                    : Localization.string("minecrpg.hover.enter_turn_mode");
+
+            return new HoverHint(
+                text,
+                (int) guiX + 10,
+                (int) guiY - 18,
+                cooldown ? HoverCursor.NOT_ALLOWED : HoverCursor.HAND
+            );
+        }
+
+        if (snapshot.turnModeActive && !snapshot.active
+            && isHovering(barLeft + 383, barTop + 34, 16, 16)) {
+            var disabled = isWorldTurn(snapshot);
+
+            return new HoverHint(
+                Localization.string(disabled
+                    ? "minecrpg.hover.exit_turn_disabled"
+                    : "minecrpg.hover.exit_turn_mode"),
+                (int) guiX - 86,
+                (int) guiY - 18,
+                disabled ? HoverCursor.NOT_ALLOWED : HoverCursor.HAND
+            );
+        }
+
+        if (snapshot.active && isHovering(barLeft + 383, barTop + 56, 16, 16)) {
+            return new HoverHint(Localization.string("minecrpg.hover.escape_battle"), (int) guiX - 70, (int) guiY - 18, HoverCursor.HAND);
+        }
+
+        return null;
+    }
+
+    @Override
     public boolean isMouseOver(double guiX, double guiY) {
-        return bar != null && bar.isMouseOver((float) guiX, (float) guiY);
+        if (bar == null)
+            return false;
+
+        if (bar.isMouseOver((float) guiX, (float) guiY))
+            return true;
+
+        var snapshot = CombatHudStore.get();
+
+        if (snapshot == null || !snapshot.turnModeActive)
+            return false;
+
+        if (!snapshot.active && isHovering(barLeft + 383, barTop + 34, 16, 16))
+            return true;
+
+        return snapshot.active && isHovering(barLeft + 383, barTop + 56, 16, 16);
     }
 
     @Override
@@ -119,10 +245,32 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
             var snapshot = CombatHudStore.get();
             var entering = snapshot == null || !snapshot.turnModeActive;
 
-            if (entering)
-                MineCrpgClient.getRuntime().stopMovement();
+            if (entering) {
+                if (snapshot != null && snapshot.turnCooldownTicks > 0)
+                    return true;
 
-            ActionNetwork.requestTurnMode(entering);
+                MineCrpgClient.getRuntime().stopMovement();
+                ActionNetwork.requestTurnMode(true);
+            } else {
+                ActionNetwork.requestEndTurn();
+            }
+
+            return true;
+        }
+
+        var snapshot = CombatHudStore.get();
+
+        if (button == 0 && snapshot != null && snapshot.turnModeActive && !snapshot.active
+            && !isWorldTurn(snapshot)
+            && isHovering(barLeft + 383, barTop + 34, 16, 16)) {
+            MineCrpgClient.getRuntime().stopMovement();
+            ActionNetwork.requestTurnMode(false);
+            return true;
+        }
+
+        if (button == 0 && snapshot != null && snapshot.active
+            && isHovering(barLeft + 383, barTop + 56, 16, 16)) {
+            // Escape combat teleport to camp is wired in a later step.
             return true;
         }
 
@@ -149,6 +297,12 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
         INSTANCE.portraitElement = null;
         INSTANCE.orbElement = null;
         INSTANCE.orbHoverElement = null;
+        INSTANCE.orbPulseElement = null;
+        INSTANCE.exitTurnButton = null;
+        INSTANCE.exitTurnHover = null;
+        INSTANCE.exitTurnDisabled = null;
+        INSTANCE.escapeBattleButton = null;
+        INSTANCE.escapeBattleHover = null;
         INSTANCE.portraitLocation = null;
         INSTANCE.orbTextureLocation = null;
         INSTANCE.lastGuiWidth = -1;
@@ -197,6 +351,67 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
         ));
         orbHoverElement.setDisplay(false);
         bar.addChild(orbHoverElement);
+
+        orbPulseElement = region("turn-orb-ready-pulse", 332, 27, 31, 31);
+        orbPulseElement.style(style -> style.background(
+            SpriteTexture.of(ORB_HOVER).setColor(0x80FFFFFF)
+        ));
+        orbPulseElement.setDisplay(false);
+        orbPulseElement.setAllowHitTest(false);
+        bar.addChild(orbPulseElement);
+
+        exitTurnButton = region("exit-turn-button", 383, 34, 16, 16);
+        exitTurnButton.style(style -> style.background(SpriteTexture.of(EXIT_TURN_BUTTON)).zIndex(-1));
+        exitTurnButton.setDisplay(false);
+        exitTurnButton.setAllowHitTest(false);
+        bar.addChild(exitTurnButton);
+        exitTurnHover = region("exit-turn-button-hover", 383, 34, 16, 16);
+        exitTurnHover.style(style -> style.background(
+            SpriteTexture.of(BUTTON_HOVER).setColor(0x80FFFFFF)
+        ).zIndex(-1));
+        exitTurnHover.setDisplay(false);
+        exitTurnHover.setAllowHitTest(false);
+        bar.addChild(exitTurnHover);
+        exitTurnDisabled = region("exit-turn-button-disabled", 383, 34, 16, 16);
+        exitTurnDisabled.style(style -> style.background(
+            SpriteTexture.of(BUTTON_DISABLED).setColor(0x80FFFFFF)
+        ).zIndex(-1));
+        exitTurnDisabled.setDisplay(false);
+        exitTurnDisabled.setAllowHitTest(false);
+        bar.addChild(exitTurnDisabled);
+
+        escapeBattleButton = region("escape-battle-button", 383, 56, 16, 16);
+        escapeBattleButton.style(style -> style.background(SpriteTexture.of(ESCAPE_BATTLE_BUTTON)).zIndex(-1));
+        escapeBattleButton.setDisplay(false);
+        escapeBattleButton.setAllowHitTest(false);
+        bar.addChild(escapeBattleButton);
+        escapeBattleHover = region("escape-battle-button-hover", 383, 56, 16, 16);
+        escapeBattleHover.style(style -> style.background(
+            SpriteTexture.of(BUTTON_HOVER).setColor(0x80FFFFFF)
+        ).zIndex(-1));
+        escapeBattleHover.setDisplay(false);
+        escapeBattleHover.setAllowHitTest(false);
+        bar.addChild(escapeBattleHover);
+
+        // Draw the slide-out buttons before the action-bar background so
+        // their left portion is physically hidden behind the whole panel.
+        var orderedChildren = new ArrayList<UIElement>(bar.getChildren());
+        var buttonChildren = List.of(
+            exitTurnButton, exitTurnHover, exitTurnDisabled,
+            escapeBattleButton, escapeBattleHover
+        );
+        orderedChildren.removeAll(buttonChildren);
+        var backgroundIndex = -1;
+        for (var index = 0; index < orderedChildren.size(); index++) {
+            if ("action-bar-background".equals(orderedChildren.get(index).getId())) {
+                backgroundIndex = index;
+                break;
+            }
+        }
+        if (backgroundIndex >= 0)
+            orderedChildren.addAll(backgroundIndex, buttonChildren);
+        bar.reorderChildren(orderedChildren);
+
         bar.addChild(region("slot-portrait", 4, 12, 58, 60));
         bar.addChild(region("slot-resource-major", 68, 15, 22, 24));
         bar.addChild(region("slot-resource-minor", 68, 46, 22, 24));
@@ -283,6 +498,85 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
         drawMovementRing(graphics);
         drawActionIcon(graphics);
         drawActionPointCounts(graphics);
+        drawTurnOrbLabel(graphics);
+        drawOrbCooldown(graphics);
+    }
+
+    private void drawOrbCooldown(GuiGraphics graphics) {
+        var snapshot = CombatHudStore.get();
+
+        if (snapshot == null || snapshot.turnModeActive || snapshot.turnCooldownTicks <= 0)
+            return;
+
+        var total = Math.max(1, snapshot.turnCooldownTotalTicks);
+        var cleared = 1.0 - Math.max(0.0, Math.min(1.0, snapshot.turnCooldownTicks / (double) total));
+        var pixels = cooldownPixels();
+
+        if (pixels.isEmpty())
+            return;
+
+        var left = barLeft + 332;
+        var top = barTop + 27;
+
+        for (var pixel : pixels) {
+            if (pixel.angleFraction() < cleared)
+                continue;
+
+            graphics.blit(ORB_COOLDOWN, left + pixel.x(), top + pixel.y(), pixel.x(), pixel.y(), 1, 1, 31, 31);
+        }
+    }
+
+    private static List<CooldownPixel> cooldownPixels() {
+        if (cooldownPixels != null)
+            return cooldownPixels;
+
+        cooldownPixels = new ArrayList<>();
+
+        try {
+            var resource = Minecraft.getInstance().getResourceManager().getResource(ORB_COOLDOWN);
+
+            if (resource.isEmpty())
+                return cooldownPixels;
+
+            try (var input = resource.get().open(); var image = NativeImage.read(input)) {
+                var center = (image.getWidth() - 1) / 2.0;
+
+                for (var y = 0; y < image.getHeight(); y++) {
+                    for (var x = 0; x < image.getWidth(); x++) {
+                        if ((image.getPixelRGBA(x, y) >>> 24) == 0)
+                            continue;
+
+                        var dx = x - center;
+                        var dy = y - center;
+                        var angle = Math.atan2(dx, -dy);
+
+                        if (angle < 0.0)
+                            angle += Math.PI * 2.0;
+
+                        cooldownPixels.add(new CooldownPixel(x, y, angle / (Math.PI * 2.0)));
+                    }
+                }
+            }
+        } catch (Exception exception) {
+            MineCrpg.LOGGER.warn("[MineCrpg-HUD] failed to read orb_cooldown_hover", exception);
+        }
+
+        return cooldownPixels;
+    }
+
+    private record CooldownPixel(int x, int y, double angleFraction) {}
+
+    private void drawTurnOrbLabel(GuiGraphics graphics) {
+        var snapshot = CombatHudStore.get();
+
+        if (snapshot == null || !snapshot.turnModeActive)
+            return;
+
+        var font = Minecraft.getInstance().font;
+        var label = Localization.string("minecrpg.hover.end_turn");
+        var x = (int) Math.round(barLeft + 347.5 - font.width(label) / 2.0);
+        var y = (int) Math.round(barTop + 42.5 - font.lineHeight / 2.0);
+        graphics.drawString(font, label, x, y, 0xFFFFFFFF, false);
     }
 
     private void updatePortrait() {
@@ -302,11 +596,91 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
     private void drawMovementRing(GuiGraphics graphics) {
         var snapshot = CombatHudStore.get();
         var inTurnMode = snapshot != null && snapshot.turnModeActive;
+
+        if (inTurnMode) {
+            var localTurn = isLocalPlayerCurrent(snapshot);
+            var rawFraction = activeMovementFraction(snapshot);
+
+            if (!lastTurnModeActive) {
+                ringFillStartFraction = 0.0;
+                turnModeFillStartedAt = System.currentTimeMillis();
+                ringDrainStartedAt = -1L;
+            } else if (localTurn && !lastLocalPlayerTurn) {
+                ringFillStartFraction = Math.min(lastRingFraction, rawFraction);
+                turnModeFillStartedAt = System.currentTimeMillis();
+            }
+
+            lastLocalPlayerTurn = localTurn;
+
+            var fraction = rawFraction;
+
+            if (turnModeFillStartedAt >= 0L) {
+                var progress = Math.min(1.0F, (System.currentTimeMillis() - turnModeFillStartedAt) / 180.0F);
+                var eased = 1.0F - (1.0F - progress) * (1.0F - progress);
+
+                if (progress >= 1.0F) {
+                    fraction = rawFraction;
+                    turnModeFillStartedAt = -1L;
+                } else {
+                    fraction = ringFillStartFraction + (rawFraction - ringFillStartFraction) * eased;
+                }
+            }
+
+            lastRingFraction = fraction;
+            lastTurnModeActive = true;
+            drawMovementFraction(graphics, fraction);
+            return;
+        }
+
+        if (lastTurnModeActive) {
+            lastTurnModeActive = false;
+            lastLocalPlayerTurn = false;
+            turnModeFillStartedAt = -1L;
+            ringFillStartFraction = 0.0;
+
+            if (lastRingFraction > 0.0) {
+                ringDrainStartFraction = lastRingFraction;
+                ringDrainStartedAt = System.currentTimeMillis();
+            }
+        }
+
+        if (ringDrainStartedAt < 0L)
+            return;
+
+        var progress = Math.min(1.0F, (System.currentTimeMillis() - ringDrainStartedAt) / 180.0F);
+        var eased = progress * progress * (3.0F - 2.0F * progress);
+        var fraction = ringDrainStartFraction * (1.0F - eased);
+
+        if (progress >= 1.0F || fraction <= 0.0) {
+            ringDrainStartedAt = -1L;
+            lastRingFraction = 0.0;
+            ringDrainStartFraction = 0.0;
+            return;
+        }
+
+        drawMovementFraction(graphics, fraction);
+    }
+
+    private static boolean isLocalPlayerCurrent(CombatHudSnapshot snapshot) {
+        var player = Minecraft.getInstance().player;
+
+        if (player == null || snapshot == null || snapshot.order == null)
+            return false;
+
+        for (var entry : snapshot.order) {
+            if (entry != null && player.getStringUUID().equals(entry.id))
+                return entry.current;
+        }
+
+        return false;
+    }
+
+    private static double activeMovementFraction(CombatHudSnapshot snapshot) {
         var remaining = 9.0;
         var maximum = 9.0;
         var player = Minecraft.getInstance().player;
 
-        if (inTurnMode && player != null && snapshot.order != null) {
+        if (player != null && snapshot != null && snapshot.order != null) {
             for (var entry : snapshot.order) {
                 if (entry != null && player.getStringUUID().equals(entry.id)) {
                     remaining = entry.movementRemaining;
@@ -315,16 +689,13 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
             }
         }
 
-        // Use the authored movement_bar texture; only clip its pixels by the
-        // remaining-movement proportion, starting at 6 o'clock clockwise.
-        if (!inTurnMode)
-            return;
-
         if (remaining <= 0.25)
             remaining = 0.0;
 
-        var fraction = maximum <= 0.0 ? 0.0 : Math.max(0.0, Math.min(1.0, remaining / maximum));
+        return maximum <= 0.0 ? 0.0 : Math.max(0.0, Math.min(1.0, remaining / maximum));
+    }
 
+    private void drawMovementFraction(GuiGraphics graphics, double fraction) {
         if (fraction <= 0.0)
             return;
 
@@ -397,8 +768,145 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
             orbElement.style(style -> style.background(SpriteTexture.of(texture)));
         }
 
+        var cooldownTicks = snapshot == null ? 0 : snapshot.turnCooldownTicks;
+        var cooldown = snapshot != null && !snapshot.turnModeActive && cooldownTicks > 0;
+
+        if (lastCooldownTicks > 0 && cooldownTicks == 0 && snapshot != null && !snapshot.turnModeActive)
+            orbPulseStartedAt = System.currentTimeMillis();
+        lastCooldownTicks = cooldownTicks;
+
         if (orbHoverElement != null)
-            orbHoverElement.setDisplay(isHovering(barLeft + 332, barTop + 27, 31, 31));
+            orbHoverElement.setDisplay(!cooldown && isHovering(barLeft + 332, barTop + 27, 31, 31));
+
+        if (orbPulseElement != null) {
+            var pulseActive = orbPulseStartedAt >= 0L && !cooldown
+                && snapshot != null && !snapshot.turnModeActive;
+
+            if (pulseActive) {
+                var progress = (System.currentTimeMillis() - orbPulseStartedAt) / 260.0F;
+                if (progress >= 1.0F) {
+                    orbPulseStartedAt = -1L;
+                    orbPulseElement.setDisplay(false);
+                } else {
+                    var pulse = (float) Math.sin(progress * Math.PI);
+                    var scale = 1.0F + 0.16F * pulse;
+                    orbPulseElement.setDisplay(true);
+                    orbPulseElement.style(style -> style.transform2D(
+                        new Transform2D().pivot(0.5F, 0.5F).scale(scale)
+                    ));
+                }
+            } else {
+                orbPulseElement.setDisplay(false);
+            }
+        }
+
+        updateTurnButtons(snapshot);
+    }
+
+    private void updateTurnButtons(CombatHudSnapshot snapshot) {
+        var inTurnMode = snapshot != null && snapshot.turnModeActive;
+        var inCombat = snapshot != null && snapshot.active;
+
+        if (exitTurnButton != null) {
+            var visible = inTurnMode && !inCombat;
+            var disabled = worldTurn(snapshot);
+            var now = System.currentTimeMillis();
+
+            if (visible) {
+                exitTurnHideStartedAt = -1L;
+                if (exitTurnShownAt < 0L)
+                    exitTurnShownAt = now;
+            } else if (exitTurnShownAt >= 0L && exitTurnHideStartedAt < 0L) {
+                exitTurnHideStartedAt = now;
+            }
+
+            var shown = animateButtonSlide(exitTurnButton, visible, exitTurnShownAt, exitTurnHideStartedAt);
+            animateButtonSlide(exitTurnHover, visible, exitTurnShownAt, exitTurnHideStartedAt);
+            animateButtonSlide(exitTurnDisabled, visible, exitTurnShownAt, exitTurnHideStartedAt);
+            exitTurnHover.setDisplay(visible && shown && !disabled
+                && isHovering(barLeft + 383, barTop + 34, 16, 16));
+            exitTurnDisabled.setDisplay(visible && shown && disabled);
+
+            if (!visible && exitTurnHideStartedAt >= 0L && now - exitTurnHideStartedAt >= 160L) {
+                exitTurnShownAt = -1L;
+                exitTurnHideStartedAt = -1L;
+            }
+        }
+
+        if (escapeBattleButton != null) {
+            var visible = inCombat;
+            var now = System.currentTimeMillis();
+
+            if (visible) {
+                escapeBattleHideStartedAt = -1L;
+                if (escapeBattleShownAt < 0L)
+                    escapeBattleShownAt = now;
+            } else if (escapeBattleShownAt >= 0L && escapeBattleHideStartedAt < 0L) {
+                escapeBattleHideStartedAt = now;
+            }
+
+            var shown = animateButtonSlide(escapeBattleButton, visible, escapeBattleShownAt, escapeBattleHideStartedAt);
+            animateButtonSlide(escapeBattleHover, visible, escapeBattleShownAt, escapeBattleHideStartedAt);
+            escapeBattleHover.setDisplay(visible && shown
+                && isHovering(barLeft + 383, barTop + 56, 16, 16));
+
+            if (!visible && escapeBattleHideStartedAt >= 0L && now - escapeBattleHideStartedAt >= 160L) {
+                escapeBattleShownAt = -1L;
+                escapeBattleHideStartedAt = -1L;
+            }
+        }
+    }
+
+    private static boolean isWorldTurn(CombatHudSnapshot snapshot) {
+        if (snapshot == null || snapshot.order == null)
+            return false;
+
+        for (var entry : snapshot.order) {
+            if (entry != null && "WORLD".equals(entry.side) && entry.current)
+                return true;
+        }
+
+        return false;
+    }
+
+    private static boolean worldTurn(CombatHudSnapshot snapshot) {
+        return isWorldTurn(snapshot);
+    }
+
+    private static long updateShownAt(boolean visible, long shownAt) {
+        if (visible)
+            return shownAt < 0L ? System.currentTimeMillis() : shownAt;
+        return shownAt;
+    }
+
+    private static boolean animateButtonSlide(
+        UIElement element,
+        boolean visible,
+        long shownAt,
+        long hideStartedAt
+    ) {
+        if (element == null)
+            return false;
+
+        var now = System.currentTimeMillis();
+        var progress = 1.0F;
+        var active = visible;
+
+        if (visible) {
+            progress = shownAt < 0L ? 0.0F : Math.min(1.0F, (now - shownAt) / 160.0F);
+        } else if (hideStartedAt >= 0L) {
+            progress = 1.0F - Math.min(1.0F, (now - hideStartedAt) / 160.0F);
+            active = progress > 0.0F;
+        } else {
+            element.setDisplay(false);
+            return false;
+        }
+
+        element.setDisplay(active);
+        var eased = progress * progress * (3.0F - 2.0F * progress);
+        var offset = -(1.0F - eased) * 32.0F;
+        element.style(style -> style.transform2D(new Transform2D().translate(offset, 0.0F)));
+        return active;
     }
 
     private void drawActionIcon(GuiGraphics graphics) {

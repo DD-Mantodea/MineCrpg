@@ -80,6 +80,11 @@ public final class HudInteraction {
         return true;
     }
 
+    public static HoverHint findHoverHint(double guiX, double guiY) {
+        var target = findTarget(guiX, guiY);
+        return target == null ? null : target.hoverHint(guiX, guiY);
+    }
+
     private static HudInputTarget findTarget(double guiX, double guiY) {
         // Later-registered targets are drawn above earlier ones.
         for (var index = TARGETS.size() - 1; index >= 0; index--) {

@@ -160,13 +160,31 @@ public final class MouseTargetingHandler {
 
         var level = minecraft.level;
 
-        if (level == null || minecraft.player == null || minecraft.screen != null
-            || HudInteraction.isMouseOverHud()) {
+        if (level == null || minecraft.player == null || minecraft.screen != null) {
+            lastPreviewKey = "";
+            pathfindingHandler.clearPreview();
             targetLevel = null;
             currentTarget = null;
             rayStart = null;
             rayEnd = null;
             CursorShapeController.setHand(false);
+
+            return;
+        }
+
+        if (HudInteraction.isMouseOverHud()) {
+            lastPreviewKey = "";
+            pathfindingHandler.clearPreview();
+            targetLevel = level;
+            currentTarget = null;
+            rayStart = null;
+            rayEnd = null;
+
+            var hint = HudInteraction.findHoverHint(
+                HudInteraction.toGuiX(minecraft),
+                HudInteraction.toGuiY(minecraft)
+            );
+            CursorShapeController.set(hint == null ? null : hint.cursor());
 
             return;
         }

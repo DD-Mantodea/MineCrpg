@@ -1,5 +1,9 @@
 package com.mantodea.minecrpg.client.ui.combat;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import com.lowdragmc.lowdraglib2.gui.hud.ModularHudLayer;
@@ -36,6 +40,8 @@ public final class CombatTurnOrderHud implements ModularHudLayer, HudInputTarget
 
     private static final ResourceLocation ENEMY_BORDER = texture("border_enemy.png");
 
+    private static final ResourceLocation WORLD_ICON = texture("world_icon.png");
+
     private static final int SELF_BG = 0xFFB1823F;
 
     private static final int TEAMMATE_BG = 0xFF514C4E;
@@ -50,13 +56,23 @@ public final class CombatTurnOrderHud implements ModularHudLayer, HudInputTarget
 
     private boolean active;
 
+    private boolean lastActive;
+
+    private boolean exiting;
+
+    private long exitStartedAt;
+
     private String lastSignature = "";
+
+    private final List<CardScaleAnimation> scaleAnimations = new ArrayList<>();
+
+    private final Map<String, Boolean> previousCurrent = new HashMap<>();
 
     private CombatTurnOrderHud() {}
 
     @Override
     public boolean isVisible() {
-        return active && root != null && orderRow != null;
+        return (active || exiting) && root != null && orderRow != null;
     }
 
     @Override
@@ -127,33 +143,90 @@ public final class CombatTurnOrderHud implements ModularHudLayer, HudInputTarget
         validModularUI(ui);
 
         updateFromSnapshot();
+        animateCards();
 
         ModularHudLayer.super.render(graphics, deltaTracker);
     }
 
     private void updateFromSnapshot() {
         var snapshot = CombatHudStore.get();
-        var active = snapshot.active && snapshot.order != null && !snapshot.order.isEmpty();
+        var active = (snapshot.active || snapshot.turnModeActive)
+            && snapshot.order != null && !snapshot.order.isEmpty();
 
-        this.active = active;
-        root.setDisplay(active);
+        if (active) {
+            if (exiting) {
+                exiting = false;
+                lastSignature = "";
+            }
 
-        if (!active) {
-            lastSignature = "";
+            this.active = true;
+            root.setDisplay(true);
 
+            var entering = !lastActive;
+            lastActive = true;
+
+            var signature = signature(snapshot);
+
+            if (!entering && signature.equals(lastSignature))
+                return;
+
+            lastSignature = signature;
+            orderRow.clearAllChildren();
+            scaleAnimations.clear();
+
+            var nextCurrent = new HashMap<String, Boolean>();
+            var index = 0;
+
+            for (var combatant : snapshot.order) {
+                orderRow.addChild(createCard(
+                    combatant,
+                    previousCurrent.get(combatant.id),
+                    entering,
+                    index++
+                ));
+                nextCurrent.put(combatant.id, combatant.current);
+            }
+
+            previousCurrent.clear();
+            previousCurrent.putAll(nextCurrent);
             return;
         }
 
-        var signature = signature(snapshot);
+        this.active = false;
 
-        if (signature.equals(lastSignature))
+        if (lastActive) {
+            lastActive = false;
+            exiting = true;
+            exitStartedAt = System.currentTimeMillis();
+
+            var oldAnimations = new ArrayList<>(scaleAnimations);
+            scaleAnimations.clear();
+
+            var index = 0;
+            for (var animation : oldAnimations) {
+                scaleAnimations.add(new CardScaleAnimation(
+                    animation.element,
+                    animation.targetScale,
+                    animation.targetScale,
+                    0.0F,
+                    -80.0F,
+                    exitStartedAt + index++ * 45L
+                ));
+            }
+
+            root.setDisplay(true);
             return;
+        }
 
-        lastSignature = signature;
-        orderRow.clearAllChildren();
+        if (exiting) {
+            root.setDisplay(true);
+            return;
+        }
 
-        for (var combatant : snapshot.order)
-            orderRow.addChild(createCard(combatant));
+        root.setDisplay(false);
+        lastSignature = "";
+        scaleAnimations.clear();
+        previousCurrent.clear();
 
         MineCrpg.LOGGER.info(
             "[MineCrpg-CombatHUD] render active session={} round={} order={}",
@@ -171,6 +244,8 @@ public final class CombatTurnOrderHud implements ModularHudLayer, HudInputTarget
     private static int backgroundFor(CombatHudEntry combatant) {
         if ("ENEMY".equals(combatant.side))
             return ENEMY_BG;
+        if ("WORLD".equals(combatant.side))
+            return SELF_BG;
 
         return isSelf(combatant) ? SELF_BG : TEAMMATE_BG;
     }
@@ -178,11 +253,13 @@ public final class CombatTurnOrderHud implements ModularHudLayer, HudInputTarget
     private static ResourceLocation borderFor(CombatHudEntry combatant) {
         if ("ENEMY".equals(combatant.side))
             return ENEMY_BORDER;
+        if ("WORLD".equals(combatant.side))
+            return SELF_BORDER;
 
         return isSelf(combatant) ? SELF_BORDER : TEAMMATE_BORDER;
     }
 
-    private UIElement createCard(CombatHudEntry combatant) {
+    private UIElement createCard(CombatHudEntry combatant, Boolean wasCurrent, boolean entering, int index) {
         var wrapper = new UIElement();
 
         wrapper.layout(layout -> layout
@@ -192,12 +269,27 @@ public final class CombatTurnOrderHud implements ModularHudLayer, HudInputTarget
             .alignItems(AlignItems.CENTER)
         );
 
-        var scale = combatant.current ? 1.0f : 0.82f;
+        var targetScale = combatant.current ? 1.0f : 0.82f;
+        var startScale = wasCurrent != null && wasCurrent != combatant.current
+            ? (wasCurrent ? 1.0f : 0.82f)
+            : targetScale;
+
+        var startY = entering ? -24.0F : 0.0F;
+        var startedAt = System.currentTimeMillis() + (entering ? index * 45L : 0L);
 
         wrapper.style(style -> style.transform2D(
             new Transform2D()
                 .pivot(0.5f, 0f)
-                .scale(scale)
+                .scale(startScale)
+                .translate(0.0F, startY)
+        ));
+        scaleAnimations.add(new CardScaleAnimation(
+            wrapper,
+            startScale,
+            targetScale,
+            startY,
+            0.0F,
+            startedAt
         ));
 
         var card = new UIElement();
@@ -234,24 +326,28 @@ public final class CombatTurnOrderHud implements ModularHudLayer, HudInputTarget
 
         portrait.setAllowHitTest(false);
 
-        var player = findPlayer(combatant.id);
-        var portraitLocation = (ResourceLocation) null;
-
-        if (player != null) {
-            portraitLocation = PortraitRenderService.getPortrait(player);
+        if ("WORLD".equals(combatant.side)) {
+            portrait.style(style -> style.background(SpriteTexture.of(WORLD_ICON)));
         } else {
-            var npc = findNpc(combatant.id);
+            var player = findPlayer(combatant.id);
+            var portraitLocation = (ResourceLocation) null;
 
-            if (npc != null)
-                portraitLocation = PortraitRenderService.getPortrait(npc);
+            if (player != null) {
+                portraitLocation = PortraitRenderService.getPortrait(player);
+            } else {
+                var npc = findNpc(combatant.id);
+
+                if (npc != null)
+                    portraitLocation = PortraitRenderService.getPortrait(npc);
+            }
+
+            var resolvedPortrait = portraitLocation;
+
+            if (resolvedPortrait != null)
+                portrait.style(style -> style.background(SpriteTexture.of(resolvedPortrait)));
+            else
+                portrait.style(style -> style.background(new ColorRectTexture(backgroundFor(combatant))));
         }
-
-        var resolvedPortrait = portraitLocation;
-
-        if (resolvedPortrait != null)
-            portrait.style(style -> style.background(SpriteTexture.of(resolvedPortrait)));
-        else
-            portrait.style(style -> style.background(new ColorRectTexture(backgroundFor(combatant))));
 
         var border = new UIElement();
 
@@ -279,6 +375,42 @@ public final class CombatTurnOrderHud implements ModularHudLayer, HudInputTarget
 
         return wrapper;
     }
+
+    private void animateCards() {
+        var now = System.currentTimeMillis();
+        var allFinished = true;
+
+        for (var animation : scaleAnimations) {
+            var progress = Math.max(0.0F, Math.min(1.0F, (now - animation.startedAt) / 180.0F));
+            if (progress < 1.0F)
+                allFinished = false;
+
+            var eased = 1.0F - (1.0F - progress) * (1.0F - progress);
+            var scale = animation.startScale + (animation.targetScale - animation.startScale) * eased;
+            var y = animation.startY + (animation.targetY - animation.startY) * eased;
+            animation.element.style(style -> style.transform2D(
+                new Transform2D().pivot(0.5f, 0f).scale(scale).translate(0.0F, y)
+            ));
+        }
+
+        if (exiting && allFinished) {
+            exiting = false;
+            root.setDisplay(false);
+            orderRow.clearAllChildren();
+            scaleAnimations.clear();
+            lastSignature = "";
+            previousCurrent.clear();
+        }
+    }
+
+    private record CardScaleAnimation(
+        UIElement element,
+        float startScale,
+        float targetScale,
+        float startY,
+        float targetY,
+        long startedAt
+    ) {}
 
     private static NpcEntity findNpc(String id) {
         try {

@@ -17,7 +17,15 @@ public final class CursorShapeController {
 
     private CursorShapeController() {}
 
+    private static long notAllowedCursor;
+
+    private static long crosshairCursor;
+
     public static void setHand(boolean hand) {
+        set(hand ? HoverCursor.HAND : HoverCursor.DEFAULT);
+    }
+
+    public static void set(HoverCursor cursor) {
         var window = Minecraft.getInstance().getWindow().getWindow();
 
         if (handCursor == 0)
@@ -26,7 +34,18 @@ public final class CursorShapeController {
         if (arrowCursor == 0)
             arrowCursor = GLFW.glfwCreateStandardCursor(GLFW.GLFW_ARROW_CURSOR);
 
-        var desired = hand ? handCursor : arrowCursor;
+        if (notAllowedCursor == 0)
+            notAllowedCursor = GLFW.glfwCreateStandardCursor(GLFW.GLFW_NOT_ALLOWED_CURSOR);
+
+        if (crosshairCursor == 0)
+            crosshairCursor = GLFW.glfwCreateStandardCursor(GLFW.GLFW_CROSSHAIR_CURSOR);
+
+        var desired = switch (cursor == null ? HoverCursor.DEFAULT : cursor) {
+            case HAND -> handCursor;
+            case NOT_ALLOWED -> notAllowedCursor != 0 ? notAllowedCursor : arrowCursor;
+            case CROSSHAIR -> crosshairCursor != 0 ? crosshairCursor : arrowCursor;
+            case DEFAULT -> arrowCursor;
+        };
 
         if (desired == 0 || desired == activeCursor)
             return;

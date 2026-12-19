@@ -1,5 +1,7 @@
 package com.mantodea.minecrpg.engine.npc;
 
+import com.mantodea.minecrpg.common.Localization;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
@@ -36,8 +38,10 @@ public final class NpcEntity extends PathfinderMob {
     }
 
     public String combatDisplayName(boolean dying) {
-        var name = getNpcType().displayName();
-        return dying ? name + "（倒地）" : name;
+        var name = Localization.string(getNpcType().displayName());
+        return dying
+            ? Localization.string("minecrpg.npc.down", name)
+            : name;
     }
 
     @Override

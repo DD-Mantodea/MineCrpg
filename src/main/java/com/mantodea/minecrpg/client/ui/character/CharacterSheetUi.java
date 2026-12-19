@@ -8,13 +8,18 @@ import com.lowdragmc.lowdraglib2.gui.texture.SpriteTexture;
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
+import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
+import com.lowdragmc.lowdraglib2.gui.util.WindowDragHelper;
 import com.mantodea.minecrpg.MineCrpg;
+import com.mantodea.minecrpg.common.Localization;
 import com.mantodea.minecrpg.client.input.CharacterKeyMappings;
 import com.mantodea.minecrpg.client.ui.component.ContextMenuElement;
+import com.mantodea.minecrpg.client.input.HoverCursor;
+import com.mantodea.minecrpg.client.ui.hud.HoverHint;
 import com.mantodea.minecrpg.client.ui.hud.HudInputTarget;
 import com.mantodea.minecrpg.client.ui.hud.HudInteraction;
 import com.mantodea.minecrpg.client.ui.inventory.CharacterItemSlot;
@@ -50,11 +55,13 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
 
     private UIElement panel;
 
+    private UIElement closeButton;
+
+    private UIElement closeHover;
+
+    private UIElement dragHandle;
+
     private boolean open;
-
-    private double lastDragX;
-
-    private double lastDragY;
 
     private double lastPointerX;
 
@@ -91,6 +98,18 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
         INSTANCE.rebuild();
     }
 
+    public static void close() {
+        if (!INSTANCE.open)
+            return;
+
+        INSTANCE.open = false;
+        INSTANCE.pointerPressed = false;
+        INSTANCE.onOutsideClick();
+
+        if (INSTANCE.root != null)
+            INSTANCE.root.setDisplay(false);
+    }
+
     private void rebuild() {
         if (modularUI != null)
             modularUI.onRemoved();
@@ -98,6 +117,8 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
         modularUI = null;
         root = null;
         panel = null;
+        closeButton = null;
+        closeHover = null;
         activeContextMenu = null;
         appliedRevision = -1;
 
@@ -128,6 +149,19 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
     @Override
     public boolean isVisible() {
         return open;
+    }
+
+    @Override
+    public HoverHint hoverHint(double guiX, double guiY) {
+        if (closeButton != null && closeButton.isMouseOver((float) guiX, (float) guiY))
+            return new HoverHint(
+                Localization.string("minecrpg.hover.close_character"),
+                (int) guiX - 106,
+                (int) guiY - 18,
+                HoverCursor.HAND
+            );
+
+        return null;
     }
 
     @Override
@@ -164,13 +198,6 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
         lastPointerX = guiX;
         lastPointerY = guiY;
 
-        if (button == 0 && CharacterPanelDragController.isDragHandle(guiX, guiY)) {
-            CharacterPanelDragController.setDragging(true);
-            lastDragX = guiX;
-            lastDragY = guiY;
-            return true;
-        }
-
         ui.refreshHoveredElement((float) guiX, (float) guiY);
         ui.getWidget().mouseClicked(guiX, guiY, button);
         return true;
@@ -182,9 +209,6 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
             return false;
 
         pointerPressed = false;
-
-        if (button == 0)
-            CharacterPanelDragController.setDragging(false);
 
         var ui = getModularUI();
 
@@ -219,27 +243,6 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
             activeContextMenu.hideMenu();
     }
 
-    private void tickDrag() {
-        if (!CharacterPanelDragController.isDragging())
-            return;
-
-        var minecraft = Minecraft.getInstance();
-        var window = minecraft.getWindow();
-
-        if (GLFW.glfwGetMouseButton(window.getWindow(), GLFW.GLFW_MOUSE_BUTTON_LEFT) != GLFW.GLFW_PRESS) {
-            CharacterPanelDragController.setDragging(false);
-            return;
-        }
-
-        var guiX = HudInteraction.toGuiX(minecraft);
-        var guiY = HudInteraction.toGuiY(minecraft);
-
-        CharacterPanelDragController.move(guiX - lastDragX, guiY - lastDragY);
-
-        lastDragX = guiX;
-        lastDragY = guiY;
-    }
-
     @Override
     public void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         if (!open)
@@ -272,16 +275,12 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
         var guiX = HudInteraction.toGuiX(minecraft);
         var guiY = HudInteraction.toGuiY(minecraft);
 
-        if (CharacterPanelDragController.isDragging()) {
-            tickDrag();
-            lastPointerX = guiX;
-            lastPointerY = guiY;
-            return;
-        }
-
         // Refresh hover on every render frame, not only on click/scroll.
         ui.refreshHoveredElement((float) guiX, (float) guiY);
         ui.getWidget().mouseMoved(guiX, guiY);
+
+        if (closeButton != null && closeHover != null)
+            closeHover.setDisplay(closeButton.isHover());
 
         var now = System.currentTimeMillis();
 
@@ -339,8 +338,6 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
             panel.style(style -> style.background(
                 SpriteTexture.of("minecrpg:textures/gui/character/character_panel.png")
             ));
-            CharacterPanelDragController.attach(panel);
-
             var preview = new PlayerPreviewElement().initialize();
 
             preview.layout(layout -> layout
@@ -355,6 +352,53 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
             addEquipmentSlots(panel);
             panel.addChild(buildLeftPanel());
             panel.addChild(buildDefensePanel());
+
+            var dragHandle = new UIElement();
+            dragHandle.layout(layout -> layout
+                .positionType(TaffyPosition.ABSOLUTE)
+                .left(0)
+                .top(0)
+                .width(CharacterPanelDragController.PANEL_WIDTH)
+                .height(18)
+            );
+            WindowDragHelper.setDragMove(dragHandle, panel, null,
+                event -> CharacterPanelDragController.sync(panel));
+            panel.addChild(dragHandle);
+            this.dragHandle = dragHandle;
+
+            var closeButton = new UIElement();
+            closeButton.layout(layout -> layout
+                .positionType(TaffyPosition.ABSOLUTE)
+                .left(516)
+                .top(6)
+                .width(15)
+                .height(15)
+            );
+            closeButton.style(style -> style.background(
+                SpriteTexture.of("minecrpg:textures/gui/close_button.png")
+            ));
+
+            var closeHover = new UIElement();
+            closeHover.layout(layout -> layout
+                .positionType(TaffyPosition.ABSOLUTE)
+                .left(0)
+                .top(0)
+                .width(15)
+                .height(15)
+            );
+            closeHover.style(style -> style.background(
+                SpriteTexture.of("minecrpg:textures/gui/close_hover.png").setColor(0x80FFFFFF)
+            ));
+            closeHover.setDisplay(false);
+            closeHover.setAllowHitTest(false);
+            closeButton.addChild(closeHover);
+            closeButton.addEventListener(UIEvents.CLICK, event -> {
+                if (event.button == 0)
+                    close();
+            });
+            panel.addChild(closeButton);
+            this.closeButton = closeButton;
+            this.closeHover = closeHover;
 
             var contextMenu = new ContextMenuElement();
             activeContextMenu = contextMenu;
@@ -396,7 +440,7 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
             .background(SpriteTexture.of("minecrpg:textures/gui/character/status_background.png"))
         );
 
-        var race = centeredLabel("半高精灵", 126, 11);
+        var race = centeredLabel(Localization.string("minecrpg.character.race.half_elf"), 126, 11);
         race.setId("character-race");
         left.addChild(race);
 
@@ -405,7 +449,7 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
         name.layout(layout -> layout.width(126).height(11).marginTop(4));
         left.addChild(name);
 
-        var level = centeredLabel("等级 3", 126, 11);
+        var level = centeredLabel(Localization.string("minecrpg.character.level", "3"), 126, 11);
         level.setId("character-level");
         left.addChild(level);
 
@@ -419,15 +463,15 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
             .marginTop(4)
         );
 
-        addStat(stats, "体魄", "attribute-body", "4");
-        addStat(stats, "机敏", "attribute-agility", "3");
-        addStat(stats, "心智", "attribute-mind", "3");
-        addStat(stats, "意志", "attribute-will", "4");
+        addStat(stats, Localization.string("minecrpg.attribute.body"), "attribute-body", "4");
+        addStat(stats, Localization.string("minecrpg.attribute.agility"), "attribute-agility", "3");
+        addStat(stats, Localization.string("minecrpg.attribute.mind"), "attribute-mind", "3");
+        addStat(stats, Localization.string("minecrpg.attribute.will"), "attribute-will", "4");
         left.addChild(stats);
 
-        left.addChild(buildSection("状态"));
-        left.addChild(buildSection("抗性"));
-        left.addChild(buildSection("特性"));
+        left.addChild(buildSection(Localization.string("minecrpg.character.status")));
+        left.addChild(buildSection(Localization.string("minecrpg.character.resistances")));
+        left.addChild(buildSection(Localization.string("minecrpg.character.traits")));
         return left;
     }
 
@@ -504,7 +548,7 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
             .alignItems(AlignItems.CENTER)
         );
 
-        panel.addChild(centeredLabel("防御等级", 64, 11));
+        panel.addChild(centeredLabel(Localization.string("minecrpg.character.defense"), 64, 11));
 
         var value = centeredLabel("18", 24, 29);
         value.setId("defense-value");
@@ -533,7 +577,7 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
         );
         panel.style(style -> style.background(new ColorRectTexture(0x80322A2D)));
 
-        panel.addChild(buildSection("背包"));
+        panel.addChild(buildSection(Localization.string("minecrpg.character.backpack")));
 
         var inventory = new ManagedInventoryElement()
             .setColumns(6)
@@ -585,10 +629,13 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
         if (profile == null)
             return;
 
-        setLabel(ui, "character-race",
-            profile.raceId == null ? "" : CharacterRules.raceName(profile.raceId));
+        setLabel(ui, "character-race", profile.raceId == null
+            ? ""
+            : "minecrpg:half_elf".equals(profile.raceId)
+                ? Localization.string("minecrpg.character.race.half_elf")
+                : CharacterRules.raceName(profile.raceId));
         setLabel(ui, "character-name", profile.name == null ? "" : profile.name);
-        setLabel(ui, "character-level", "等级 " + profile.level);
+        setLabel(ui, "character-level", Localization.string("minecrpg.character.level", profile.level));
         setLabel(ui, "attribute-body", Integer.toString(profile.body));
         setLabel(ui, "attribute-agility", Integer.toString(profile.agility));
         setLabel(ui, "attribute-mind", Integer.toString(profile.mind));

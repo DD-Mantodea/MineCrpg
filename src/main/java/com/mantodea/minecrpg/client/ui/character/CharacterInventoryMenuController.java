@@ -2,6 +2,7 @@ package com.mantodea.minecrpg.client.ui.character;
 
 import java.util.List;
 
+import com.mantodea.minecrpg.common.Localization;
 import com.mantodea.minecrpg.client.ui.component.ContextMenuElement;
 import com.mantodea.minecrpg.inventory.network.ManagedInventoryNetwork;
 
@@ -15,7 +16,10 @@ public final class CharacterInventoryMenuController {
             return;
 
         var entries = List.of(
-            new ContextMenuElement.Entry("丢弃", () -> ManagedInventoryNetwork.requestDrop(slot))
+            new ContextMenuElement.Entry(
+                Localization.string("minecrpg.menu.drop"),
+                () -> ManagedInventoryNetwork.requestDrop(slot)
+            )
         );
         var menuWidth = ContextMenuElement.widthFor(entries);
         var menuHeight = ContextMenuElement.heightFor(entries);

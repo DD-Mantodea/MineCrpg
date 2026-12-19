@@ -30,7 +30,7 @@ public final class NpcTypes {
         "bandit",
         () -> new NpcType(
             BANDIT_ID,
-            "山贼",
+            "minecrpg.npc.bandit",
             NpcAnimationProfile.betterCombat(
                 ResourceLocation.fromNamespaceAndPath("bettercombat", "one_handed_slash_horizontal_right")
             )
@@ -41,7 +41,7 @@ public final class NpcTypes {
         "guard",
         () -> new NpcType(
             GUARD_ID,
-            "守卫",
+            "minecrpg.npc.guard",
             NpcAnimationProfile.betterCombat(
                 ResourceLocation.fromNamespaceAndPath("bettercombat", "one_handed_slash_horizontal_right")
             )
@@ -52,7 +52,7 @@ public final class NpcTypes {
         "villager",
         () -> new NpcType(
             VILLAGER_ID,
-            "村民",
+            "minecrpg.npc.villager",
             NpcAnimationProfile.vanillaMob(ResourceLocation.withDefaultNamespace("villager"))
         )
     );

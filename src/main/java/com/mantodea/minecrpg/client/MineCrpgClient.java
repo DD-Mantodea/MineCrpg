@@ -7,6 +7,7 @@ import com.mantodea.minecrpg.client.navigation.NpcAttackController;
 import com.mantodea.minecrpg.client.render.NpcEntityRenderer;
 import com.mantodea.minecrpg.animation.EntityAnimationPayload;
 import com.mantodea.minecrpg.client.ui.character.CharacterSheetUi;
+import com.mantodea.minecrpg.client.ui.hud.HudHoverOverlay;
 import com.mantodea.minecrpg.client.ui.hud.HudInteraction;
 import com.mantodea.minecrpg.client.ui.character.PlayerPreviewElement;
 import com.mantodea.minecrpg.client.ui.combat.ActionBarHud;
@@ -100,6 +101,11 @@ public final class MineCrpgClient {
         event.registerAboveAll(
             ResourceLocation.fromNamespaceAndPath(MineCrpg.MODID, "animation_tick_debug"),
             AnimationTickHud.INSTANCE
+        );
+
+        event.registerAboveAll(
+            ResourceLocation.fromNamespaceAndPath(MineCrpg.MODID, "hud_hover_hint"),
+            HudHoverOverlay.INSTANCE
         );
     }
     

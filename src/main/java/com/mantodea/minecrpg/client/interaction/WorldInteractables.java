@@ -3,6 +3,7 @@ package com.mantodea.minecrpg.client.interaction;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.mantodea.minecrpg.common.Localization;
 import com.mantodea.minecrpg.client.navigation.NpcAttackController;
 import com.mantodea.minecrpg.client.ui.component.ContextMenuElement;
 import com.mantodea.minecrpg.client.ui.inventory.ItemContextMenuScreen;
@@ -26,7 +27,7 @@ public final class WorldInteractables {
             entity.getBoundingBox().inflate(0.15),
             () -> ManagedInventoryNetwork.requestPickup(entity.getId()),
             List.of(new ContextMenuElement.Entry(
-                "拾取",
+                Localization.string("minecrpg.menu.pickup"),
                 () -> ManagedInventoryNetwork.requestPickup(entity.getId())
             )),
             entity,
@@ -36,15 +37,23 @@ public final class WorldInteractables {
     }
 
     public static InteractableTarget npc(NpcEntity entity) {
+        Runnable defaultInteraction = () -> {};
+
         var actions = List.of(
-            new ContextMenuElement.Entry("攻击", () -> NpcAttackController.requestAttack(entity)),
-            new ContextMenuElement.Entry("交互", () -> {})
+            new ContextMenuElement.Entry(
+                Localization.string("minecrpg.menu.attack"),
+                () -> NpcAttackController.requestAttack(entity)
+            ),
+            new ContextMenuElement.Entry(
+                Localization.string("minecrpg.menu.interact"),
+                defaultInteraction
+            )
         );
 
         return new InteractableTarget(
             "npc:" + entity.getId(),
             entity.getBoundingBox().inflate(0.1),
-            () -> ItemContextMenuScreen.openMenu(actions),
+            defaultInteraction,
             actions,
             null,
             null,
@@ -62,7 +71,10 @@ public final class WorldInteractables {
             "block:" + target.getBlockPos().toShortString(),
             blockBounds(level, target.getBlockPos(), handler),
             primaryAction,
-            List.of(new ContextMenuElement.Entry("交互", primaryAction)),
+            List.of(new ContextMenuElement.Entry(
+                Localization.string("minecrpg.menu.interact"),
+                primaryAction
+            )),
             null,
             target.getBlockPos(),
             null

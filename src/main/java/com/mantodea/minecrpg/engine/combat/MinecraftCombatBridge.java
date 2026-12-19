@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 
 import com.mantodea.minecrpg.MineCrpg;
+import com.mantodea.minecrpg.common.Localization;
 import com.mantodea.minecrpg.animation.AnimationService;
 import com.mantodea.minecrpg.animation.AnimationType;
 import com.mantodea.minecrpg.animation.PlayerAnimationSelection;
@@ -83,10 +84,9 @@ public final class MinecraftCombatBridge {
                 participants
             ));
 
-            // Combat is not the owner of turn mode; it only forces turn mode on
-            // and prevents leaving it while the encounter is active.
-            TurnModeService.setActive(true);
-            TurnModeService.resetAll(player.server.getPlayerList().getPlayers());
+            // Combat forces turn mode on and builds the turn order from the
+            // combatants; it does not own movement or action-point state.
+            TurnModeService.startCombat(player.server, session);
 
             player.sendSystemMessage(Component.literal("Combat started: " + session.id()));
 
@@ -108,7 +108,7 @@ public final class MinecraftCombatBridge {
             var cost = CombatPathStore.consume(player.getUUID(), enemy.getId(), pathId);
 
             if (cost < 0) {
-                player.sendSystemMessage(Component.literal("移动路径已失效，请重新攻击"));
+                player.sendSystemMessage(Localization.component("minecrpg.combat.path_expired"));
                 return;
             }
 
@@ -120,7 +120,7 @@ public final class MinecraftCombatBridge {
             var playerState = findCombatant(session, player.getStringUUID());
 
             if (playerState == null || !session.canActNow(playerState)) {
-                player.sendSystemMessage(Component.literal("尚未轮到你行动"));
+                player.sendSystemMessage(Localization.component("minecrpg.combat.not_your_turn"));
                 return;
             }
         }
@@ -129,7 +129,7 @@ public final class MinecraftCombatBridge {
 
         if (pathResult.isEmpty()) {
             CombatPathStore.clear(player.getUUID());
-            player.sendSystemMessage(Component.literal("无法找到攻击路径"));
+            player.sendSystemMessage(Localization.component("minecrpg.combat.no_attack_path"));
             return;
         }
 
@@ -141,7 +141,7 @@ public final class MinecraftCombatBridge {
             if (playerState == null || !session.canActNow(playerState)
                 || TurnModeService.remainingMovement(player.getUUID()) + 1.0E-6 < path.movementCost()) {
                 CombatPathStore.clear(player.getUUID());
-                player.sendSystemMessage(Component.literal("移动力不足"));
+                player.sendSystemMessage(Localization.component("minecrpg.combat.not_enough_movement"));
                 return;
             }
         }
@@ -276,7 +276,7 @@ public final class MinecraftCombatBridge {
         int movementCost
     ) {
         if (MineCrpg.actions().handler(attack.id()).isEmpty()) {
-            player.sendSystemMessage(Component.literal("该攻击行动没有处理器"));
+            player.sendSystemMessage(Localization.component("minecrpg.combat.no_handler"));
             return false;
         }
 
@@ -284,12 +284,12 @@ public final class MinecraftCombatBridge {
 
         if (session == null) {
             if (player.distanceTo(enemy) > attack.range()) {
-                player.sendSystemMessage(Component.literal("目标不在攻击范围内"));
+                player.sendSystemMessage(Localization.component("minecrpg.combat.out_of_range"));
                 return false;
             }
 
             if (!hasLineOfSight(player, enemy)) {
-                player.sendSystemMessage(Component.literal("视线被障碍物阻挡"));
+                player.sendSystemMessage(Localization.component("minecrpg.combat.blocked"));
                 return false;
             }
 
@@ -303,29 +303,29 @@ public final class MinecraftCombatBridge {
             return false;
 
         if (player.distanceTo(enemy) > attack.range()) {
-            player.sendSystemMessage(Component.literal("目标不在攻击范围内"));
+            player.sendSystemMessage(Localization.component("minecrpg.combat.out_of_range"));
             return false;
         }
 
         if (!hasLineOfSight(player, enemy)) {
-            player.sendSystemMessage(Component.literal("视线被障碍物阻挡"));
+            player.sendSystemMessage(Localization.component("minecrpg.combat.blocked"));
             return false;
         }
 
         if (!session.canActNow(playerState)) {
-            player.sendSystemMessage(Component.literal("尚未轮到你行动"));
+            player.sendSystemMessage(Localization.component("minecrpg.combat.not_your_turn"));
             return false;
         }
 
         if (movementCost > 0 && TurnModeService.remainingMovement(player.getUUID()) + 1.0E-6 < movementCost) {
-            player.sendSystemMessage(Component.literal("移动力不足"));
+            player.sendSystemMessage(Localization.component("minecrpg.combat.not_enough_movement"));
             return false;
         }
 
         var definition = MineCrpg.actions().get(attack.id()).orElse(null);
 
         if (definition == null || !playerState.actionCounts().canSpend(definition.majorCost(), definition.minorCost())) {
-            player.sendSystemMessage(Component.literal("行动资源不足"));
+            player.sendSystemMessage(Localization.component("minecrpg.combat.not_enough_actions"));
             return false;
         }
 
@@ -342,7 +342,7 @@ public final class MinecraftCombatBridge {
 
         if (session == null) {
             if (player.distanceTo(enemy) > attack.range()) {
-                player.sendSystemMessage(Component.literal("目标不在攻击范围内"));
+                player.sendSystemMessage(Localization.component("minecrpg.combat.out_of_range"));
                 return false;
             }
 
@@ -370,7 +370,7 @@ public final class MinecraftCombatBridge {
             var lineOfSight = hasLineOfSight(player, enemy);
 
             if (!lineOfSight) {
-                player.sendSystemMessage(Component.literal("视线被障碍物阻挡"));
+                player.sendSystemMessage(Localization.component("minecrpg.combat.blocked"));
                 return false;
             }
 
@@ -397,7 +397,7 @@ public final class MinecraftCombatBridge {
             );
 
             if (!result.success()) {
-                player.sendSystemMessage(Component.literal("普通攻击失败：" + result.message()));
+                player.sendSystemMessage(Localization.component("minecrpg.combat.attack_failed", result.message()));
                 return false;
             }
 
@@ -414,9 +414,9 @@ public final class MinecraftCombatBridge {
                     startedEnemy.applyDamage(result.damage());
             }
 
-            player.sendSystemMessage(Component.literal(
-                result.hit() ? "普通攻击命中，伤害 " + result.damage() : "普通攻击未命中"
-            ));
+            player.sendSystemMessage(result.hit()
+                ? Localization.component("minecrpg.combat.attack_hit", result.damage())
+                : Localization.component("minecrpg.combat.attack_miss"));
 
             if (result.hit())
                 AnimationService.trigger(enemy, AnimationType.HIT, null);
@@ -431,20 +431,20 @@ public final class MinecraftCombatBridge {
             return false;
 
         if (player.distanceTo(enemy) > attack.range()) {
-            player.sendSystemMessage(Component.literal("目标不在攻击范围内"));
+            player.sendSystemMessage(Localization.component("minecrpg.combat.out_of_range"));
             return false;
         }
 
         var lineOfSight = hasLineOfSight(player, enemy);
 
         if (!lineOfSight) {
-            player.sendSystemMessage(Component.literal("视线被障碍物阻挡"));
+            player.sendSystemMessage(Localization.component("minecrpg.combat.blocked"));
             return false;
         }
 
         if (movementCost > 0) {
             if (!TurnModeService.spendMovement(player.getUUID(), movementCost)) {
-                player.sendSystemMessage(Component.literal("移动力不足"));
+                player.sendSystemMessage(Localization.component("minecrpg.combat.not_enough_movement"));
                 return false;
             }
         }
@@ -472,11 +472,11 @@ public final class MinecraftCombatBridge {
             context
         );
 
-        player.sendSystemMessage(Component.literal(
-            result.success()
-                ? (result.hit() ? "普通攻击命中，伤害 " + result.damage() : "普通攻击未命中")
-                : "普通攻击失败：" + result.message()
-        ));
+        player.sendSystemMessage(result.success()
+            ? (result.hit()
+                ? Localization.component("minecrpg.combat.attack_hit", result.damage())
+                : Localization.component("minecrpg.combat.attack_miss"))
+            : Localization.component("minecrpg.combat.attack_failed", result.message()));
 
         if (result.success() && result.hit())
             AnimationService.trigger(enemy, AnimationType.HIT, null);
@@ -590,6 +590,46 @@ public final class MinecraftCombatBridge {
         return null;
     }
 
+    public static boolean endCombatTurn(ServerPlayer player) {
+        if (player == null)
+            return false;
+
+        for (var session : COMBAT_SERVICE.activeSessions()) {
+            var combatant = findCombatant(session, player.getStringUUID());
+
+            if (combatant != null && session.endTurn(combatant)) {
+                TurnModeService.endTurn(player);
+
+                if (session.isFinished()) {
+                    TurnModeService.endCombat(session.id());
+                    COMBAT_SERVICE.finish(session.id());
+                }
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static CombatSession findActiveSessionFor(ServerPlayer player) {
+        if (player == null)
+            return null;
+
+        var id = player.getStringUUID();
+
+        for (var session : COMBAT_SERVICE.activeSessions()) {
+            if (findCombatant(session, id) != null)
+                return session;
+        }
+
+        return null;
+    }
+
+    public static boolean isPlayerInCombat(ServerPlayer player) {
+        return findActiveSessionFor(player) != null;
+    }
+
     public static int activeSessionCount() {
         return COMBAT_SERVICE.activeSessionCount();
     }
@@ -601,8 +641,10 @@ public final class MinecraftCombatBridge {
     }
 
     public static void finishAllSessions() {
-        for (var session : new ArrayList<>(COMBAT_SERVICE.activeSessions()))
+        for (var session : new ArrayList<>(COMBAT_SERVICE.activeSessions())) {
+            TurnModeService.endCombat(session.id());
             COMBAT_SERVICE.finish(session.id());
+        }
     }
 
     private static int maxHp(LivingEntity entity) {
