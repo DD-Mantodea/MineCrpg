@@ -15,6 +15,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.ClientHooks;
+import org.joml.Matrix4f;
 
 /**
  * CPU silhouette pick test for item models. It tests the cursor ray against
@@ -52,7 +53,7 @@ public final class ItemPixelHitTest {
         model = ClientHooks.handleCameraTransforms(pose, model, ItemDisplayContext.GROUND, false);
         pose.translate(-0.5f, -0.5f, -0.5f);
 
-        var matrix = new org.joml.Matrix4f(pose.last().pose());
+        var matrix = new Matrix4f(pose.last().pose());
         var quads = model.getQuads(null, null, RandomSource.create(42));
 
         if (quads.isEmpty())
@@ -68,7 +69,7 @@ public final class ItemPixelHitTest {
 
     private static boolean intersectsOpaqueQuad(
         BakedQuad quad,
-        org.joml.Matrix4f matrix,
+        Matrix4f matrix,
         ItemEntity entity,
         Vec3 rayStart,
         Vec3 rayEnd

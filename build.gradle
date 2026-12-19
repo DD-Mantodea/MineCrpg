@@ -106,6 +106,10 @@ dependencies {
 
     implementation "top.theillusivec4.curios:curios-neoforge:${curios_version}"
 
+    compileOnly files('libs/player-animation-lib-forge-2.0.4+1.21.1.jar')
+    compileOnly files('libs/bettercombat-neoforge-2.4.0+1.21.1.jar')
+    compileOnly files('libs/entity_model_features-3.3.16-1.21-neoforge.jar')
+
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
 
     testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.11.4"

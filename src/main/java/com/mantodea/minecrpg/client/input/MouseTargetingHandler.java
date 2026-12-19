@@ -3,8 +3,13 @@ package com.mantodea.minecrpg.client.input;
 import java.util.Optional;
 import org.lwjgl.glfw.GLFW;
 import com.mantodea.minecrpg.camera.CameraSystem;
+import com.mantodea.minecrpg.engine.action.ActionNetwork;
 import com.mantodea.minecrpg.client.navigation.BlockTargetProjector;
+import com.mantodea.minecrpg.client.navigation.TurnMovementRules;
+import com.mantodea.minecrpg.client.navigation.ClientPathfindingHandler;
+import com.mantodea.minecrpg.client.navigation.NpcAttackController;
 import com.mantodea.minecrpg.client.session.ClientSessionState;
+import com.mantodea.minecrpg.client.targeting.TargetMode;
 import com.mantodea.minecrpg.client.interaction.InteractableTarget;
 import com.mantodea.minecrpg.client.interaction.OutlineSelection;
 import com.mantodea.minecrpg.client.interaction.WorldTargetResolver;
@@ -14,6 +19,7 @@ import com.mantodea.minecrpg.client.ui.hud.HudInteraction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -30,6 +36,10 @@ public final class MouseTargetingHandler {
     private final ClientSessionState session;
 
     private final MouseClickRouter clickRouter;
+
+    private final ClientPathfindingHandler pathfindingHandler;
+
+    private String lastPreviewKey = "";
 
     private ClientLevel targetLevel;
 
@@ -53,12 +63,19 @@ public final class MouseTargetingHandler {
 
     private String lastTargetDebugKey = "";
 
-    public MouseTargetingHandler(CameraSystem cameraSystem, ClientSessionState session, MouseClickRouter clickRouter) {
+    public MouseTargetingHandler(
+        CameraSystem cameraSystem,
+        ClientSessionState session,
+        MouseClickRouter clickRouter,
+        ClientPathfindingHandler pathfindingHandler
+    ) {
         this.cameraSystem = cameraSystem;
 
         this.session = session;
 
         this.clickRouter = clickRouter;
+
+        this.pathfindingHandler = pathfindingHandler;
 
         NeoForge.EVENT_BUS.register(this);
     }
@@ -131,6 +148,11 @@ public final class MouseTargetingHandler {
     }
 
     private void updateTarget(Minecraft minecraft) {
+        // Poll on the render thread as well as on the client tick. A preview
+        // query finishes in sub-millisecond time, but waiting for ClientTick
+        // limited the visible route to 20 updates per second.
+        pathfindingHandler.pollCompleted();
+
         groundTarget = null;
         currentInteractable = null;
         itemRayEnd = null;
@@ -233,7 +255,74 @@ public final class MouseTargetingHandler {
         }
 
         updateInteractable(minecraft, level);
+        updateTargetMode(minecraft, level);
         CursorShapeController.setHand(currentInteractable != null);
+    }
+
+    private void updateTargetMode(Minecraft minecraft, ClientLevel level) {
+        if (!TargetMode.isActive()) {
+            if (TurnMovementRules.isTurnModeActive() && !pathfindingHandler.isFollowingPath()
+                && groundTarget != null) {
+                var key = "turn-ground@" + Math.round(groundTarget.x * 4.0) + "," + Math.round(groundTarget.z * 4.0);
+
+                if (!key.equals(lastPreviewKey)) {
+                    lastPreviewKey = key;
+                    pathfindingHandler.previewTo(level, groundTarget);
+                }
+            } else {
+                lastPreviewKey = "";
+                pathfindingHandler.clearPreview();
+            }
+            return;
+        }
+
+        TargetMode.setPointerGround(groundTarget);
+
+        var player = minecraft.player;
+
+        if (player == null)
+            return;
+
+        var npc = currentInteractable == null ? null : currentInteractable.npc();
+        Vec3 focus = null;
+
+        if (TargetMode.isSingle() && npc != null)
+            focus = npc.position().add(0.0, npc.getBbHeight() * 0.5, 0.0);
+        else if (groundTarget != null)
+            focus = groundTarget;
+
+        if (focus != null) {
+            var dx = focus.x - player.getX();
+            var dz = focus.z - player.getZ();
+
+            if (dx * dx + dz * dz > 1.0E-4) {
+                var targetYaw = (float) (Math.toDegrees(Math.atan2(dz, dx))) - 90.0F;
+                var yaw = Mth.rotLerp(0.35F, player.getYRot(), targetYaw);
+                player.setYRot(yaw);
+                player.setYHeadRot(yaw);
+                player.yBodyRot = yaw;
+            }
+        }
+
+        if (TargetMode.isSingle()) {
+            var pathTarget = npc != null ? npc.position() : groundTarget;
+
+            if (pathTarget != null && player.distanceToSqr(pathTarget) > TargetMode.range() * TargetMode.range()) {
+                var prefix = npc != null ? "npc:" + npc.getId() : "ground";
+                var key = prefix + "@" + Math.round(pathTarget.x * 4.0) + "," + Math.round(pathTarget.z * 4.0);
+
+                if (!key.equals(lastPreviewKey)) {
+                    lastPreviewKey = key;
+                    pathfindingHandler.previewTo(level, pathTarget);
+                }
+            } else if (!lastPreviewKey.isEmpty()) {
+                lastPreviewKey = "";
+                pathfindingHandler.clearPreview();
+            }
+        } else if (!lastPreviewKey.isEmpty()) {
+            lastPreviewKey = "";
+            pathfindingHandler.clearPreview();
+        }
     }
 
     private void updateInteractable(Minecraft minecraft, ClientLevel level) {
@@ -335,6 +424,36 @@ public final class MouseTargetingHandler {
             minecraft.screen
         );
 
+        if (TargetMode.isActive()) {
+            event.setCanceled(true);
+
+            if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+                TargetMode.cancel();
+                pathfindingHandler.clear();
+                return;
+            }
+
+            if (TargetMode.isSingle()) {
+                if (currentInteractable != null && currentInteractable.npc() != null) {
+                    NpcAttackController.requestAttack(currentInteractable.npc());
+                    TargetMode.cancel();
+                    pathfindingHandler.clear();
+                } else if (groundTarget != null) {
+                    if (minecraft.player.distanceToSqr(groundTarget) <= TargetMode.range() * TargetMode.range()) {
+                        ActionNetwork.requestEmptyAttack();
+                    } else {
+                        NpcAttackController.requestGroundAttack(minecraft.level, groundTarget);
+                    }
+
+                    TargetMode.cancel();
+                    pathfindingHandler.clearPreview();
+                    lastPreviewKey = "";
+                }
+            }
+
+            return;
+        }
+
         if (currentInteractable != null) {
             event.setCanceled(true);
 
@@ -353,6 +472,7 @@ public final class MouseTargetingHandler {
 
         clickedLevel = minecraft.level;
         clickedTarget = currentTarget;
+        lastPreviewKey = "";
 
         clickRouter.route(clickedLevel, clickedTarget, minecraft.player);
     }

@@ -61,11 +61,9 @@ public final class CharacterPanelDragController {
         if (activePanel == null)
             return;
 
-        var minecraft = Minecraft.getInstance();
         panelLeft += (float) dx;
         panelTop += (float) dy;
-        panelLeft = Math.max(0, Math.min(panelLeft, minecraft.getWindow().getGuiScaledWidth() - PANEL_WIDTH));
-        panelTop = Math.max(0, Math.min(panelTop, minecraft.getWindow().getGuiScaledHeight() - PANEL_HEIGHT));
+        // The panel is intentionally allowed to leave the scaled window bounds.
         activePanel.layout(layout -> layout.left(panelLeft).top(panelTop));
     }
 }

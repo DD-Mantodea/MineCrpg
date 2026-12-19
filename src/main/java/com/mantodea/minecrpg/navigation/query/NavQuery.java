@@ -100,6 +100,41 @@ public final class NavQuery {
         }
     }
 
+    /**
+     * Query using a previously derived mesh. Mouse preview queries reuse the
+     * same snapshot/profile, so deriving the full mesh for every cursor move
+     * was the dominant cost.
+     */
+    public static Optional<Path3D> findWalkPath(
+        CollisionSource source,
+        AgentProfile profile,
+        ArrayList<InteractiveNavObject> objects,
+        NavPoint start,
+        NavPoint goal,
+        NavQueryOptions options,
+        NavMesh mesh
+    ) {
+        Objects.requireNonNull(source, "source cannot be null.");
+        Objects.requireNonNull(profile, "profile cannot be null.");
+        Objects.requireNonNull(objects, "objects cannot be null.");
+        Objects.requireNonNull(start, "start cannot be null.");
+        Objects.requireNonNull(goal, "goal cannot be null.");
+        Objects.requireNonNull(options, "options cannot be null.");
+        Objects.requireNonNull(mesh, "mesh cannot be null.");
+
+        var extraBoxes = new ArrayList<VoxelBox>();
+        var connectors = new ArrayList<NavConnector>();
+
+        for (var object : objects) {
+            extraBoxes.addAll(object.boxes(profile));
+            connectors.addAll(object.connectors(profile));
+        }
+
+        var world = new OverlayCollision(source, extraBoxes);
+
+        return findWalkPathWithMesh(world, mesh, profile, connectors, start, goal, options, new long[3]);
+    }
+
     private static Optional<Path3D> findWalkPathInSource(
         CollisionSource source,
         AgentProfile profile,
@@ -119,6 +154,19 @@ public final class NavQuery {
 
         LOGGER.debug("Nav walk derive done: surfaces={} connections={}", mesh.surfaces().getAllSurfaces().size(), mesh.adjacency().size());
 
+        return findWalkPathWithMesh(source, mesh, profile, connectors, start, goal, options, stageNs);
+    }
+
+    private static Optional<Path3D> findWalkPathWithMesh(
+        CollisionSource source,
+        NavMesh mesh,
+        AgentProfile profile,
+        ArrayList<NavConnector> connectors,
+        NavPoint start,
+        NavPoint goal,
+        NavQueryOptions options,
+        long[] stageNs
+    ) {
         var nodes = new ArrayList<NavPoint>();
 
         nodes.add(start);

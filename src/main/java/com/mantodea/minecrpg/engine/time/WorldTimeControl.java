@@ -3,6 +3,7 @@ package com.mantodea.minecrpg.engine.time;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.GameRules;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraft.server.MinecraftServer;
 
 public final class WorldTimeControl {
     private WorldTimeControl() {}
@@ -29,7 +30,7 @@ public final class WorldTimeControl {
     private static void disable(
         GameRules rules,
         GameRules.Key<GameRules.BooleanValue> key,
-        net.minecraft.server.MinecraftServer server
+        MinecraftServer server
     ) {
         var rule = rules.getRule(key);
 

@@ -16,7 +16,16 @@
     "ItemEntityRendererMixin",
     "EntityOutlineMixin",
     "PickupPacketDebugMixin",
-    "TouchNMotionPocketDelayMixin"
+    "TouchNMotionPocketDelayMixin",
+    "AnimationStackAccessor",
+    "ModelPartAccessor",
+    "ModelPartMixin",
+    "EmfModelPartVanillaAccessor",
+    "EmfAnimationRendererMixin",
+    "EmfAnimationHandlerPauseMixin",
+    "EmfAsmAnimationPauseMixin",
+    "BetterCombatAdjustmentMixin",
+    "BetterCombatPoseMixin"
   ],
   "injectors": {
     "defaultRequire": 1

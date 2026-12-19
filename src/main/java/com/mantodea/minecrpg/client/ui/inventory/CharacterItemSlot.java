@@ -1,5 +1,6 @@
 package com.mantodea.minecrpg.client.ui.inventory;
 
+import com.mantodea.minecrpg.MineCrpg;
 import com.lowdragmc.lowdraglib2.gui.texture.SpriteTexture;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
@@ -17,6 +18,8 @@ public final class CharacterItemSlot extends ItemSlot {
     private static final float ITEM_SIZE = SIZE - ITEM_INSET * 2.0F;
 
     private Runnable rightClickHandler;
+
+    private static long lastDebugAt;
 
     public CharacterItemSlot() {
         super();
@@ -38,6 +41,19 @@ public final class CharacterItemSlot extends ItemSlot {
         var value = getValue();
         var hovered = isHover() || isSelfOrChildHover();
         var drawSlotOverlay = value.isEmpty() || !getSlotStyle().showSlotOverlayOnlyEmpty();
+
+        if (!value.isEmpty() && System.currentTimeMillis() - lastDebugAt >= 500) {
+            lastDebugAt = System.currentTimeMillis();
+            MineCrpg.LOGGER.info(
+                "[MineCrpg-CharUIDebug] slot item={} isHover={} selfOrChildHover={} hovered={} pos=({},{})",
+                value.getItem(),
+                isHover(),
+                isSelfOrChildHover(),
+                isHover() || isSelfOrChildHover(),
+                getPositionX(),
+                getPositionY()
+            );
+        }
 
         if (value.isEmpty() && !hovered && !drawSlotOverlay)
             return;

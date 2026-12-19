@@ -12,6 +12,8 @@ import com.mantodea.minecrpg.client.inventory.ManagedInventoryStore;
 
 import dev.vfyjxf.taffy.style.FlexDirection;
 import net.minecraft.client.Minecraft;
+import dev.vfyjxf.taffy.style.AlignItems;
+import java.util.function.IntConsumer;
 
 public final class ManagedInventoryElement extends UIElement {
     private static final UUID EMPTY_OWNER = new UUID(0L, 0L);
@@ -22,16 +24,16 @@ public final class ManagedInventoryElement extends UIElement {
 
     private final List<ItemSlot> itemSlots = new ArrayList<>();
 
-    private java.util.function.IntConsumer slotRightClickHandler;
+    private IntConsumer slotRightClickHandler;
 
     public ManagedInventoryElement() {
         layout(layout -> layout
             .flexDirection(FlexDirection.COLUMN)
-            .alignItems(dev.vfyjxf.taffy.style.AlignItems.FLEX_START)
+            .alignItems(AlignItems.FLEX_START)
         );
     }
 
-    public ManagedInventoryElement setSlotRightClickHandler(java.util.function.IntConsumer handler) {
+    public ManagedInventoryElement setSlotRightClickHandler(IntConsumer handler) {
         this.slotRightClickHandler = handler;
         return this;
     }
@@ -80,7 +82,7 @@ public final class ManagedInventoryElement extends UIElement {
                 .width(columns * CharacterItemSlot.SIZE)
                 .height(CharacterItemSlot.SIZE)
                 .flexDirection(FlexDirection.ROW)
-                .alignItems(dev.vfyjxf.taffy.style.AlignItems.CENTER)
+                .alignItems(AlignItems.CENTER)
             );
 
             var end = Math.min(start + columns, inventory.size());

@@ -11,7 +11,9 @@ import com.mantodea.minecrpg.navigation.geometry.NavPoint;
 import com.mantodea.minecrpg.navigation.query.Path3D;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.minecraft.client.multiplayer.ClientLevel;
 
 /**
  * Client-side executor for server-calculated combat paths. The server decides
@@ -26,6 +28,8 @@ public final class NpcAttackController {
     private int pendingEntityId = -1;
 
     private int pendingPathId;
+
+    private Vec3 pendingGroundTarget;
 
     private long approachStartedAt;
 
@@ -42,6 +46,20 @@ public final class NpcAttackController {
     public static void acceptServerPath(CombatPathPayload payload) {
         if (instance != null)
             instance.applyPath(payload);
+    }
+
+    public static void requestGroundAttack(ClientLevel level, Vec3 target) {
+        if (instance != null)
+            instance.requestGround(level, target);
+    }
+
+    private void requestGround(ClientLevel level, Vec3 target) {
+        if (level == null || target == null)
+            return;
+
+        cancel();
+        pendingGroundTarget = target;
+        pathfinding.walkTo(level, target);
     }
 
     private void request(NpcEntity npc) {
@@ -74,10 +92,20 @@ public final class NpcAttackController {
     }
 
     public void onClientTick(ClientTickEvent.Post event) {
+        var minecraft = Minecraft.getInstance();
+
+        if (pendingGroundTarget != null && minecraft.player != null) {
+            var dx = minecraft.player.getX() - pendingGroundTarget.x;
+            var dz = minecraft.player.getZ() - pendingGroundTarget.z;
+
+            if (dx * dx + dz * dz <= 0.36) {
+                pendingGroundTarget = null;
+                ActionNetwork.requestEmptyAttack();
+            }
+        }
+
         if (pendingEntityId < 0)
             return;
-
-        var minecraft = Minecraft.getInstance();
         var player = minecraft.player;
         var level = minecraft.level;
 
@@ -109,6 +137,7 @@ public final class NpcAttackController {
     private void cancel() {
         pendingEntityId = -1;
         pendingPathId = 0;
+        pendingGroundTarget = null;
         pathfinding.clear();
     }
 }

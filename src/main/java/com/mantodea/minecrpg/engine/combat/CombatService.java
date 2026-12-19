@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.ThreadLocalRandom;
 
 public final class CombatService {
     private final HashMap<String, CombatSession> sessions = new HashMap<>();
@@ -28,7 +29,7 @@ public final class CombatService {
         var session = new CombatSession(
             request.sessionId(),
             request.participants(),
-            java.util.concurrent.ThreadLocalRandom.current()
+            ThreadLocalRandom.current()
         );
 
         session.start();

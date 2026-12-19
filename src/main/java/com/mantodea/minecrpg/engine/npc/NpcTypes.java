@@ -27,15 +27,34 @@ public final class NpcTypes {
     public static final ResourceLocation VILLAGER_ID = ResourceLocation.fromNamespaceAndPath(ModInfo.MODID, "villager");
 
     public static final DeferredHolder<NpcType, NpcType> BANDIT = TYPES.register(
-        "bandit", () -> new NpcType(BANDIT_ID, "山贼")
+        "bandit",
+        () -> new NpcType(
+            BANDIT_ID,
+            "山贼",
+            NpcAnimationProfile.betterCombat(
+                ResourceLocation.fromNamespaceAndPath("bettercombat", "one_handed_slash_horizontal_right")
+            )
+        )
     );
 
     public static final DeferredHolder<NpcType, NpcType> GUARD = TYPES.register(
-        "guard", () -> new NpcType(GUARD_ID, "守卫")
+        "guard",
+        () -> new NpcType(
+            GUARD_ID,
+            "守卫",
+            NpcAnimationProfile.betterCombat(
+                ResourceLocation.fromNamespaceAndPath("bettercombat", "one_handed_slash_horizontal_right")
+            )
+        )
     );
 
     public static final DeferredHolder<NpcType, NpcType> VILLAGER = TYPES.register(
-        "villager", () -> new NpcType(VILLAGER_ID, "村民")
+        "villager",
+        () -> new NpcType(
+            VILLAGER_ID,
+            "村民",
+            NpcAnimationProfile.vanillaMob(ResourceLocation.withDefaultNamespace("villager"))
+        )
     );
 
     private NpcTypes() {}

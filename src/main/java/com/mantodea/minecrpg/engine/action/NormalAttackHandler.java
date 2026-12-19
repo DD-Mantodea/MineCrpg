@@ -1,15 +1,20 @@
 package com.mantodea.minecrpg.engine.action;
 
-import com.mantodea.minecrpg.engine.combat.CombatantState;
+import com.mantodea.minecrpg.engine.combat.DamageResolver;
+import java.util.ArrayList;
 
 /**
- * Minimal normal melee attack handler. Range and target state are validated
- * here; presentation and networking consume the returned ActionResult.
+ * Minimal normal melee attack handler. Range, target state and line of sight
+ * are validated here; damage is resolved per segment and then applied once.
  */
 public final class NormalAttackHandler {
     public static final double MELEE_RANGE = 1.5;
 
     private NormalAttackHandler() {}
+
+    public static double meleeRange() {
+        return MELEE_RANGE;
+    }
 
     public static ActionResult execute(ActionDefinition action, ActionContext context) {
         if (!(context instanceof CombatActionContext combat))
@@ -24,7 +29,7 @@ public final class NormalAttackHandler {
         if (!target.canTakeTurn())
             return ActionResult.failed("Target cannot be attacked");
 
-        if (combat.distance() > MELEE_RANGE)
+        if (combat.distance() > combat.actionRange())
             return ActionResult.failed("Target is out of range");
 
         if (!combat.lineOfSight())
@@ -39,8 +44,13 @@ public final class NormalAttackHandler {
         if (total < target.ac())
             return ActionResult.missed();
 
-        var damage = Math.max(0, combat.damage());
+        var segments = combat.damageSegments();
+
+        if (segments.isEmpty())
+            return ActionResult.failed("Action has no damage segments");
+
+        var damage = DamageResolver.resolve(new ArrayList<>(segments), combat.damageMultipliers());
         target.applyDamage(damage);
-        return ActionResult.hit(damage);
+        return ActionResult.hit(damage, segments);
     }
 }

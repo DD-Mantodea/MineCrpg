@@ -1,6 +1,7 @@
 package com.mantodea.minecrpg.engine.action;
 
 import com.mantodea.minecrpg.engine.combat.MinecraftCombatBridge;
+import com.mantodea.minecrpg.engine.combat.TurnModeService;
 import com.mantodea.minecrpg.engine.npc.NpcEntity;
 
 import net.minecraft.resources.ResourceLocation;
@@ -18,6 +19,44 @@ public final class ActionNetwork {
             ActionRequestPayload.STREAM_CODEC,
             ActionNetwork::handleRequest
         );
+        event.registrar("1").playToServer(
+            TurnModePayload.TYPE,
+            TurnModePayload.STREAM_CODEC,
+            ActionNetwork::handleTurnMode
+        );
+        event.registrar("1").playToServer(
+            TurnMovementPayload.TYPE,
+            TurnMovementPayload.STREAM_CODEC,
+            ActionNetwork::handleSpendMovement
+        );
+    }
+
+    private static void handleTurnMode(TurnModePayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (!payload.active() && MinecraftCombatBridge.activeSessionCount() > 0)
+                return;
+
+            TurnModeService.setActive(payload.active());
+
+            if (payload.active() && context.player() instanceof ServerPlayer player)
+                TurnModeService.resetAll(player.server.getPlayerList().getPlayers());
+        });
+    }
+
+    private static void handleSpendMovement(TurnMovementPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (context.player() instanceof ServerPlayer player && payload.cost() > 0.0)
+                TurnModeService.spendMovement(player.getUUID(), payload.cost());
+        });
+    }
+
+    public static void requestSpendMovement(double cost) {
+        if (cost > 0.0)
+            PacketDistributor.sendToServer(new TurnMovementPayload(cost));
+    }
+
+    public static void requestTurnMode(boolean active) {
+        PacketDistributor.sendToServer(new TurnModePayload(active));
     }
 
     public static void request(ResourceLocation actionId, int targetEntityId) {
@@ -28,10 +67,20 @@ public final class ActionNetwork {
         PacketDistributor.sendToServer(new ActionRequestPayload(actionId, targetEntityId, Math.max(0, pathId)));
     }
 
+    public static void requestEmptyAttack() {
+        request(ActionDefinitions.NORMAL_ATTACK_ID, -1, 0);
+    }
+
     private static void handleRequest(ActionRequestPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player))
                 return;
+
+            if (payload.targetEntityId() == -1) {
+                if (ActionDefinitions.NORMAL_ATTACK_ID.equals(payload.actionId()))
+                    MinecraftCombatBridge.executeEmptyAttack(player);
+                return;
+            }
 
             var entity = player.level().getEntity(payload.targetEntityId());
 

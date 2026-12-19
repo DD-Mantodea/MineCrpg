@@ -44,6 +44,8 @@ public final class PartySidebarHud implements ModularHudLayer, HudInputTarget {
 
     private static final ResourceLocation TEAMMATE_BORDER_TEXTURE = texture("border_teammate.png");
 
+    private static final ResourceLocation BORDER_HOVER_TEXTURE = texture("border_hover.png");
+
     private ModularUI modularUI;
 
     private ScrollerView scroller;
@@ -86,7 +88,21 @@ public final class PartySidebarHud implements ModularHudLayer, HudInputTarget {
         if (minecraft.player != null && minecraft.level != null)
             syncPlayers(minecraft);
 
-        ModularHudLayer.super.render(graphics, deltaTracker);
+        var guiX = toGuiX(minecraft);
+        var guiY = toGuiY(minecraft);
+        ui.refreshHoveredElement((float) guiX, (float) guiY);
+
+        for (var card : cards.values())
+            card.setHovered(card.root.isHover());
+
+        // Use the real cursor position; ModularHudLayer's default passes
+        // Integer.MAX_VALUE and clears the hovered element during drawing.
+        ui.getWidget().render(
+            graphics,
+            (int) Math.round(guiX),
+            (int) Math.round(guiY),
+            deltaTracker.getGameTimeDeltaPartialTick(false)
+        );
     }
 
     @Override
@@ -276,14 +292,30 @@ public final class PartySidebarHud implements ModularHudLayer, HudInputTarget {
         border.style(style -> style.background(SpriteTexture.of(TEAMMATE_BORDER_TEXTURE)));
         border.setAllowHitTest(false);
 
-        root.addChildren(background, portrait, border);
+        var hoverBorder = new UIElement();
+
+        hoverBorder.layout(layout -> layout
+            .positionType(TaffyPosition.ABSOLUTE)
+            .left(0)
+            .top(0)
+            .width(46)
+            .height(48)
+        );
+
+        hoverBorder.style(style -> style.background(
+            SpriteTexture.of(BORDER_HOVER_TEXTURE).setColor(0x80FFFFFF)
+        ));
+        hoverBorder.setDisplay(false);
+        hoverBorder.setAllowHitTest(false);
+
+        root.addChildren(background, portrait, border, hoverBorder);
 
         root.addEventListener(UIEvents.CLICK, event -> {
             if (event.button == 0)
                 onPortraitClicked(playerId);
         });
 
-        return new CardView(root, background, portrait, border);
+        return new CardView(root, background, portrait, border, hoverBorder);
     }
 
     private void onPortraitClicked(UUID playerId) {
@@ -312,8 +344,15 @@ public final class PartySidebarHud implements ModularHudLayer, HudInputTarget {
 
     @Override
     public boolean isMouseOver(double guiX, double guiY) {
-        return (header != null && header.isMouseOver((float) guiX, (float) guiY))
-            || (sidebar != null && sidebar.isMouseOver((float) guiX, (float) guiY));
+        if (header != null && header.isMouseOver((float) guiX, (float) guiY))
+            return true;
+
+        for (var card : cards.values()) {
+            if (card.root.isMouseOver((float) guiX, (float) guiY))
+                return true;
+        }
+
+        return false;
     }
 
     @Override
@@ -399,15 +438,34 @@ public final class PartySidebarHud implements ModularHudLayer, HudInputTarget {
 
         private final UIElement border;
 
+        private final UIElement hoverBorder;
+
         private ResourceLocation portraitLocation;
 
         private boolean self;
 
-        private CardView(UIElement root, UIElement background, UIElement portrait, UIElement border) {
+        private boolean hovered;
+
+        private CardView(
+            UIElement root,
+            UIElement background,
+            UIElement portrait,
+            UIElement border,
+            UIElement hoverBorder
+        ) {
             this.root = root;
             this.background = background;
             this.portrait = portrait;
             this.border = border;
+            this.hoverBorder = hoverBorder;
+        }
+
+        private void setHovered(boolean value) {
+            if (hovered == value)
+                return;
+
+            hovered = value;
+            hoverBorder.setDisplay(value);
         }
 
         private void setPortrait(ResourceLocation location) {

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Objects;
+import java.util.Map;
 
 public final class StatusTracker {
     private final HashMap<String, StatusState> statuses = new HashMap<>();
@@ -41,7 +42,7 @@ public final class StatusTracker {
     }
 
     public void tickRoundStart() {
-        for (Iterator<java.util.Map.Entry<String, StatusState>> iterator = statuses.entrySet().iterator(); iterator.hasNext();) {
+        for (Iterator<Map.Entry<String, StatusState>> iterator = statuses.entrySet().iterator(); iterator.hasNext();) {
             var entry = iterator.next();
 
             var state = entry.getValue();

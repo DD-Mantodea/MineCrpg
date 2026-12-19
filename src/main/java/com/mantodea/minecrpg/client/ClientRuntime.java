@@ -2,6 +2,7 @@ package com.mantodea.minecrpg.client;
 
 import com.mantodea.minecrpg.MineCrpg;
 import com.mantodea.minecrpg.camera.CameraSystem;
+import com.mantodea.minecrpg.client.animation.NpcAnimationClient;
 import com.mantodea.minecrpg.client.input.CameraInputHandler;
 import com.mantodea.minecrpg.client.input.MouseClickRouter;
 import com.mantodea.minecrpg.client.input.MouseTargetingHandler;
@@ -16,6 +17,7 @@ import com.mantodea.minecrpg.client.navigation.NpcAttackController;
 import com.mantodea.minecrpg.client.render.ClientNavMeshRenderer;
 import com.mantodea.minecrpg.client.render.ClientPathRenderer;
 import com.mantodea.minecrpg.client.render.MouseTargetRenderer;
+import com.mantodea.minecrpg.client.render.TargetModeRenderer;
 import com.mantodea.minecrpg.client.session.ClientSessionState;
 import com.mantodea.minecrpg.engine.character.CharacterSyncStore;
 import com.mantodea.minecrpg.engine.combat.CombatHudStore;
@@ -72,13 +74,24 @@ public final class ClientRuntime {
 
         new VanillaInputHandler(sessionState);
 
-        mouseTargetingHandler = new MouseTargetingHandler(cameraSystem, sessionState, new MouseClickRouter(interactionHandler, pathfindingHandler));
+        mouseTargetingHandler = new MouseTargetingHandler(cameraSystem, sessionState, new MouseClickRouter(interactionHandler, pathfindingHandler), pathfindingHandler);
 
         new MouseTargetRenderer(mouseTargetingHandler);
 
         new ClientPathRenderer(pathState);
 
+        new TargetModeRenderer();
+
         new ClientWorldHandler(this);
+    }
+
+    /**
+     * Stop path following immediately (action targeting must not continue
+     * walking while entering target selection).
+     */
+    public void stopMovement() {
+        pathfindingHandler.clear();
+        movementHandler.clear();
     }
 
     public CameraSystem getCameraSystem() {
@@ -124,6 +137,9 @@ public final class ClientRuntime {
         cameraSystem.onWorldLeave();
 
         CombatHudStore.clear();
+
+        NpcAnimationClient.clear();
+
 
         CharacterSyncStore.clear();
 

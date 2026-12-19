@@ -35,6 +35,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.lwjgl.glfw.GLFW;
 import top.theillusivec4.curios.api.CuriosApi;
+import net.minecraft.world.entity.player.Inventory;
 
 public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
     public static final CharacterSheetUi INSTANCE = new CharacterSheetUi();
@@ -54,6 +55,14 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
     private double lastDragX;
 
     private double lastDragY;
+
+    private double lastPointerX;
+
+    private double lastPointerY;
+
+    private boolean pointerPressed;
+
+    private long lastHoverDebugAt;
 
     private CharacterSheetUi() {}
 
@@ -114,8 +123,6 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
 
         if (instance.open && instance.appliedRevision != CharacterSyncStore.revision())
             instance.rebuild();
-
-        instance.tickDrag();
     }
 
     @Override
@@ -153,6 +160,10 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
             && !activeContextMenu.isMouseOver((float) guiX, (float) guiY))
             activeContextMenu.hideMenu();
 
+        pointerPressed = true;
+        lastPointerX = guiX;
+        lastPointerY = guiY;
+
         if (button == 0 && CharacterPanelDragController.isDragHandle(guiX, guiY)) {
             CharacterPanelDragController.setDragging(true);
             lastDragX = guiX;
@@ -169,6 +180,8 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
     public boolean mouseReleased(double guiX, double guiY, int button) {
         if (!open)
             return false;
+
+        pointerPressed = false;
 
         if (button == 0)
             CharacterPanelDragController.setDragging(false);
@@ -238,8 +251,64 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
             return;
 
         validModularUI(ui);
+        updatePointerInput(ui);
         root.setDisplay(open);
-        ModularHudLayer.super.render(graphics, deltaTracker);
+
+        // ModularHudLayer always passes Integer.MAX_VALUE as the mouse
+        // position, which makes ModularUI clear its hovered element during
+        // the draw pass. Render with the real cursor coordinates instead.
+        var guiX = HudInteraction.toGuiX(Minecraft.getInstance());
+        var guiY = HudInteraction.toGuiY(Minecraft.getInstance());
+        ui.getWidget().render(
+            graphics,
+            (int) Math.round(guiX),
+            (int) Math.round(guiY),
+            deltaTracker.getGameTimeDeltaPartialTick(false)
+        );
+    }
+
+    private void updatePointerInput(ModularUI ui) {
+        var minecraft = Minecraft.getInstance();
+        var guiX = HudInteraction.toGuiX(minecraft);
+        var guiY = HudInteraction.toGuiY(minecraft);
+
+        if (CharacterPanelDragController.isDragging()) {
+            tickDrag();
+            lastPointerX = guiX;
+            lastPointerY = guiY;
+            return;
+        }
+
+        // Refresh hover on every render frame, not only on click/scroll.
+        ui.refreshHoveredElement((float) guiX, (float) guiY);
+        ui.getWidget().mouseMoved(guiX, guiY);
+
+        var now = System.currentTimeMillis();
+
+        if (now - lastHoverDebugAt >= 500) {
+            lastHoverDebugAt = now;
+            var hovered = ui.getLastHoveredElement();
+            MineCrpg.LOGGER.info(
+                "[MineCrpg-CharUIDebug] pointer=({},{}) hovered={} hoveredClass={} panel=({},{})",
+                String.format("%.1f", guiX),
+                String.format("%.1f", guiY),
+                hovered == null ? "null" : hovered.getId(),
+                hovered == null ? "null" : hovered.getClass().getSimpleName(),
+                CharacterPanelDragController.panelLeft(),
+                CharacterPanelDragController.panelTop()
+            );
+        }
+
+        if (pointerPressed && GLFW.glfwGetMouseButton(
+            minecraft.getWindow().getWindow(), GLFW.GLFW_MOUSE_BUTTON_LEFT
+        ) == GLFW.GLFW_PRESS) {
+            var dx = guiX - lastPointerX;
+            var dy = guiY - lastPointerY;
+            ui.getWidget().mouseDragged(guiX, guiY, GLFW.GLFW_MOUSE_BUTTON_LEFT, dx, dy);
+        }
+
+        lastPointerX = guiX;
+        lastPointerY = guiY;
     }
 
     private ModularUI buildModularUi() {
@@ -568,7 +637,7 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
     private static void bindVanilla(
         UI ui,
         String elementId,
-        net.minecraft.world.entity.player.Inventory inventory,
+        Inventory inventory,
         int inventoryIndex,
         String emptyIcon
     ) {

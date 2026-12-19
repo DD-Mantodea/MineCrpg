@@ -10,6 +10,8 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import com.mantodea.minecrpg.engine.action.ActionNetwork;
+import net.minecraft.world.phys.Vec3;
 
 public final class ClientMovementHandler {
     private final ClientPathState pathState;
@@ -25,6 +27,8 @@ public final class ClientMovementHandler {
     private Path3D activePath;
 
     private long consumedRevision = -1;
+
+    private Vec3 lastChargedPosition;
 
     public ClientMovementHandler(ClientPathState pathState, ClientSessionState session) {
         this.pathState = pathState;
@@ -51,6 +55,7 @@ public final class ClientMovementHandler {
         activePath = null;
 
         consumedRevision = -1;
+        lastChargedPosition = null;
 
         walkFollower.reset();
 
@@ -84,6 +89,8 @@ public final class ClientMovementHandler {
                 endMovement(player);
 
             activePath = null;
+            lastChargedPosition = null;
+            pathState.clearPath();
 
             return;
         }
@@ -99,6 +106,7 @@ public final class ClientMovementHandler {
             activePath = path;
 
             consumedRevision = revision;
+            lastChargedPosition = player.position();
 
             walkFollower.start(path);
 
@@ -109,6 +117,8 @@ public final class ClientMovementHandler {
 
         if (activePath == null)
             return;
+
+        chargeMovementProgress(player);
 
         if (player.isDeadOrDying() || !player.isAlive()) {
             endMovement(player);
@@ -126,6 +136,8 @@ public final class ClientMovementHandler {
                 endMovement(player);
 
                 activePath = null;
+                lastChargedPosition = null;
+                pathState.clearPath();
             }
 
             return;
@@ -137,6 +149,32 @@ public final class ClientMovementHandler {
             endMovement(player);
 
             activePath = null;
+            lastChargedPosition = null;
+            pathState.clearPath();
         }
+    }
+
+    private void chargeMovementProgress(LocalPlayer player) {
+        if (!TurnMovementRules.isTurnModeActive() || pathState.isServerIssued()) {
+            lastChargedPosition = player.position();
+            return;
+        }
+
+        if (lastChargedPosition == null) {
+            lastChargedPosition = player.position();
+            return;
+        }
+
+        var current = player.position();
+
+        var dx = current.x - lastChargedPosition.x;
+        var dy = current.y - lastChargedPosition.y;
+        var dz = current.z - lastChargedPosition.z;
+        var distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+        lastChargedPosition = current;
+
+        if (distance > 1.0E-4)
+            ActionNetwork.requestSpendMovement(distance);
     }
 }

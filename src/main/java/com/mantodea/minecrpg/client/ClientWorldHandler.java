@@ -20,6 +20,8 @@ public final class ClientWorldHandler {
 
     private ClientLevel currentLevel;
 
+    private boolean navReady;
+
     public ClientWorldHandler(ClientRuntime runtime) {
         this.runtime = runtime;
 
@@ -53,6 +55,7 @@ public final class ClientWorldHandler {
         runtime.onWorldLeave();
 
         currentLevel = null;
+        navReady = false;
     }
 
     @SubscribeEvent
@@ -82,13 +85,17 @@ public final class ClientWorldHandler {
 
             cameraViewController.activate();
 
-            navWorldInitializer.initialize(level, minecraft.player);
-
             runtime.getSessionState().activate();
 
             currentLevel = level;
+            navReady = false;
 
             return;
+        }
+
+        if (!navReady && navWorldInitializer.isReady(level, minecraft.player)) {
+            navWorldInitializer.initialize(level, minecraft.player);
+            navReady = true;
         }
 
         if (currentLevel != level) {

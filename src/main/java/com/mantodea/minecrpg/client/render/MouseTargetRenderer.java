@@ -1,6 +1,7 @@
 package com.mantodea.minecrpg.client.render;
 
 import com.mantodea.minecrpg.client.input.MouseTargetingHandler;
+import com.mantodea.minecrpg.client.targeting.TargetMode;
 import com.mantodea.minecrpg.interaction.block.BlockInteractions;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -34,7 +35,7 @@ public final class MouseTargetRenderer {
 
         var minecraft = Minecraft.getInstance();
 
-        if (minecraft.level == null)
+        if (minecraft.level == null || TargetMode.isActive())
             return;
 
         var handler = targetingHandler;
@@ -48,7 +49,7 @@ public final class MouseTargetRenderer {
         var bufferSource = minecraft.renderBuffers().bufferSource();
         var consumer = bufferSource.getBuffer(RenderType.lines());
 
-        handler.getGroundTarget(minecraft.level).ifPresent(position -> renderGroundRing(consumer, poseStack, position, new Color(80, 200, 255, 150)));
+        handler.getGroundTarget(minecraft.level).ifPresent(position -> renderGroundRing(consumer, poseStack, position, new Color(245, 245, 245, 210)));
 
         bufferSource.endBatch(RenderType.lines());
 

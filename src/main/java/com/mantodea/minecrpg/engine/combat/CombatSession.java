@@ -214,21 +214,18 @@ public final class CombatSession {
         return ActionRuntime.execute(action, actor.actionCounts(), new HashMap<>(), handler, context);
     }
 
-    public boolean canSpendMovement(CombatantState actor, int cost) {
-        if (!isActive() || actor == null || cost < 0)
+    /**
+     * Combat only controls whose turn group may act. Movement itself belongs
+     * to turn mode and is not stored in the combat session.
+     */
+    public boolean canActNow(CombatantState actor) {
+        if (!isActive() || actor == null)
             return false;
 
         if (!begunMembers.contains(actor.id()) && !beginTurn(actor))
             return false;
 
-        return isCurrentActor(actor.id()) && actor.movementBudget().remaining() >= cost;
-    }
-
-    public boolean spendMovement(CombatantState actor, int cost) {
-        if (!canSpendMovement(actor, cost))
-            return false;
-
-        return actor.movementBudget().spend(cost);
+        return isCurrentActor(actor.id());
     }
 
     private boolean isCurrentActor(String id) {

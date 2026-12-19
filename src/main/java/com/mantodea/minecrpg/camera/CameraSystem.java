@@ -3,6 +3,7 @@ package com.mantodea.minecrpg.camera;
 import java.util.Objects;
 import java.util.Optional;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.Entity;
 
 public final class CameraSystem {
     private final CameraConfig config;
@@ -39,7 +40,7 @@ public final class CameraSystem {
         return true;
     }
 
-    public void followEntity(net.minecraft.world.entity.Entity entity) {
+    public void followEntity(Entity entity) {
         if (state == null || controller == null || entity == null)
             return;
 

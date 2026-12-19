@@ -22,14 +22,6 @@ public final class CombatHudStore {
                 return;
 
             snapshot = next;
-
-            MineCrpg.LOGGER.info(
-                "[MineCrpg-CombatHUD] recv active={} session={} round={} order={}",
-                next.active,
-                next.sessionId,
-                next.round,
-                next.order == null ? 0 : next.order.size()
-            );
         } catch (RuntimeException exception) {
             MineCrpg.LOGGER.warn("[MineCrpg-CombatHUD] failed to decode snapshot", exception);
         }

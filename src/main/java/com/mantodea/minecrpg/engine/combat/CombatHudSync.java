@@ -3,6 +3,7 @@ package com.mantodea.minecrpg.engine.combat;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.UUID;
+import java.util.UUID;
 
 import com.google.gson.Gson;
 import com.mantodea.minecrpg.MineCrpg;
@@ -15,7 +16,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class CombatHudSync {
     private static final Gson GSON = new Gson();
 
-    private static final int SYNC_INTERVAL_TICKS = 5;
+    private static final int SYNC_INTERVAL_TICKS = 1;
 
     private static int tickCounter;
 
@@ -37,8 +38,31 @@ public final class CombatHudSync {
     private static CombatHudSnapshot capture(MinecraftServer server) {
         var session = MinecraftCombatBridge.firstActiveSession();
 
-        if (session == null)
-            return CombatHudSnapshot.inactive();
+        if (session == null) {
+            var inactive = CombatHudSnapshot.inactive();
+            inactive.turnModeActive = TurnModeService.isActive();
+
+            if (inactive.turnModeActive) {
+                for (var player : server.getPlayerList().getPlayers()) {
+                    var entry = new CombatHudEntry(
+                        player.getStringUUID(),
+                        player.getGameProfile().getName(),
+                        "PARTY",
+                        (int) player.getHealth(),
+                        (int) player.getMaxHealth(),
+                        false,
+                        true,
+                        (int) Math.floor(TurnModeService.remainingMovement(player.getUUID())),
+                        1,
+                        1
+                    );
+                    entry.movementRemaining = TurnModeService.remainingMovement(player.getUUID());
+                    inactive.order.add(entry);
+                }
+            }
+
+            return inactive;
+        }
 
         var view = CombatViewFactory.snapshot(session);
         var currentIds = new HashSet<>(view.currentGroup());
@@ -53,11 +77,29 @@ public final class CombatHudSync {
                 combatant.maxHp(),
                 combatant.dying(),
                 currentIds.contains(combatant.id()),
-                combatant.movementRemaining()
+                0,
+                combatant.majorActions(),
+                combatant.minorActions()
             ));
+            entries.get(entries.size() - 1).movementRemaining = movementFor(server, combatant.id());
         }
 
-        return new CombatHudSnapshot(view.sessionId(), view.round(), view.active(), entries);
+        var snapshot = new CombatHudSnapshot(view.sessionId(), view.round(), view.active(), entries);
+        snapshot.turnModeActive = true;
+        return snapshot;
+    }
+
+    private static double movementFor(MinecraftServer server, String id) {
+        try {
+            var uuid = UUID.fromString(id);
+            var player = server.getPlayerList().getPlayer(uuid);
+
+            if (player != null)
+                return TurnModeService.remainingMovement(uuid);
+        } catch (IllegalArgumentException ignored) {
+        }
+
+        return TurnModeService.BASE_MOVEMENT;
     }
 
     private static String nameFor(MinecraftServer server, String id, boolean dying) {
@@ -95,13 +137,5 @@ public final class CombatHudSync {
             return;
 
         lastLoggedSignature = signature;
-
-        MineCrpg.LOGGER.info(
-            "[MineCrpg-CombatHUD] send active={} session={} round={} order={}",
-            snapshot.active,
-            snapshot.sessionId,
-            snapshot.round,
-            snapshot.order.size()
-        );
     }
 }

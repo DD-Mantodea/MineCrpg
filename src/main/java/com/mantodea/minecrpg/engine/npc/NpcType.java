@@ -11,12 +11,28 @@ public final class NpcType {
 
     private final String displayName;
 
+    private final NpcAnimationProfile animationProfile;
+
     public NpcType(ResourceLocation id, String displayName) {
+        this(
+            id,
+            displayName,
+            NpcAnimationProfile.betterCombat(
+                ResourceLocation.fromNamespaceAndPath("bettercombat", "one_handed_slash_horizontal_right")
+            )
+        );
+    }
+
+    public NpcType(ResourceLocation id, String displayName, NpcAnimationProfile animationProfile) {
         if (id == null || displayName == null || displayName.isBlank())
             throw new IllegalArgumentException("NPC type id and display name are required");
 
+        if (animationProfile == null)
+            throw new IllegalArgumentException("NPC animation profile is required");
+
         this.id = id;
         this.displayName = displayName;
+        this.animationProfile = animationProfile;
     }
 
     public ResourceLocation id() {
@@ -25,5 +41,9 @@ public final class NpcType {
 
     public String displayName() {
         return displayName;
+    }
+
+    public NpcAnimationProfile animationProfile() {
+        return animationProfile;
     }
 }

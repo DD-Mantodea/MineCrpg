@@ -12,14 +12,72 @@ public final class ClientPathState {
 
     private Path3D path;
 
+    private boolean serverIssued;
+
     private long revision;
 
     private ArrayList<Vec3> points = new ArrayList<>();
 
     private int trimOffset;
 
+    private Path3D previewPath;
+
+    private long previewRevision;
+
+    private ArrayList<Vec3> previewPoints = new ArrayList<>();
+
+    public void applyPreview(Path3D path) {
+        previewPath = path;
+        previewRevision++;
+        previewPoints.clear();
+
+        for (var point : path.points())
+            previewPoints.add(new Vec3(point.x() / 16.0, point.y() / 16.0 + PATH_OFFSET, point.z() / 16.0));
+    }
+
+    public void clearPreview() {
+        previewPath = null;
+        previewRevision++;
+        previewPoints.clear();
+    }
+
+    public long getPreviewRevision() {
+        return previewRevision;
+    }
+
+    public Optional<Path3D> getPreviewPath() {
+        return Optional.ofNullable(previewPath);
+    }
+
+    public ArrayList<Vec3> getPreviewDisplayPoints(Vec3 playerPosition) {
+        var result = new ArrayList<Vec3>();
+
+        if (previewPoints.isEmpty())
+            return result;
+
+        if (playerPosition != null) {
+            var current = new Vec3(playerPosition.x, playerPosition.y + PATH_OFFSET, playerPosition.z);
+
+            if (current.distanceToSqr(previewPoints.get(0)) > 1.0E-6)
+                result.add(current);
+        }
+
+        result.addAll(previewPoints);
+        return result;
+    }
+
+    public boolean isServerIssued() {
+        return serverIssued;
+    }
+
+    public void applyServerPath(Path3D path) {
+        apply(path);
+        serverIssued = true;
+    }
+
     public void apply(Path3D path) {
         this.path = path;
+        serverIssued = false;
 
         revision++;
 
@@ -31,14 +89,20 @@ public final class ClientPathState {
             points.add(new Vec3(point.x() / 16.0, point.y() / 16.0 + PATH_OFFSET, point.z() / 16.0));
     }
 
-    public void clear() {
+    public void clearPath() {
         path = null;
+        serverIssued = false;
 
         revision++;
 
         trimOffset = 0;
 
         points.clear();
+    }
+
+    public void clear() {
+        clearPath();
+        clearPreview();
     }
 
     public Optional<Path3D> getPath() {

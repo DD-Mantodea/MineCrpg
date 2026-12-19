@@ -37,6 +37,9 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.entity.LivingEntity;
 
 import net.neoforged.neoforge.client.ClientHooks;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.world.entity.HumanoidArm;
 
 public final class PortraitRenderService {
     private static final int WIDTH = 256;
@@ -44,6 +47,8 @@ public final class PortraitRenderService {
     private static final int HEIGHT = 256;
 
     private static final HashMap<UUID, PortraitEntry> CACHE = new HashMap<>();
+
+    private static final HashMap<UUID, PortraitEntry> WIDE_CACHE = new HashMap<>();
 
     private static final HashMap<UUID, ResourceLocation> NPC_CACHE = new HashMap<>();
 
@@ -56,12 +61,33 @@ public final class PortraitRenderService {
         var entry = CACHE.get(player.getUUID());
 
         if (entry == null || !entry.appearanceMatches(player)) {
-            entry = render(player);
+            entry = render(player, 1.36F, 0.75F);
 
             if (entry == null)
                 return null;
 
             CACHE.put(player.getUUID(), entry);
+        }
+
+        return entry.location();
+    }
+
+    /**
+     * Larger framing of the same player portrait used by the action bar:
+     * same model, facing, lighting and background rules, but zoomed out so
+     * more of the body is visible.
+     */
+    @Nullable
+    public static ResourceLocation getWidePortrait(AbstractClientPlayer player) {
+        var entry = WIDE_CACHE.get(player.getUUID());
+
+        if (entry == null || !entry.appearanceMatches(player)) {
+            entry = render(player, 1.28F, 0.68F);
+
+            if (entry == null)
+                return null;
+
+            WIDE_CACHE.put(player.getUUID(), entry);
         }
 
         return entry.location();
@@ -88,11 +114,12 @@ public final class PortraitRenderService {
 
     public static void clear() {
         CACHE.clear();
+        WIDE_CACHE.clear();
         NPC_CACHE.clear();
     }
 
     @Nullable
-    private static PortraitEntry render(AbstractClientPlayer player) {
+    private static PortraitEntry render(AbstractClientPlayer player, float framingScale, float focusHeight) {
         var minecraft = Minecraft.getInstance();
 
         RenderTarget target = new TextureTarget(WIDTH, HEIGHT, true, true);
@@ -145,7 +172,7 @@ public final class PortraitRenderService {
 
             var graphics = new GuiGraphics(minecraft, minecraft.renderBuffers().bufferSource());
 
-            var renderer = getRenderer(minecraft, player.getSkin().model() == net.minecraft.client.resources.PlayerSkin.Model.SLIM);
+            var renderer = getRenderer(minecraft, player.getSkin().model() == PlayerSkin.Model.SLIM);
 
             graphics.pose().pushPose();
 
@@ -157,13 +184,16 @@ public final class PortraitRenderService {
 
             graphics.pose().translate(WIDTH / 2.0F, HEIGHT - 2.0F * unit, 50.0F);
 
-            // Head-and-neck portrait framing: zoom in on the upper part of the model.
-            var portraitScale = 44.0F * unit * 1.36F;
+            // Head-and-neck portrait framing. The wide variant passes a
+            // smaller framing scale to show more of the body.
+            var portraitScale = 44.0F * unit * framingScale;
 
             graphics.pose().scale(portraitScale, portraitScale, -portraitScale);
 
-            // Fixed focus at the head/neck area, independent of the player's pose.
-            graphics.pose().translate(0.0F, player.getBbHeight() * 0.75F, 0.0F);
+            // Focus point along the body. Sidebar portraits focus on the head
+            // (0.75); the wide action-bar portrait focuses lower to include
+            // more torso.
+            graphics.pose().translate(0.0F, player.getBbHeight() * focusHeight, 0.0F);
 
             graphics.pose().mulPose(new Quaternionf().rotateZ((float) Math.PI));
 
@@ -272,7 +302,7 @@ public final class PortraitRenderService {
             dispatcher.setRenderShadow(false);
 
             @SuppressWarnings({"rawtypes", "unchecked"})
-            var rawRenderer = (net.minecraft.client.renderer.entity.EntityRenderer) renderer;
+            var rawRenderer = (EntityRenderer) renderer;
             rawRenderer.render(entity, 0.0F, 1.0F, graphics.pose(), graphics.bufferSource(), 15728880);
 
             graphics.flush();
@@ -329,7 +359,7 @@ public final class PortraitRenderService {
     private record PortraitEntry(
         ResourceLocation location,
         ResourceLocation skinTexture,
-        net.minecraft.world.entity.HumanoidArm mainArm,
+        HumanoidArm mainArm,
         UUID playerId
     ) {
         private boolean appearanceMatches(AbstractClientPlayer player) {

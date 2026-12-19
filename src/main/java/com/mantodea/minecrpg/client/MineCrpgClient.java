@@ -1,8 +1,11 @@
 package com.mantodea.minecrpg.client;
 
 import com.mantodea.minecrpg.MineCrpg;
+import com.mantodea.minecrpg.client.animation.AnimationTickHud;
+import com.mantodea.minecrpg.client.animation.ClientAnimationDispatcher;
 import com.mantodea.minecrpg.client.navigation.NpcAttackController;
 import com.mantodea.minecrpg.client.render.NpcEntityRenderer;
+import com.mantodea.minecrpg.animation.EntityAnimationPayload;
 import com.mantodea.minecrpg.client.ui.character.CharacterSheetUi;
 import com.mantodea.minecrpg.client.ui.hud.HudInteraction;
 import com.mantodea.minecrpg.client.ui.character.PlayerPreviewElement;
@@ -38,6 +41,8 @@ public final class MineCrpgClient {
 
         modEventBus.addListener(MineCrpgClient::registerPayloadHandlers);
 
+        NeoForge.EVENT_BUS.addListener(ClientAnimationDispatcher::onClientTick);
+
         NeoForge.EVENT_BUS.addListener(PartySidebarCommands::register);
 
         NeoForge.EVENT_BUS.addListener(CharacterSheetUi::onClientTick);
@@ -64,6 +69,11 @@ public final class MineCrpgClient {
             CombatPathPayload.STREAM_CODEC,
             (payload, context) -> context.enqueueWork(() -> NpcAttackController.acceptServerPath(payload))
         );
+        event.registrar("1").playToClient(
+            EntityAnimationPayload.TYPE,
+            EntityAnimationPayload.STREAM_CODEC,
+            (payload, context) -> context.enqueueWork(() -> ClientAnimationDispatcher.handle(payload))
+        );
     }
 
     private static void registerGuiLayers(RegisterGuiLayersEvent event) {
@@ -85,6 +95,11 @@ public final class MineCrpgClient {
         event.registerAboveAll(
             ResourceLocation.fromNamespaceAndPath(MineCrpg.MODID, "character_sheet"),
             CharacterSheetUi.INSTANCE
+        );
+
+        event.registerAboveAll(
+            ResourceLocation.fromNamespaceAndPath(MineCrpg.MODID, "animation_tick_debug"),
+            AnimationTickHud.INSTANCE
         );
     }
     

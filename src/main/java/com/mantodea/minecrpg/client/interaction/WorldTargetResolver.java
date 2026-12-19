@@ -72,11 +72,10 @@ public final class WorldTargetResolver {
         NpcEntity nearest = null;
         var nearestDistance = Double.MAX_VALUE;
 
-        for (var npc : level.getEntitiesOfClass(
-            NpcEntity.class,
-            player.getBoundingBox().inflate(8.0),
-            NpcEntity::isAlive
-        )) {
+        for (var entity : level.entitiesForRendering()) {
+            if (!(entity instanceof NpcEntity npc) || !npc.isAlive())
+                continue;
+
             var hit = npc.getBoundingBox().inflate(0.15).clip(start, end);
 
             if (hit.isEmpty())
@@ -112,11 +111,10 @@ public final class WorldTargetResolver {
 
         rayDirection = rayDirection.scale(1.0 / rayLength);
 
-        for (var item : level.getEntitiesOfClass(
-            ItemEntity.class,
-            player.getBoundingBox().inflate(8.0),
-            entity -> entity.isAlive() && !entity.getItem().isEmpty()
-        )) {
+        for (var entity : level.entitiesForRendering()) {
+            if (!(entity instanceof ItemEntity item) || !item.isAlive() || item.getItem().isEmpty())
+                continue;
+
             var center = item.getBoundingBox().getCenter();
             var toCenter = center.subtract(start);
             var alongRay = toCenter.dot(rayDirection);

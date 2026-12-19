@@ -14,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
+import com.mantodea.minecrpg.MineCrpg;
 
 /**
  * Server-authoritative walk path calculation for combat approach.
@@ -68,7 +69,7 @@ public final class ServerCombatNavigation {
         var result = path.get();
         var cost = Math.max(0, (int) Math.ceil(result.actionPoints()));
 
-        com.mantodea.minecrpg.MineCrpg.LOGGER.info(
+        MineCrpg.LOGGER.info(
             "[MineCrpg-CombatNav] path player={} target={} points={} length={} cost={} ms={}",
             player.getUUID(),
             target.getUUID(),

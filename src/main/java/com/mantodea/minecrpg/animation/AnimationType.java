@@ -5,5 +5,8 @@ package com.mantodea.minecrpg.animation;
  * depending on the installed animation backend.
  */
 public enum AnimationType {
-    PICKUP_ITEM
+    PICKUP_ITEM,
+    ATTACK,
+    HIT,
+    CUSTOM
 }

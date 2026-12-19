@@ -20,7 +20,6 @@ public final class CombatViewFactory {
                 participant.ac(),
                 participant.actionCounts().majorActions(),
                 participant.actionCounts().minorActions(),
-                participant.movementBudget().remaining(),
                 participant.isDying(),
                 participant.statuses().size()
             ));

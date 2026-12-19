@@ -14,6 +14,7 @@ import com.mantodea.minecrpg.engine.character.CharacterNetwork;
 import com.mantodea.minecrpg.engine.character.CharacterSync;
 import com.mantodea.minecrpg.engine.combat.CombatHudNetwork;
 import com.mantodea.minecrpg.engine.combat.CombatHudSync;
+import com.mantodea.minecrpg.engine.combat.ServerDelayedTasks;
 import com.mantodea.minecrpg.engine.npc.NpcEntities;
 import com.mantodea.minecrpg.engine.npc.NpcTypes;
 import com.mantodea.minecrpg.engine.time.WorldTimeControl;
@@ -64,6 +65,7 @@ public class MineCrpg {
         NeoForge.EVENT_BUS.addListener(WorldTimeControl::onServerTick);
 
         NeoForge.EVENT_BUS.addListener(CombatHudSync::onServerTick);
+        NeoForge.EVENT_BUS.addListener(ServerDelayedTasks::onServerTick);
     }
 
     private static ActionRegistry createActions() {

@@ -5,24 +5,33 @@ import java.util.HashMap;
 import java.util.List;
 
 import com.mantodea.minecrpg.MineCrpg;
+import com.mantodea.minecrpg.animation.AnimationService;
+import com.mantodea.minecrpg.animation.AnimationType;
+import com.mantodea.minecrpg.animation.PlayerAnimationSelection;
 import com.mantodea.minecrpg.engine.action.ActionDefinitions;
 import com.mantodea.minecrpg.engine.action.ActionRuntime;
 import com.mantodea.minecrpg.engine.action.CombatActionContext;
 import com.mantodea.minecrpg.navigation.server.ServerCombatNavigation;
 import com.mantodea.minecrpg.navigation.query.Path3D;
 import com.mantodea.minecrpg.engine.action.NormalAttackHandler;
+import com.mantodea.minecrpg.engine.action.PlayerActionLoadout;
 import com.mantodea.minecrpg.engine.character.CharacterRules;
 import com.mantodea.minecrpg.engine.character.CharacterService;
 import com.mantodea.minecrpg.engine.npc.NpcEntity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
+import com.mantodea.minecrpg.engine.action.BonusDamageCollector;
+import com.mantodea.minecrpg.engine.action.ResolvedAction;
+import com.mantodea.minecrpg.engine.character.CharacterProfile;
+import net.minecraft.world.entity.LivingEntity;
 
 public final class MinecraftCombatBridge {
     private static final CombatService COMBAT_SERVICE = new CombatService();
@@ -74,6 +83,11 @@ public final class MinecraftCombatBridge {
                 participants
             ));
 
+            // Combat is not the owner of turn mode; it only forces turn mode on
+            // and prevents leaving it while the encounter is active.
+            TurnModeService.setActive(true);
+            TurnModeService.resetAll(player.server.getPlayerList().getPlayers());
+
             player.sendSystemMessage(Component.literal("Combat started: " + session.id()));
 
             return true;
@@ -88,8 +102,9 @@ public final class MinecraftCombatBridge {
 
         var session = findSession(player, enemy);
         var distance = player.distanceTo(enemy);
+        var attackRange = PlayerActionLoadout.primaryNormalAttack(player).range();
 
-        if (distance <= NormalAttackHandler.MELEE_RANGE) {
+        if (distance <= attackRange) {
             var cost = CombatPathStore.consume(player.getUUID(), enemy.getId(), pathId);
 
             if (cost < 0) {
@@ -104,7 +119,7 @@ public final class MinecraftCombatBridge {
         if (session != null) {
             var playerState = findCombatant(session, player.getStringUUID());
 
-            if (playerState == null || !session.canSpendMovement(playerState, 0)) {
+            if (playerState == null || !session.canActNow(playerState)) {
                 player.sendSystemMessage(Component.literal("尚未轮到你行动"));
                 return;
             }
@@ -123,7 +138,8 @@ public final class MinecraftCombatBridge {
         if (session != null) {
             var playerState = findCombatant(session, player.getStringUUID());
 
-            if (playerState == null || !session.canSpendMovement(playerState, path.movementCost())) {
+            if (playerState == null || !session.canActNow(playerState)
+                || TurnModeService.remainingMovement(player.getUUID()) + 1.0E-6 < path.movementCost()) {
                 CombatPathStore.clear(player.getUUID());
                 player.sendSystemMessage(Component.literal("移动力不足"));
                 return;
@@ -164,10 +180,168 @@ public final class MinecraftCombatBridge {
         if (player == null || enemy == null || !enemy.isAlive())
             return false;
 
+        var attack = PlayerActionLoadout.primaryNormalAttack(player);
+
+        if (!preflightNormalAttack(player, enemy, attack, movementCost))
+            return false;
+
+        if (attack.hitTick() > 0) {
+            triggerAttackAnimation(player, attack);
+            // TickTask#getTick is an absolute server tick, not a delay.
+            var nowTick = player.server.getTickCount();
+            var dueTick = nowTick + attack.hitTick();
+            MineCrpg.LOGGER.info(
+                "[MineCrpg-AttackDebug] schedule player={} attack={} hitTick={} nowTick={} dueTick={}",
+                player.getName().getString(),
+                attack.id(),
+                attack.hitTick(),
+                nowTick,
+                dueTick
+            );
+            ServerDelayedTasks.schedule(player.server, attack.hitTick(), () -> {
+                var actualTick = player.server.getTickCount();
+                MineCrpg.LOGGER.info(
+                    "[MineCrpg-AttackDebug] impact player={} dueTick={} actualTick={} delta={}",
+                    player.getName().getString(),
+                    dueTick,
+                    actualTick,
+                    actualTick - dueTick
+                );
+                if (enemy.isAlive() && !player.isRemoved())
+                    executeNormalAttackNow(player, enemy, movementCost, attack);
+            });
+            return true;
+        }
+
+        triggerAttackAnimation(player, attack);
+        return executeNormalAttackNow(player, enemy, movementCost, attack);
+    }
+
+    public static void executeEmptyAttack(ServerPlayer player) {
+        if (player == null || player.isRemoved())
+            return;
+
+        var attack = PlayerActionLoadout.primaryNormalAttack(player);
+        var definition = MineCrpg.actions().get(attack.id()).orElse(null);
+
+        if (definition == null || MineCrpg.actions().handler(attack.id()).isEmpty())
+            return;
+
+        var session = findSessionForPlayer(player);
+        CombatantState state = session == null ? null : findCombatant(session, player.getStringUUID());
+
+        if (session != null && (state == null || !session.canActNow(state)
+            || !state.actionCounts().canSpend(definition.majorCost(), definition.minorCost())))
+            return;
+
+        triggerAttackAnimation(player, attack);
+        var dueTick = player.server.getTickCount() + Math.max(0, attack.hitTick());
+
+        if (attack.hitTick() > 0) {
+            ServerDelayedTasks.schedule(player.server, attack.hitTick(), () -> {
+                if (!player.isRemoved())
+                    spendEmptyAttack(player, attack.id());
+            });
+        } else {
+            spendEmptyAttack(player, attack.id());
+        }
+    }
+
+    private static void spendEmptyAttack(ServerPlayer player, ResourceLocation attackId) {
+        var session = findSessionForPlayer(player);
+
+        if (session == null)
+            return;
+
+        var state = findCombatant(session, player.getStringUUID());
+        var definition = MineCrpg.actions().get(attackId).orElse(null);
+
+        if (state != null && definition != null && session.isActive())
+            state.actionCounts().spend(definition.majorCost(), definition.minorCost());
+    }
+
+    private static CombatSession findSessionForPlayer(ServerPlayer player) {
+        for (var session : COMBAT_SERVICE.activeSessions()) {
+            if (findCombatant(session, player.getStringUUID()) != null)
+                return session;
+        }
+
+        return null;
+    }
+
+    private static boolean preflightNormalAttack(
+        ServerPlayer player,
+        NpcEntity enemy,
+        ResolvedAction attack,
+        int movementCost
+    ) {
+        if (MineCrpg.actions().handler(attack.id()).isEmpty()) {
+            player.sendSystemMessage(Component.literal("该攻击行动没有处理器"));
+            return false;
+        }
+
         var session = findSession(player, enemy);
 
         if (session == null) {
-            if (player.distanceTo(enemy) > NormalAttackHandler.MELEE_RANGE) {
+            if (player.distanceTo(enemy) > attack.range()) {
+                player.sendSystemMessage(Component.literal("目标不在攻击范围内"));
+                return false;
+            }
+
+            if (!hasLineOfSight(player, enemy)) {
+                player.sendSystemMessage(Component.literal("视线被障碍物阻挡"));
+                return false;
+            }
+
+            return true;
+        }
+
+        var playerState = findCombatant(session, player.getStringUUID());
+        var enemyState = findCombatant(session, enemy.getStringUUID());
+
+        if (playerState == null || enemyState == null)
+            return false;
+
+        if (player.distanceTo(enemy) > attack.range()) {
+            player.sendSystemMessage(Component.literal("目标不在攻击范围内"));
+            return false;
+        }
+
+        if (!hasLineOfSight(player, enemy)) {
+            player.sendSystemMessage(Component.literal("视线被障碍物阻挡"));
+            return false;
+        }
+
+        if (!session.canActNow(playerState)) {
+            player.sendSystemMessage(Component.literal("尚未轮到你行动"));
+            return false;
+        }
+
+        if (movementCost > 0 && TurnModeService.remainingMovement(player.getUUID()) + 1.0E-6 < movementCost) {
+            player.sendSystemMessage(Component.literal("移动力不足"));
+            return false;
+        }
+
+        var definition = MineCrpg.actions().get(attack.id()).orElse(null);
+
+        if (definition == null || !playerState.actionCounts().canSpend(definition.majorCost(), definition.minorCost())) {
+            player.sendSystemMessage(Component.literal("行动资源不足"));
+            return false;
+        }
+
+        return true;
+    }
+
+    private static boolean executeNormalAttackNow(
+        ServerPlayer player,
+        NpcEntity enemy,
+        int movementCost,
+        ResolvedAction attack
+    ) {
+        var session = findSession(player, enemy);
+
+        if (session == null) {
+            if (player.distanceTo(enemy) > attack.range()) {
                 player.sendSystemMessage(Component.literal("目标不在攻击范围内"));
                 return false;
             }
@@ -200,7 +374,7 @@ public final class MinecraftCombatBridge {
                 return false;
             }
 
-            var damage = Math.max(1, 1 + CharacterRules.modifier(profile.body));
+            var random = RandomSource.create();
             var context = CombatActionContext.create(
                 profile,
                 "body",
@@ -208,13 +382,15 @@ public final class MinecraftCombatBridge {
                 temporaryPlayer,
                 temporaryEnemy,
                 player.distanceTo(enemy),
-                damage,
-                RandomSource.create(),
-                lineOfSight
+                damageSegments(player, profile, attack, random),
+                new HashMap<>(),
+                random,
+                lineOfSight,
+                attack.range()
             );
             var result = ActionRuntime.execute(
                 MineCrpg.actions(),
-                ActionDefinitions.NORMAL_ATTACK_ID,
+                attack.id(),
                 temporaryPlayer.actionCounts(),
                 new HashMap<>(),
                 context
@@ -242,6 +418,9 @@ public final class MinecraftCombatBridge {
                 result.hit() ? "普通攻击命中，伤害 " + result.damage() : "普通攻击未命中"
             ));
 
+            if (result.hit())
+                AnimationService.trigger(enemy, AnimationType.HIT, null);
+
             return true;
         }
 
@@ -251,7 +430,7 @@ public final class MinecraftCombatBridge {
         if (playerState == null || enemyState == null)
             return false;
 
-        if (player.distanceTo(enemy) > NormalAttackHandler.MELEE_RANGE) {
+        if (player.distanceTo(enemy) > attack.range()) {
             player.sendSystemMessage(Component.literal("目标不在攻击范围内"));
             return false;
         }
@@ -264,16 +443,14 @@ public final class MinecraftCombatBridge {
         }
 
         if (movementCost > 0) {
-            if (!session.canSpendMovement(playerState, movementCost)) {
+            if (!TurnModeService.spendMovement(player.getUUID(), movementCost)) {
                 player.sendSystemMessage(Component.literal("移动力不足"));
                 return false;
             }
-
-            session.spendMovement(playerState, movementCost);
         }
 
         var profile = CharacterService.ensureFixed(player);
-        var damage = Math.max(1, 1 + CharacterRules.modifier(profile.body));
+        var random = RandomSource.create();
         var context = CombatActionContext.create(
             profile,
             "body",
@@ -281,14 +458,17 @@ public final class MinecraftCombatBridge {
             playerState,
             enemyState,
             player.distanceTo(enemy),
-            damage,
-            RandomSource.create(),
-            lineOfSight
+            damageSegments(player, profile, attack, random),
+            new HashMap<>(),
+            random,
+            lineOfSight,
+            attack.range()
         );
+        var handler = MineCrpg.actions().handler(attack.id()).orElse(NormalAttackHandler::execute);
         var result = session.executeAction(
             playerState,
-            ActionDefinitions.normalAttack(),
-            NormalAttackHandler::execute,
+            MineCrpg.actions().getOrThrow(attack.id()),
+            handler,
             context
         );
 
@@ -298,7 +478,52 @@ public final class MinecraftCombatBridge {
                 : "普通攻击失败：" + result.message()
         ));
 
+        if (result.success() && result.hit())
+            AnimationService.trigger(enemy, AnimationType.HIT, null);
+
         return result.success();
+    }
+
+    private static void triggerAttackAnimation(
+        ServerPlayer player,
+        ResolvedAction attack
+    ) {
+        var animationId = attack.animation() != null
+            ? attack.animation()
+            : PlayerAnimationSelection.normalAttack(player);
+        AnimationService.trigger(player, AnimationType.ATTACK, animationId);
+    }
+
+    private static List<DamageSegment> damageSegments(
+        ServerPlayer player,
+        CharacterProfile profile,
+        ResolvedAction attack,
+        RandomSource random
+    ) {
+        var segments = new ArrayList<DamageSegment>();
+        var components = attack.damage();
+
+        for (var component : components)
+            segments.add(new DamageSegment(component.evaluate(random), component.damageType()));
+
+        var bodyBonus = Math.max(0, CharacterRules.modifier(profile.body));
+
+        if (bodyBonus > 0) {
+            var type = components.isEmpty() ? "physical" : components.get(0).damageType();
+            segments.add(new DamageSegment(bodyBonus, type));
+        }
+
+        var bonuses = BonusDamageCollector.collect(
+            player,
+            player.getMainHandItem(),
+            attack,
+            segments
+        );
+
+        for (var bonus : bonuses)
+            segments.add(new DamageSegment(bonus.evaluate(random), bonus.damageType()));
+
+        return segments;
     }
 
     private static boolean hasLineOfSight(ServerPlayer player, NpcEntity enemy) {
@@ -380,11 +605,11 @@ public final class MinecraftCombatBridge {
             COMBAT_SERVICE.finish(session.id());
     }
 
-    private static int maxHp(net.minecraft.world.entity.LivingEntity entity) {
+    private static int maxHp(LivingEntity entity) {
         return Math.max(1, (int) Math.ceil(entity.getAttributeValue(Attributes.MAX_HEALTH)));
     }
 
-    private static int ac(net.minecraft.world.entity.LivingEntity entity) {
+    private static int ac(LivingEntity entity) {
         return 9 + (int) Math.floor(entity.getAttributeValue(Attributes.ARMOR));
     }
 }

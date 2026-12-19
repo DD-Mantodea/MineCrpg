@@ -8,7 +8,6 @@ public record CombatantView(
     int ac,
     int majorActions,
     int minorActions,
-    int movementRemaining,
     boolean dying,
     int statusCount
 ) {}

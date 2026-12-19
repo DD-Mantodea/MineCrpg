@@ -15,6 +15,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 import java.util.Collection;
+import com.mojang.brigadier.CommandDispatcher;
+import net.minecraft.commands.CommandSourceStack;
 
 public final class CharacterCommands {
     private CharacterCommands() {}
@@ -57,7 +59,7 @@ public final class CharacterCommands {
     }
 
     private static void registerGive(
-        com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack> dispatcher,
+        CommandDispatcher<CommandSourceStack> dispatcher,
         CommandBuildContext buildContext
     ) {
         dispatcher.register(
@@ -87,7 +89,7 @@ public final class CharacterCommands {
     }
 
     private static int give(
-        net.minecraft.commands.CommandSourceStack source,
+        CommandSourceStack source,
         ItemInput item,
         Collection<ServerPlayer> targets,
         int count
