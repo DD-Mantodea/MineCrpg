@@ -11,10 +11,10 @@ import com.mantodea.minecrpg.engine.combat.DamageSegment;
 
 import net.minecraft.util.RandomSource;
 
-/**
- * Combat action context. Damage is a list of segments so one action can deal
- * multiple damage types and equipment can append further segments.
- */
+
+
+
+
 public record CombatActionContext(
     CombatantState actor,
     CombatantState target,

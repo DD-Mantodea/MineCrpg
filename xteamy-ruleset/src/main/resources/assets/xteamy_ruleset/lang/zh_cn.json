@@ -1,5 +1,7 @@
 {
   "xteamy_ruleset.race.half_elf": "半高精灵",
+  "xteamy_ruleset.attribute.test_attribute.name": "测试属性",
+  "xteamy_ruleset.attribute.test_attribute.description": "仅用于属性定义 API 测试，当前没有 NeoForge 映射",
   "minecrpg.npc.bandit": "山贼",
   "minecrpg.npc.guard": "守卫",
   "minecrpg.npc.villager": "村民"

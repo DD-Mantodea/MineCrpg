@@ -2,10 +2,10 @@ package com.mantodea.minecrpg.client.ui.component;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
-/**
- * Reusable drag-position state for an absolutely positioned UI panel.
- * Each panel owns its own controller instead of sharing static coordinates.
- */
+
+
+
+
 public final class PanelDragController {
     private final int width;
 

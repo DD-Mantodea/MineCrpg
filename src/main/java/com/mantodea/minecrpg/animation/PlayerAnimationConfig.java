@@ -17,11 +17,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.loading.FMLPaths;
 
-/**
- * User-editable player animation overrides. The file is created at
- * config/minecrpg-animations.json. Missing entries fall through to Better
- * Combat weapon attributes and built-in item-type defaults.
- */
+
+
+
+
+
 public final class PlayerAnimationConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
@@ -35,11 +35,11 @@ public final class PlayerAnimationConfig {
         public Map<String, String> weaponAnimations = new LinkedHashMap<>();
     }
 
-    /**
-     * Normal attacks are weapon-specific. The action type only tells the
-     * renderer that an attack is happening; it must never override the weapon
-     * animation with one shared ATTACK animation.
-     */
+    
+
+
+
+
     public static Optional<ResourceLocation> weaponAnimationFor(ItemStack stack) {
         if (stack == null || stack.isEmpty())
             return Optional.empty();

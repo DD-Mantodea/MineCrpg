@@ -2,10 +2,10 @@ package com.mantodea.minecrpg.engine.npc;
 
 import net.minecraft.resources.ResourceLocation;
 
-/**
- * Data-only NPC type descriptor. Types are registered in the NeoForge
- * registry through {@link NpcTypes}, not hardcoded as an enum.
- */
+
+
+
+
 public final class NpcType {
     private final ResourceLocation id;
 

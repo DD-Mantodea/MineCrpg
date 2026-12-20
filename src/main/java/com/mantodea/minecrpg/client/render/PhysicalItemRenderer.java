@@ -9,10 +9,10 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 
-/**
- * Adapted from CreativeMD's ItemPhysic client renderer.
- * Keeps ground items flat while giving airborne items their physical rotation.
- */
+
+
+
+
 public final class PhysicalItemRenderer {
     private static long lastFrameNanos = System.nanoTime();
 
@@ -58,7 +58,7 @@ public final class PhysicalItemRenderer {
             entity.setXRot(0.0f);
         }
 
-        // Equivalent to ItemPhysic's ground-item offset.
+        
         pose.translate(0.0f, 0.0f, -0.04f);
 
         if (isGui3d) {

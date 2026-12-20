@@ -84,8 +84,8 @@ public final class MinecraftCombatBridge {
                 participants
             ));
 
-            // Combat forces turn mode on and builds the turn order from the
-            // combatants; it does not own movement or action-point state.
+            
+            
             TurnModeService.startCombat(player.server, session);
 
             player.sendSystemMessage(Component.literal("Combat started: " + session.id()));
@@ -187,7 +187,7 @@ public final class MinecraftCombatBridge {
 
         if (attack.hitTick() > 0) {
             triggerAttackAnimation(player, attack);
-            // TickTask#getTick is an absolute server tick, not a delay.
+            
             var nowTick = player.server.getTickCount();
             var dueTick = nowTick + attack.hitTick();
             MineCrpg.LOGGER.info(
@@ -401,8 +401,8 @@ public final class MinecraftCombatBridge {
                 return false;
             }
 
-            // Combat starts only after the attack action has completed. The
-            // standalone hit is then carried into the new encounter state.
+            
+            
             if (!startEncounter(enemy, player))
                 return false;
 

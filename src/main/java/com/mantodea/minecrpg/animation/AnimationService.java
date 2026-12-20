@@ -10,11 +10,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/**
- * Gameplay-facing animation dispatcher. Gameplay code requests an animation
- * type; concrete backends decide whether it is rendered by vanilla, EMF or an
- * installed animation mod.
- */
+
+
+
+
+
 public final class AnimationService {
     private static final Map<AnimationType, AnimationBackend> BACKENDS =
         new EnumMap<>(AnimationType.class);
@@ -48,10 +48,10 @@ public final class AnimationService {
         play(player, AnimationType.PICKUP_ITEM, new AnimationContext(itemEntityId, amount));
     }
 
-    /**
-     * Code-triggered animation for any entity, including NPCs. Selection of
-     * EMF / Player Extension / Better Combat is performed on the client.
-     */
+    
+
+
+
     public static void trigger(Entity entity, AnimationType type, ResourceLocation animationId) {
         if (entity == null || type == null || entity.level().isClientSide)
             return;

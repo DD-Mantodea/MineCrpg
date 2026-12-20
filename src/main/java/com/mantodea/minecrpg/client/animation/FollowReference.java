@@ -3,10 +3,10 @@ package com.mantodea.minecrpg.client.animation;
 import net.minecraft.client.model.geom.ModelPart;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Captures the driven torso pose before the pack writes and keeps it stable
- * while non-driven parts follow the torso.
- */
+
+
+
+
 public final class FollowReference {
     private final ModelPart torso;
 

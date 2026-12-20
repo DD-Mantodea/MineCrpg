@@ -20,10 +20,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * Port of EPC's Better Combat adjustment hook: keep the legs on the resource
- * pack and reduce the huge body tilt added by Better Combat during attacks.
- */
+
+
+
+
 @Mixin(value = AdjustmentModifier.class, remap = false)
 public abstract class BetterCombatAdjustmentMixin {
     @Unique

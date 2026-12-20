@@ -1,6 +1,8 @@
 package com.mantodea.xteamy.ruleset.client;
 
 import com.mantodea.minecrpg.client.ui.hud.HudInteraction;
+import com.mantodea.minecrpg.client.ui.hud.HudLayerOrder;
+import com.mantodea.minecrpg.client.ui.hud.HudLayerRegistry;
 import com.mantodea.xteamy.ruleset.XTeamYRuleset;
 import com.mantodea.xteamy.ruleset.client.ui.ActionBarHud;
 import com.mantodea.xteamy.ruleset.client.ui.CharacterSheetUi;
@@ -8,32 +10,31 @@ import com.mantodea.xteamy.ruleset.client.ui.CombatTurnOrderHud;
 import com.mantodea.xteamy.ruleset.client.ui.PartySidebarHud;
 
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 
-@EventBusSubscriber(modid = XTeamYRuleset.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+
 public final class XTeamYClientEvents {
     private XTeamYClientEvents() {}
 
-    @SubscribeEvent
-    public static void registerGuiLayers(RegisterGuiLayersEvent event) {
-        event.registerAboveAll(
+    public static void registerHudLayers() {
+        HudLayerRegistry.register(
             ResourceLocation.fromNamespaceAndPath(XTeamYRuleset.MODID, "party_sidebar"),
-            PartySidebarHud.INSTANCE
+            PartySidebarHud.INSTANCE,
+            HudLayerOrder.CONTENT
         );
-        event.registerAboveAll(
+        HudLayerRegistry.register(
             ResourceLocation.fromNamespaceAndPath(XTeamYRuleset.MODID, "combat_turn_order"),
-            CombatTurnOrderHud.INSTANCE
+            CombatTurnOrderHud.INSTANCE,
+            HudLayerOrder.CONTENT
         );
-        event.registerAboveAll(
+        HudLayerRegistry.register(
             ResourceLocation.fromNamespaceAndPath(XTeamYRuleset.MODID, "combat_action_bar"),
-            ActionBarHud.INSTANCE
+            ActionBarHud.INSTANCE,
+            HudLayerOrder.CONTENT
         );
-        event.registerAboveAll(
+        HudLayerRegistry.register(
             ResourceLocation.fromNamespaceAndPath(XTeamYRuleset.MODID, "character_sheet"),
-            CharacterSheetUi.INSTANCE
+            CharacterSheetUi.INSTANCE,
+            HudLayerOrder.CONTENT
         );
 
         HudInteraction.register(PartySidebarHud.INSTANCE);

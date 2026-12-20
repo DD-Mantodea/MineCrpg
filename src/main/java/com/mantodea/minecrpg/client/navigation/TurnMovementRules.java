@@ -5,10 +5,10 @@ import com.mantodea.minecrpg.navigation.query.Path3D;
 
 import net.minecraft.client.Minecraft;
 
-/**
- * Client-side query helper for the turn-mode movement budget. Combat snapshots
- * provide the exact remaining value; non-combat turn mode uses the base 6.
- */
+
+
+
+
 public final class TurnMovementRules {
     private static final double DEFAULT_MOVEMENT = 9.0;
 

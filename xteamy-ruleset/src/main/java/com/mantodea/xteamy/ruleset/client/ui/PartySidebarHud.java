@@ -98,8 +98,8 @@ public final class PartySidebarHud implements ModularHudLayer, HudInputTarget {
         for (var card : cards.values())
             card.setHovered(card.root.isHover());
 
-        // Use the real cursor position; ModularHudLayer's default passes
-        // Integer.MAX_VALUE and clears the hovered element during drawing.
+        
+        
         ui.getWidget().render(
             graphics,
             (int) Math.round(guiX),

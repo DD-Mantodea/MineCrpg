@@ -54,10 +54,10 @@ public final class ActionRegistry {
         return Optional.empty();
     }
 
-    /**
-     * Resolve presentation and range defaults through the parent chain.
-     * Costs remain explicit on the concrete action.
-     */
+    
+
+
+
     public ResolvedAction resolve(ResourceLocation id) {
         Objects.requireNonNull(id, "id cannot be null");
 

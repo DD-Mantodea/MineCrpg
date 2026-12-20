@@ -73,9 +73,9 @@ public final class NavMeshDeriver {
             if (!box.standableTop() || box.maxY() != level)
                 continue;
 
-            // The path center must be over the support itself. Merely touching a
-            // narrow support (for example an iron bar) with the edge of the
-            // footprint is not enough: a smoothed path could then slide off it.
+            
+            
+            
             if (containsPoint(box, x, z)) {
                 supported = true;
 

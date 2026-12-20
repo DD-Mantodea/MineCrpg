@@ -15,11 +15,11 @@ public final class ClientNavWorldInitializer {
         this.runtime = runtime;
     }
 
-    /**
-     * The scan reads client chunks directly. It must not run until every chunk
-     * touched by the scan volume is actually present, otherwise unloaded
-     * chunks are read as air and the resulting navigation snapshot is empty.
-     */
+    
+
+
+
+
     public boolean isReady(ClientLevel level, Player player) {
         var pos = player.blockPosition();
         var minChunkX = (pos.getX() - HORIZONTAL_RADIUS) >> 4;

@@ -5,10 +5,10 @@ import java.util.List;
 
 import net.minecraft.resources.ResourceLocation;
 
-/**
- * Flattened action after walking its parent chain. Consumers use this instead
- * of re-implementing inheritance rules.
- */
+
+
+
+
 public record ResolvedAction(
     ResourceLocation id,
     String kind,

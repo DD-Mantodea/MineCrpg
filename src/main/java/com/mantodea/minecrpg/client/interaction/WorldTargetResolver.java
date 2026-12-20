@@ -40,7 +40,7 @@ public final class WorldTargetResolver {
         if (item != null) {
             var itemDistance = rayStart.distanceTo(item.getBoundingBox().getCenter());
 
-            // A flat item is visually in front of the ground block it rests on.
+            
             if (chosen == null || itemDistance <= chosenDistance + 0.75) {
                 chosen = WorldInteractables.item(item);
                 chosenDistance = itemDistance;

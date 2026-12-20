@@ -24,10 +24,10 @@ import traben.entity_model_features.models.IEMFModel;
 import traben.entity_model_features.models.parts.EMFModelPartRoot;
 import traben.entity_model_features.models.parts.EMFModelPartVanilla;
 
-/**
- * EMF / Player Animator arbitration adapted from EPC's EMFCompat.
- * Only Player Animator sources are relevant to MineCrpg.
- */
+
+
+
+
 public final class EmfAnimationCompat {
     private static final PlayerBodyPart[] LEGS = {PlayerBodyPart.LEFT_LEG, PlayerBodyPart.RIGHT_LEG};
 

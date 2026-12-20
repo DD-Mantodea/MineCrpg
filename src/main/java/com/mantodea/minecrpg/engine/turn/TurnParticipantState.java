@@ -2,10 +2,10 @@ package com.mantodea.minecrpg.engine.turn;
 
 import com.mantodea.minecrpg.engine.runtime.ActionCounts;
 
-/**
- * Per-turn resources only. Character HP, AC, status and identity live in the
- * character object, not here.
- */
+
+
+
+
 public final class TurnParticipantState {
     private static final double MOVEMENT_EPSILON = 0.25;
 

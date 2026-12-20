@@ -5,11 +5,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
 
-/**
- * Touch'n Motion normally waits 2 seconds after the last pickup before playing
- * its pocket gesture. MineCrpg shortens that startup delay while keeping the
- * authored gesture and its timing intact.
- */
+
+
+
+
+
 @Mixin(targets = "strm.touchnmotion.pocket.PocketStash")
 public abstract class TouchNMotionPocketDelayMixin {
     @ModifyConstant(

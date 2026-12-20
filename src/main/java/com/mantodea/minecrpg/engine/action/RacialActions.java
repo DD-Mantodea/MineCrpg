@@ -6,10 +6,10 @@ import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 import com.mantodea.minecrpg.engine.character.CharacterSyncStore;
 
-/**
- * Race -> default normal attack action. Rulesets register their mappings;
- * the framework only provides the unchanged generic fallback.
- */
+
+
+
+
 public final class RacialActions {
     private static final Map<String, ResourceLocation> DEFAULTS = new HashMap<>();
 

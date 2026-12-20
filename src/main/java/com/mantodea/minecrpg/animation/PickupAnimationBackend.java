@@ -5,11 +5,11 @@ import com.mantodea.minecrpg.MineCrpg;
 import net.minecraft.network.protocol.game.ClientboundTakeItemEntityPacket;
 import net.minecraft.server.level.ServerPlayer;
 
-/**
- * Sends the vanilla take-item packet. Touch'n Motion (a required client
- * prerequisite) observes this packet and plays its pickup/pocket gesture on
- * top of the EMF player model.
- */
+
+
+
+
+
 public final class PickupAnimationBackend {
     private PickupAnimationBackend() {}
 

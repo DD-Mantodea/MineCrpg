@@ -16,11 +16,11 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 
-/**
- * LDLib2 debug HUD showing the current animation tick above the local
- * player's head. The label is a real LDLib2 element and is positioned by
- * the projected screen coordinate each frame.
- */
+
+
+
+
+
 public final class AnimationTickHud implements ModularHudLayer {
     public static final AnimationTickHud INSTANCE = new AnimationTickHud();
 

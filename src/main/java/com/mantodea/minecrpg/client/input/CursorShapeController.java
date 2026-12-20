@@ -4,10 +4,10 @@ import org.lwjgl.glfw.GLFW;
 
 import net.minecraft.client.Minecraft;
 
-/**
- * Switches the OS cursor to a hand while the world hover target is
- * interactable, and restores the default arrow otherwise.
- */
+
+
+
+
 public final class CursorShapeController {
     private static long handCursor;
 

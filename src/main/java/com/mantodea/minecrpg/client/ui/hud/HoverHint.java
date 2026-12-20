@@ -1,10 +1,10 @@
 package com.mantodea.minecrpg.client.ui.hud;
 
-/**
- * A control-local hover feedback attached to the control rectangle. The
- * overlay computes the final screen position, so individual controls do not
- * duplicate text size/clamping math.
- */
+
+
+
+
+
 public record HoverHint(
     String text,
     int controlLeft,

@@ -7,13 +7,13 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.fml.ModList;
 
-/**
- * Compatibility policy between Player Extension and Better Combat.
- *
- * <p>Better Combat owns attack animation playback when it is installed; other
- * player states remain on the Player Extension/EMF route so both stacks do not
- * fight over the same arm channels.</p>
- */
+
+
+
+
+
+
+
 public final class AnimationRouteSelector {
     private AnimationRouteSelector() {}
 

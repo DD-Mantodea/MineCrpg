@@ -19,10 +19,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.loading.FMLPaths;
 
-/**
- * Item definitions: granted actions plus item-level bonus damage. Bonus damage
- * belongs to the item/effect, never to the action definition.
- */
+
+
+
+
 public final class ItemActionConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
@@ -53,10 +53,10 @@ public final class ItemActionConfig {
     public static final class ItemDefinition {
         public List<Grant> actions = new ArrayList<>();
 
-        /** Item/equipment/trait bonus damage applied to every qualifying action. */
+        
         public List<DamageComponent> bonusDamage = new ArrayList<>();
 
-        /** Code providers evaluated against the attack context. */
+        
         public List<String> bonusProviders = new ArrayList<>();
     }
 
@@ -77,7 +77,7 @@ public final class ItemActionConfig {
 
         public Integer minorCost;
 
-        /** Animation-relative tick at which this action resolves damage. */
+        
         public Integer hitTick;
     }
 

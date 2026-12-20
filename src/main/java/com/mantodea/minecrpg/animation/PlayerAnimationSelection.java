@@ -11,11 +11,11 @@ import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TridentItem;
 import net.neoforged.fml.ModList;
 
-/**
- * Selects the Better Combat animation for a gameplay action from the player's
- * current weapon. Better Combat weapon attributes are the primary source;
- * vanilla item classes are the fallback when an item has no attributes.
- */
+
+
+
+
+
 public final class PlayerAnimationSelection {
     private static final ResourceLocation DEFAULT_ATTACK =
         ResourceLocation.fromNamespaceAndPath("bettercombat", "one_handed_slash_horizontal_right");
@@ -48,7 +48,7 @@ public final class PlayerAnimationSelection {
                     }
                 }
             } catch (RuntimeException | LinkageError ignored) {
-                // Fall through to the vanilla item-class mapping.
+                
             }
         }
 

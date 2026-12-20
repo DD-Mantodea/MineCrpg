@@ -7,10 +7,10 @@ import com.mantodea.minecrpg.engine.runtime.ResourcePool;
 
 import net.minecraft.resources.ResourceLocation;
 
-/**
- * Minimal action lifecycle: validate/spend action resources, execute the
- * handler, and return a result for later presentation layers.
- */
+
+
+
+
 public final class ActionRuntime {
     private ActionRuntime() {}
 

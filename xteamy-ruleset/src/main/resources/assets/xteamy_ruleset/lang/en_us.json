@@ -1,5 +1,7 @@
 {
   "xteamy_ruleset.race.half_elf": "Half-Elf",
+  "xteamy_ruleset.attribute.test_attribute.name": "Test Attribute",
+  "xteamy_ruleset.attribute.test_attribute.description": "Test-only Attribute definition fixture without a NeoForge mapping",
   "minecrpg.npc.bandit": "Bandit",
   "minecrpg.npc.guard": "Guard",
   "minecrpg.npc.villager": "Villager"

@@ -15,11 +15,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 
-/**
- * LDLib2 hover overlay. It is rendered by the framework's final overlay pass
- * after all HUD layers; its UI tree, layout, text and background all use
- * LDLib2 elements instead of direct GuiGraphics drawing.
- */
+
+
+
+
+
 public final class HudHoverOverlay implements ModularHudLayer {
     private static final ResourceLocation BACKGROUND = ResourceLocation.fromNamespaceAndPath(
         "minecrpg",

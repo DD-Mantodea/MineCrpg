@@ -7,9 +7,9 @@ import com.mantodea.minecrpg.common.ModInfo;
 
 import net.minecraft.resources.ResourceLocation;
 
-/**
- * Built-in action catalog and reusable action templates.
- */
+
+
+
 public final class ActionDefinitions {
     public static final ResourceLocation BASE_MELEE_ATTACK_ID =
         ResourceLocation.fromNamespaceAndPath(ModInfo.MODID, "base_melee_attack");

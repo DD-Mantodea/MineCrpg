@@ -85,10 +85,10 @@ public final class ClientRuntime {
         new ClientWorldHandler(this);
     }
 
-    /**
-     * Stop path following immediately (action targeting must not continue
-     * walking while entering target selection).
-     */
+    
+
+
+
     public void stopMovement() {
         pathfindingHandler.clear();
         movementHandler.clear();

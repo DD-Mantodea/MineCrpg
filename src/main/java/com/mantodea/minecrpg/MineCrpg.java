@@ -8,6 +8,8 @@ import com.mantodea.minecrpg.animation.PickupAnimationBackend;
 import com.mantodea.minecrpg.engine.action.ActionDefinitions;
 import com.mantodea.minecrpg.engine.action.ActionNetwork;
 import com.mantodea.minecrpg.engine.action.ActionRegistry;
+import com.mantodea.minecrpg.engine.attribute.AttributeCommands;
+import com.mantodea.minecrpg.engine.attribute.AttributeRegistry;
 import com.mantodea.minecrpg.engine.combat.CombatCommands;
 import com.mantodea.minecrpg.engine.character.CharacterCommands;
 import com.mantodea.minecrpg.engine.character.CharacterNetwork;
@@ -56,7 +58,12 @@ public class MineCrpg {
 
         modEventBus.addListener(ActionNetwork::register);
 
+        modEventBus.addListener(AttributeRegistry::onRegister);
+        modEventBus.addListener(AttributeRegistry::onModifyEntityAttributes);
+
         NeoForge.EVENT_BUS.addListener(CombatCommands::register);
+
+        NeoForge.EVENT_BUS.addListener(AttributeCommands::register);
 
         NeoForge.EVENT_BUS.addListener(CharacterCommands::register);
 

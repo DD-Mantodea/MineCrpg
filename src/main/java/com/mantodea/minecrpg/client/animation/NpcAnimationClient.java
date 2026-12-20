@@ -6,10 +6,10 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import dev.kosmx.playerAnim.api.layered.KeyframeAnimationPlayer;
 
-/**
- * Client-side active NPC animation handles. The NPC renderer reads these
- * handles; the original Player Animator keyframes remain the source of truth.
- */
+
+
+
+
 public final class NpcAnimationClient {
     private static final Map<Integer, KeyframeAnimationPlayer> ACTIVE = new ConcurrentHashMap<>();
 

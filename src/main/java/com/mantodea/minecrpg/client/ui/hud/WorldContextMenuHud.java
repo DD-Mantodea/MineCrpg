@@ -13,10 +13,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
 
-/**
- * World context menu rendered as an LDLib2 HUD overlay instead of a Screen,
- * avoiding Screen mouse capture/release recentering on open and close.
- */
+
+
+
+
 public final class WorldContextMenuHud implements ModularHudLayer, HudInputTarget {
     public static final WorldContextMenuHud INSTANCE = new WorldContextMenuHud();
 

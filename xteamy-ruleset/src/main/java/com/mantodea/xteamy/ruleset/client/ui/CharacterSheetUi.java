@@ -256,9 +256,9 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
         updatePointerInput(ui);
         root.setDisplay(open);
 
-        // ModularHudLayer always passes Integer.MAX_VALUE as the mouse
-        // position, which makes ModularUI clear its hovered element during
-        // the draw pass. Render with the real cursor coordinates instead.
+        
+        
+        
         var guiX = HudInteraction.toGuiX(Minecraft.getInstance());
         var guiY = HudInteraction.toGuiY(Minecraft.getInstance());
         ui.getWidget().render(
@@ -274,7 +274,7 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
         var guiX = HudInteraction.toGuiX(minecraft);
         var guiY = HudInteraction.toGuiY(minecraft);
 
-        // Refresh hover on every render frame, not only on click/scroll.
+        
         ui.refreshHoveredElement((float) guiX, (float) guiY);
         ui.getWidget().mouseMoved(guiX, guiY);
 

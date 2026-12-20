@@ -6,11 +6,11 @@ import net.minecraft.server.MinecraftServer;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import com.mantodea.minecrpg.MineCrpg;
 
-/**
- * Server-tick scheduler for delayed combat impacts. Minecraft's TickTask
- * first argument is not a delay when used through MinecraftServer#tell, so
- * combat timing is kept here and evaluated against the real server tick.
- */
+
+
+
+
+
 public final class ServerDelayedTasks {
     private static final ArrayList<Entry> ENTRIES = new ArrayList<>();
 

@@ -2,10 +2,10 @@ package com.mantodea.minecrpg.client.targeting;
 
 import net.minecraft.world.phys.Vec3;
 
-/**
- * Client-side targeting mode state. The server still validates and executes
- * the chosen action; this only controls selection presentation.
- */
+
+
+
+
 public final class TargetMode {
     public enum Kind {
         NONE,

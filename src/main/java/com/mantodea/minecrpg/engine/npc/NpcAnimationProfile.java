@@ -2,13 +2,13 @@ package com.mantodea.minecrpg.engine.npc;
 
 import net.minecraft.resources.ResourceLocation;
 
-/**
- * Per-NpcType animation source.
- *
- * <p>For {@link NpcAnimationMode#VANILLA_MOB}, {@code animationId} is the
- * vanilla entity type whose EMF/Fresh Animations pack should be mirrored.
- * For the other modes it is the Player Animator animation id.</p>
- */
+
+
+
+
+
+
+
 public record NpcAnimationProfile(
     NpcAnimationMode mode,
     ResourceLocation animationId

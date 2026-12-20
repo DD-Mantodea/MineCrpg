@@ -148,9 +148,9 @@ public final class MouseTargetingHandler {
     }
 
     private void updateTarget(Minecraft minecraft) {
-        // Poll on the render thread as well as on the client tick. A preview
-        // query finishes in sub-millisecond time, but waiting for ClientTick
-        // limited the visible route to 20 updates per second.
+        
+        
+        
         pathfindingHandler.pollCompleted();
 
         groundTarget = null;

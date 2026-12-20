@@ -8,10 +8,10 @@ import com.mantodea.minecrpg.rules.dice.RollContext;
 
 import net.minecraft.util.RandomSource;
 
-/**
- * One damage contribution of an action, item, equipment or trait. The amount
- * is a dice expression such as "1", "1d3", "2d6+2" or "1d8+@body".
- */
+
+
+
+
 public record DamageComponent(String amount, String damageType, String source) {
     public DamageComponent {
         if (amount == null || amount.isBlank())

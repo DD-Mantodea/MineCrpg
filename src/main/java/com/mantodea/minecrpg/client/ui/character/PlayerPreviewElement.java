@@ -39,7 +39,7 @@ public final class PlayerPreviewElement extends Scene {
         super();
         setDraggable(true);
         setScalable(true);
-        // Scene uses the same gate for drag/zoom as for block interaction.
+        
         setIntractable(true);
         setRenderFacing(false);
         setRenderSelect(false);
@@ -53,8 +53,8 @@ public final class PlayerPreviewElement extends Scene {
             return this;
 
         createScene(minecraft.level);
-        // Invisible support floor: keeps the preview player grounded so it does
-        // not fall/play the airborne animation.
+        
+        
         getDummyWorld().addBlock(new BlockPos(0, -1, 0), BlockInfo.fromBlock(Blocks.BARRIER));
         setRenderedCore(Collections.emptyList());
         setCenter(new Vector3f(0.0f, 1.0f, 0.0f));
@@ -92,8 +92,8 @@ public final class PlayerPreviewElement extends Scene {
         if (activePreview == null)
             return;
 
-        // Keep the preview anchored even if the dummy scene does not tick
-        // entity physics, preventing airborne/falling pose selection.
+        
+        
         activePreview.setPos(0.0, 0.0, 0.0);
         activePreview.setDeltaMovement(Vec3.ZERO);
         activePreview.setNoGravity(true);
@@ -115,7 +115,7 @@ public final class PlayerPreviewElement extends Scene {
     @Override
     protected void onMouseUp(UIEvent event) {
         super.onMouseUp(event);
-        // The preview supports camera rotation but never block selection.
+        
         lastSelectedPosFace = null;
     }
 

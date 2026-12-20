@@ -2,10 +2,10 @@ package com.mantodea.minecrpg.client.ui.hud;
 
 import com.mantodea.minecrpg.client.input.HoverCursor;
 
-/**
- * Common input contract for HUD layers. Any visible target under the mouse
- * blocks world interaction, even if it has no action for that mouse event.
- */
+
+
+
+
 public interface HudInputTarget {
     boolean isVisible();
 

@@ -7,10 +7,10 @@ import com.mantodea.minecrpg.client.input.HoverCursor;
 
 import net.minecraft.client.Minecraft;
 
-/**
- * Central HUD hit-testing and input routing. World-targeting and camera code
- * only query this class; individual HUD layers cannot forget their own guard.
- */
+
+
+
+
 public final class HudInteraction {
     private static final List<HudInputTarget> TARGETS = new ArrayList<>();
 
@@ -93,7 +93,7 @@ public final class HudInteraction {
     }
 
     private static HudInputTarget findTarget(double guiX, double guiY) {
-        // Later-registered targets are drawn above earlier ones.
+        
         for (var index = TARGETS.size() - 1; index >= 0; index--) {
             var target = TARGETS.get(index);
 

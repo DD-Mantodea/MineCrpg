@@ -23,11 +23,11 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import java.util.List;
 import net.bettercombat.client.animation.AttackAnimationSubStack;
 
-/**
- * Single client entry point for EMF and Player Animator animation requests.
- * Only one route is selected per request, preventing Player Extension and
- * Better Combat from animating the same attack at once.
- */
+
+
+
+
+
 public final class ClientAnimationDispatcher {
     private static final int ANIMATION_LAYER = 2;
 
@@ -66,8 +66,8 @@ public final class ClientAnimationDispatcher {
     public static void onClientTick(ClientTickEvent.Post event) {
         NpcAnimationClient.tick();
 
-        // Remove our temporary layer when the animation has finished. Leaving
-        // it attached can keep overriding the resource-pack walking pose.
+        
+        
         var iterator = LAYER_HANDLES.entrySet().iterator();
 
         while (iterator.hasNext()) {
@@ -141,8 +141,8 @@ public final class ClientAnimationDispatcher {
                 && (type == AnimationType.ATTACK || type == AnimationType.HIT))
                 NpcAnimationClient.cueVanillaSwing(entity.getId());
 
-            // VANILLA_MOB is rendered through a vanilla entity renderer so
-            // EMF/Fresh Animations can own its model and animation pack.
+            
+            
             return;
         }
 
@@ -153,7 +153,7 @@ public final class ClientAnimationDispatcher {
             case BETTER_COMBAT -> playBetterCombat(player, payload);
             case PLAYER_ANIMATOR -> playPlayerAnimator(player, payload.animationId());
             case PLAYER_EXTENSION, EMF_VANILLA -> {
-                // Player Extension / Touch'n Motion / EMF owns this route.
+                
             }
         }
     }
@@ -240,11 +240,11 @@ public final class ClientAnimationDispatcher {
         }
     }
 
-    /**
-     * Better Combat remaps the animation speed to weapon attack cooldown.
-     * For MineCrpg actions we keep its animation layer, mirror and modifiers,
-     * but force the actual transmission speed to 1x authored speed.
-     */
+    
+
+
+
+
     private static void forceNativePlaybackSpeed(AbstractClientPlayer player) {
         try {
             var field = AbstractClientPlayer.class.getDeclaredField("attackAnimation");

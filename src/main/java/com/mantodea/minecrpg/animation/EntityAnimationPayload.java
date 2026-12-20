@@ -7,9 +7,9 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
-/**
- * Server-to-client code-triggered animation request for any tracked entity.
- */
+
+
+
 public record EntityAnimationPayload(
     int entityId,
     String animationType,

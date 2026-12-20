@@ -4,9 +4,9 @@ import java.util.List;
 
 import com.mantodea.minecrpg.engine.combat.DamageSegment;
 
-/**
- * Result contract between action execution and presentation layers.
- */
+
+
+
 public record ActionResult(
     boolean success,
     boolean hit,

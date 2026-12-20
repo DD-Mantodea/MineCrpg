@@ -2,10 +2,10 @@ package com.mantodea.minecrpg.client.interaction;
 
 import net.minecraft.world.entity.Entity;
 
-/**
- * Tracks the item entity currently under the mouse so vanilla's entity
- * outline renderer can draw its real silhouette.
- */
+
+
+
+
 public final class OutlineSelection {
     private static int hoveredEntityId = -1;
 

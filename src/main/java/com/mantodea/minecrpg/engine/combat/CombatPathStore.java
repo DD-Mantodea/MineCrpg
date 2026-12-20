@@ -5,10 +5,10 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * Server-side proof that movement cost came from a path the server calculated.
- * The client only echoes the path id; it never supplies the cost.
- */
+
+
+
+
 public final class CombatPathStore {
     private static final long EXPIRE_NANOS = 30_000_000_000L;
 
@@ -32,10 +32,10 @@ public final class CombatPathStore {
         return pending;
     }
 
-    /**
-     * @return movement cost when valid, 0 when no path token was sent, or -1
-     *         when the token is stale/mismatched.
-     */
+    
+
+
+
     public static int consume(UUID playerId, int targetEntityId, int pathId) {
         if (pathId == 0)
             return 0;

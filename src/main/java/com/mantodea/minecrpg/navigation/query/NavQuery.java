@@ -100,11 +100,11 @@ public final class NavQuery {
         }
     }
 
-    /**
-     * Query using a previously derived mesh. Mouse preview queries reuse the
-     * same snapshot/profile, so deriving the full mesh for every cursor move
-     * was the dominant cost.
-     */
+    
+
+
+
+
     public static Optional<Path3D> findWalkPath(
         CollisionSource source,
         AgentProfile profile,

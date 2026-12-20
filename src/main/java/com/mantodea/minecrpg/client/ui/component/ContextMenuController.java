@@ -6,11 +6,11 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
 import net.minecraft.client.Minecraft;
 
-/**
- * Generic placement API for a context menu inside a parent panel or at the
- * current mouse position. Rulesets provide the entries; this class only
- * clamps and places the menu.
- */
+
+
+
+
+
 public final class ContextMenuController {
     private ContextMenuController() {}
 

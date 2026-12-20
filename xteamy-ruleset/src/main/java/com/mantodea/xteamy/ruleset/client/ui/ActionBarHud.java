@@ -34,9 +34,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 
-/**
- * Bottom combat action bar. Layout matches the reviewed XML pixel for pixel.
- */
+
+
+
 public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
     public static final ActionBarHud INSTANCE = new ActionBarHud();
 
@@ -323,7 +323,7 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
 
         if (button == 0 && snapshot != null && snapshot.active
             && isHovering(barLeft + 383, barTop + 56, 16, 16)) {
-            // Escape combat teleport to camp is wired in a later step.
+            
             return true;
         }
 
@@ -387,8 +387,8 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
 
         bar.addChild(texture("portrait-background", 5, 13, 59, 59,
             "minecrpg:textures/gui/actions/portrait_background.png"));
-        // Layering order: portrait image sits above the dark circular backing
-        // and below actions_background, so the frame stays on top of it.
+        
+        
         portraitElement = region("portrait-image", 7, 15, 56, 56);
         bar.addChild(portraitElement);
         bar.addChild(texture("movement-background", 318, 13, 59, 59,
@@ -446,8 +446,8 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
         escapeBattleHover.setAllowHitTest(false);
         bar.addChild(escapeBattleHover);
 
-        // Draw the slide-out buttons before the action-bar background so
-        // their left portion is physically hidden behind the whole panel.
+        
+        
         var orderedChildren = new ArrayList<UIElement>(bar.getChildren());
         var buttonChildren = List.of(
             exitTurnButton, exitTurnHover, exitTurnDisabled,
@@ -471,8 +471,8 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
         bar.addChild(region("slot-action-point-major", 103, 0, 28, 16));
         bar.addChild(region("slot-action-point-minor", 135, 0, 28, 16));
 
-        // All original content moved down 7px when the texture gained the
-        // two action-point slots at the top.
+        
+        
         for (var row = 0; row < 2; row++) {
             for (var column = 0; column < 5; column++) {
                 bar.addChild(region(

@@ -14,10 +14,10 @@ import net.minecraft.client.gui.GuiGraphics;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.resources.ResourceLocation;
 
-/**
- * LDLib2 texture that reveals a sprite by an angular progress mask. Pixel
- * drawing is performed by LDLib2 SpriteTextures; callers only supply progress.
- */
+
+
+
+
 public final class AngularSpriteTexture extends TransformTexture {
     public enum AngleOrigin {
         SIX_O_CLOCK,

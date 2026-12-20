@@ -27,7 +27,7 @@ public final class ActionDefinition {
 
     private final List<DamageComponent> damage;
 
-    /** Server ticks after animation start before damage is resolved; null inherits. */
+    
     private final Integer hitTick;
 
     public ActionDefinition(

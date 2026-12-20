@@ -64,8 +64,8 @@ public final class ClientPathRenderer {
         var consumer = bufferSource.getBuffer(RenderType.lines());
 
         if (TargetMode.isSingle() || TurnMovementRules.isTurnModeActive()) {
-            // Target mode and turn mode both show the actual navigation route;
-            // over-budget routes are red.
+            
+            
             var spent = 0.0;
 
             for (var i = 0; i < points.size() - 1; i++) {
@@ -80,8 +80,8 @@ public final class ClientPathRenderer {
                 } else if (remainingOnSegment <= 0.0) {
                     renderLine(consumer, poseStack, start, end, 230, 55, 55);
                 } else if (segmentCost > 0.0) {
-                    // Split at the movement boundary: reachable prefix stays
-                    // white, the over-budget suffix becomes red.
+                    
+                    
                     var fraction = Math.min(1.0, remainingOnSegment / segmentCost);
                     var split = start.add(end.subtract(start).scale(fraction));
                     renderLine(consumer, poseStack, start, split, 245, 245, 245);
@@ -93,8 +93,8 @@ public final class ClientPathRenderer {
                 spent += segmentCost;
             }
         } else {
-            // Free mode: no start marker, no path lines. Only the endpoint is
-            // marked with the same white ring as the mouse cursor target.
+            
+            
             var endpoint = points.get(points.size() - 1);
             renderEndpointRing(consumer, poseStack, endpoint, overMovementLimit ? 230 : 245, overMovementLimit ? 55 : 245, overMovementLimit ? 55 : 245);
         }

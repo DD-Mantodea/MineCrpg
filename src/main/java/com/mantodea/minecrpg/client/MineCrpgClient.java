@@ -9,6 +9,9 @@ import com.mantodea.minecrpg.animation.EntityAnimationPayload;
 import com.mantodea.minecrpg.client.ui.character.PlayerPreviewElement;
 import com.mantodea.minecrpg.client.ui.hud.HudHoverOverlay;
 import com.mantodea.minecrpg.client.ui.hud.HudInteraction;
+import com.mantodea.minecrpg.client.ui.hud.HudLayerGroup;
+import com.mantodea.minecrpg.client.ui.hud.HudLayerOrder;
+import com.mantodea.minecrpg.client.ui.hud.HudLayerRegistry;
 import com.mantodea.minecrpg.client.ui.hud.WorldContextMenuHud;
 import com.mantodea.minecrpg.client.input.PartySidebarInputHandler;
 import com.mantodea.minecrpg.engine.npc.NpcEntities;
@@ -16,11 +19,11 @@ import com.mantodea.minecrpg.engine.npc.NpcEntities;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -35,11 +38,25 @@ public final class MineCrpgClient {
 
         modEventBus.addListener(MineCrpgClient::registerRenderers);
 
+        HudLayerRegistry.register(
+            ResourceLocation.fromNamespaceAndPath(MineCrpg.MODID, "animation_tick_debug"),
+            AnimationTickHud.INSTANCE,
+            HudLayerOrder.CONTENT
+        );
+        HudLayerRegistry.register(
+            ResourceLocation.fromNamespaceAndPath(MineCrpg.MODID, "world_context_menu"),
+            WorldContextMenuHud.INSTANCE,
+            HudLayerOrder.OVERLAY
+        );
+        HudLayerRegistry.register(
+            ResourceLocation.fromNamespaceAndPath(MineCrpg.MODID, "hud_hover_hint"),
+            HudHoverOverlay.INSTANCE,
+            HudLayerOrder.HOVER
+        );
+
         modEventBus.addListener(MineCrpgClient::registerGuiLayers);
 
         modEventBus.addListener(MineCrpgClient::registerPayloadHandlers);
-
-        NeoForge.EVENT_BUS.addListener(MineCrpgClient::onRenderGuiPost);
 
         NeoForge.EVENT_BUS.addListener(ClientAnimationDispatcher::onClientTick);
 
@@ -69,18 +86,11 @@ public final class MineCrpgClient {
     }
 
     private static void registerGuiLayers(RegisterGuiLayersEvent event) {
-        event.registerAboveAll(
-            ResourceLocation.fromNamespaceAndPath(MineCrpg.MODID, "animation_tick_debug"),
-            AnimationTickHud.INSTANCE
+        event.registerBelow(
+            VanillaGuiLayers.CHAT,
+            ResourceLocation.fromNamespaceAndPath(MineCrpg.MODID, "hud_layers"),
+            HudLayerGroup.INSTANCE
         );
-        event.registerAboveAll(
-            ResourceLocation.fromNamespaceAndPath(MineCrpg.MODID, "world_context_menu"),
-            WorldContextMenuHud.INSTANCE
-        );
-    }
-
-    private static void onRenderGuiPost(RenderGuiEvent.Post event) {
-        HudHoverOverlay.INSTANCE.render(event.getGuiGraphics(), event.getPartialTick());
     }
     
     public static ClientRuntime getRuntime() {

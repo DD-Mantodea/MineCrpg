@@ -23,11 +23,11 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 
-/**
- * Switches between the Better Combat/custom humanoid model and a vanilla
- * entity renderer for NpcTypes configured with VANILLA_MOB. The latter is what
- * lets EMF/Fresh Animations apply vanilla mob packs to npc entities.
- */
+
+
+
+
+
 public final class NpcEntityRenderer extends MobRenderer<NpcEntity, NpcAnimationModel> {
     private static final ResourceLocation TEXTURE = ResourceLocation.withDefaultNamespace(
         "textures/entity/player/wide/steve.png"

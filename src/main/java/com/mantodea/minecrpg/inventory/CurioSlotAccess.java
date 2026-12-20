@@ -5,10 +5,10 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import top.theillusivec4.curios.api.CuriosApi;
 
-/**
- * Framework adapter for Curios inventory access. Ruleset UI and action code
- * consume slot handlers without importing Curios API types directly.
- */
+
+
+
+
 public final class CurioSlotAccess {
     private CurioSlotAccess() {}
 

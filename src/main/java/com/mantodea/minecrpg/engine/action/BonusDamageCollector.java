@@ -8,10 +8,10 @@ import com.mantodea.minecrpg.engine.combat.DamageSegment;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
-/**
- * Collects bonus damage from all equipped item definitions and providers.
- * Bonus damage is never stored on ActionDefinition.
- */
+
+
+
+
 public final class BonusDamageCollector {
     private BonusDamageCollector() {}
 

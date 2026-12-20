@@ -12,10 +12,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
-/**
- * Synchronous server-side snapshot reader. Combat requests are infrequent, so
- * building a small local snapshot on demand is simpler and always current.
- */
+
+
+
+
 public final class ServerNavDataReader {
     private ServerNavDataReader() {}
 

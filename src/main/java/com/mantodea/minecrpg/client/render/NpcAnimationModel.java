@@ -8,10 +8,10 @@ import dev.kosmx.playerAnim.core.util.Vec3f;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 
-/**
- * Humanoid NPC model that overlays Player Animator keyframe channels (used by
- * Better Combat and project custom animations) after vanilla setup.
- */
+
+
+
+
 final class NpcAnimationModel extends HumanoidModel<NpcEntity> {
     NpcAnimationModel(ModelPart root) {
         super(root);

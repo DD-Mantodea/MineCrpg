@@ -214,10 +214,10 @@ public final class CombatSession {
         return ActionRuntime.execute(action, actor.actionCounts(), new HashMap<>(), handler, context);
     }
 
-    /**
-     * Combat only controls whose turn group may act. Movement itself belongs
-     * to turn mode and is not stored in the combat session.
-     */
+    
+
+
+
     public boolean canActNow(CombatantState actor) {
         if (!isActive() || actor == null)
             return false;

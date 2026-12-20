@@ -16,9 +16,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import com.mantodea.minecrpg.MineCrpg;
 
-/**
- * Server-authoritative walk path calculation for combat approach.
- */
+
+
+
 public final class ServerCombatNavigation {
     private static final int HORIZONTAL_RADIUS = 24;
 

@@ -72,11 +72,11 @@ public final class PortraitRenderService {
         return entry.location();
     }
 
-    /**
-     * Larger framing of the same player portrait used by the action bar:
-     * same model, facing, lighting and background rules, but zoomed out so
-     * more of the body is visible.
-     */
+    
+
+
+
+
     @Nullable
     public static ResourceLocation getWidePortrait(AbstractClientPlayer player) {
         var entry = WIDE_CACHE.get(player.getUUID());
@@ -184,15 +184,15 @@ public final class PortraitRenderService {
 
             graphics.pose().translate(WIDTH / 2.0F, HEIGHT - 2.0F * unit, 50.0F);
 
-            // Head-and-neck portrait framing. The wide variant passes a
-            // smaller framing scale to show more of the body.
+            
+            
             var portraitScale = 44.0F * unit * framingScale;
 
             graphics.pose().scale(portraitScale, portraitScale, -portraitScale);
 
-            // Focus point along the body. Sidebar portraits focus on the head
-            // (0.75); the wide action-bar portrait focuses lower to include
-            // more torso.
+            
+            
+            
             graphics.pose().translate(0.0F, player.getBbHeight() * focusHeight, 0.0F);
 
             graphics.pose().mulPose(new Quaternionf().rotateZ((float) Math.PI));
@@ -265,8 +265,8 @@ public final class PortraitRenderService {
         var previousHeadRotOld = entity.yHeadRotO;
 
         try {
-            // Match the player portrait's facing. LivingEntityRenderer normally
-            // applies 180 - yBodyRot, which turns a default-oriented NPC away.
+            
+            
             entity.yBodyRot = 180.0F;
             entity.yBodyRotO = 180.0F;
             entity.yHeadRot = 180.0F;

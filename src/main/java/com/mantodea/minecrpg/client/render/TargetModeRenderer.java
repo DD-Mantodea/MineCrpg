@@ -41,7 +41,7 @@ public final class TargetModeRenderer {
         var consumer = buffers.getBuffer(RenderType.lines());
 
         if (TargetMode.isSingle()) {
-            // BG3-style attack range circle around the player.
+            
             renderCircle(
                 consumer,
                 pose,
@@ -53,7 +53,7 @@ public final class TargetModeRenderer {
             var center = TargetMode.pointerGround();
 
             if (center != null) {
-                // AoE footprint at the cursor, no object lock and no path.
+                
                 renderCircle(
                     consumer,
                     pose,

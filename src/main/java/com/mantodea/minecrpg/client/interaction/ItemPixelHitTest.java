@@ -17,18 +17,18 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.ClientHooks;
 import org.joml.Matrix4f;
 
-/**
- * CPU silhouette pick test for item models. It tests the cursor ray against
- * the baked model quads and samples the sprite alpha at the hit UV, so empty
- * pixels around sword blades and similar item textures are not clickable.
- */
+
+
+
+
+
 public final class ItemPixelHitTest {
     private ItemPixelHitTest() {}
 
-    /**
-     * @return true/false when a baked model was available, or null when no quad
-     *         model is available and the caller should use a coarse fallback.
-     */
+    
+
+
+
     public static Boolean test(ItemEntity entity, Vec3 rayStart, Vec3 rayEnd) {
         var minecraft = Minecraft.getInstance();
         var stack = entity.getItem();
@@ -39,7 +39,7 @@ public final class ItemPixelHitTest {
         var model = minecraft.getItemRenderer().getModel(stack, minecraft.level, null, entity.getId());
         var pose = new PoseStack();
 
-        // Match PhysicalItemRenderer + ItemRenderer's GROUND transform.
+        
         pose.mulPose(Axis.XP.rotation((float) Math.PI / 2.0f));
         pose.mulPose(Axis.ZP.rotation(entity.getYRot()));
         pose.translate(0.0f, 0.0f, -0.04f);

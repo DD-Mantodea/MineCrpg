@@ -6,10 +6,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * Combat-independent turn state. It owns order, round, current group and
- * per-character turn resources, but never HP/AC/status or combat rules.
- */
+
+
+
+
 public final class TurnSession {
     private final String id;
 
@@ -103,10 +103,10 @@ public final class TurnSession {
         beginGroup();
     }
 
-    /**
-     * Ends the participant's turn immediately. The action currently in flight
-     * is intentionally not tracked or cancelled here.
-     */
+    
+
+
+
     public boolean endTurn(String participantId) {
         if (!active || participantId == null || !currentGroup().contains(participantId))
             return false;

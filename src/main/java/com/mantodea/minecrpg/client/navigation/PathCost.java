@@ -5,9 +5,9 @@ import java.util.ArrayList;
 import com.mantodea.minecrpg.navigation.geometry.NavPoint;
 import com.mantodea.minecrpg.navigation.query.Path3D;
 
-/**
- * Path length and turn-based movement cost helpers.
- */
+
+
+
 public final class PathCost {
     private PathCost() {}
 
@@ -37,11 +37,11 @@ public final class PathCost {
         return path == null ? 0.0 : Math.max(0.0, path.actionPoints());
     }
 
-    /**
-     * Cuts a path at the movement budget. The returned path ends exactly at
-     * the last reachable point, so clicking beyond the budget walks as far as
-     * the remaining movement allows.
-     */
+    
+
+
+
+
     public static Path3D trimToBudget(Path3D path, double budget) {
         if (path == null || path.points().isEmpty() || budget <= 0.0)
             return null;

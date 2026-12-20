@@ -94,13 +94,13 @@ public final class ClientPathfindingHandler {
         queuedPreviewLevel = level;
         queuedPreviewTarget = target;
 
-        // A completed query must not wait for the 20 Hz client tick poll;
-        // render-frame polling keeps fast mouse movement responsive.
+        
+        
         if (pending != null && pending.isDone())
             pollCompleted();
 
-        // Do not cancel the active preview query. Waiting for it and then
-        // running the latest target keeps the line stable instead of flickering.
+        
+        
         if (pending != null)
             return;
 

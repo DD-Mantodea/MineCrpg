@@ -98,8 +98,8 @@ public final class ManagedInventoryNetwork {
                 taken,
                 remainder.getCount()
             );
-            // Trigger the animation through the animation service; the default
-            // backend sends the vanilla take-item packet for Touch'n Motion.
+            
+            
             AnimationService.playPickup(player, itemEntity.getId(), taken);
 
             if (remainder.isEmpty()) {

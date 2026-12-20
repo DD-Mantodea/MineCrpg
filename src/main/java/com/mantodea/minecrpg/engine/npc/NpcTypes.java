@@ -8,10 +8,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/**
- * Registry for extensible NPC types. Addons can register additional types
- * through {@link #TYPES}.
- */
+
+
+
+
 public final class NpcTypes {
     public static final ResourceKey<Registry<NpcType>> REGISTRY_KEY = ResourceKey.createRegistryKey(
         ResourceLocation.fromNamespaceAndPath(ModInfo.MODID, "npc_type")

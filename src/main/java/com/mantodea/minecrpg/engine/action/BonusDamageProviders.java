@@ -7,10 +7,10 @@ import java.util.Map;
 
 import net.minecraft.resources.ResourceLocation;
 
-/**
- * Registry for code-defined bonus-damage providers. Item configs reference
- * these providers instead of embedding per-action bonus damage copies.
- */
+
+
+
+
 public final class BonusDamageProviders {
     private static final Map<ResourceLocation, BonusDamageProvider> PROVIDERS = new HashMap<>();
 

@@ -2,10 +2,10 @@ package com.mantodea.minecrpg.client.animation;
 
 import net.minecraft.client.model.geom.ModelPart;
 
-/**
- * Per-animate set handed to EMF's animation handler. EMF may use compiled ASM
- * animation consumers, so those consumers must skip paused parts too.
- */
+
+
+
+
 public final class EmfPausedParts {
     private static Object[] pausedParts = new Object[0];
 

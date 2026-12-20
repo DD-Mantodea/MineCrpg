@@ -13,11 +13,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
-/**
- * Computes the action set for a player from:
- * race default attacks + Curios items + main/off hand item grants.
- * A granted normal attack replaces the race default normal attack.
- */
+
+
+
+
+
 public final class PlayerActionLoadout {
     private PlayerActionLoadout() {}
 

@@ -3,10 +3,10 @@ package com.mantodea.minecrpg.engine.action;
 import com.mantodea.minecrpg.engine.combat.DamageResolver;
 import java.util.ArrayList;
 
-/**
- * Minimal normal melee attack handler. Range, target state and line of sight
- * are validated here; damage is resolved per segment and then applied once.
- */
+
+
+
+
 public final class NormalAttackHandler {
     public static final double MELEE_RANGE = 1.5;
 

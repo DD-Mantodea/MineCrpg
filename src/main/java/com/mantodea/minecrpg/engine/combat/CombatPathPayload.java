@@ -7,9 +7,9 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
-/**
- * Server-calculated approach path. Points are encoded as x/y/z voxel triplets.
- */
+
+
+
 public record CombatPathPayload(
     int pathId,
     int targetEntityId,

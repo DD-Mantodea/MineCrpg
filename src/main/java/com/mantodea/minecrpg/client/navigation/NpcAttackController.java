@@ -15,11 +15,11 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.minecraft.client.multiplayer.ClientLevel;
 
-/**
- * Client-side executor for server-calculated combat paths. The server decides
- * whether to attack or return a path; this class only follows that path and
- * reports arrival using the server-issued path id.
- */
+
+
+
+
+
 public final class NpcAttackController {
     private static NpcAttackController instance;
 
