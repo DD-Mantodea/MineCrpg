@@ -1,9 +1,9 @@
 package com.mantodea.minecrpg.client.navigation;
 
 import com.mantodea.minecrpg.engine.combat.CombatHudStore;
+import com.mantodea.minecrpg.navigation.query.Path3D;
 
 import net.minecraft.client.Minecraft;
-import com.mantodea.minecrpg.navigation.query.Path3D;
 
 /**
  * Client-side query helper for the turn-mode movement budget. Combat snapshots
@@ -35,6 +35,23 @@ public final class TurnMovementRules {
         }
 
         return DEFAULT_MOVEMENT;
+    }
+
+    public static boolean isLocalPlayerTurn() {
+        var snapshot = CombatHudStore.get();
+        var player = Minecraft.getInstance().player;
+
+        if (player == null || snapshot == null || !snapshot.turnModeActive)
+            return true;
+
+        if (snapshot.order != null) {
+            for (var entry : snapshot.order) {
+                if (entry != null && player.getStringUUID().equals(entry.id))
+                    return entry.current;
+            }
+        }
+
+        return false;
     }
 
     public static boolean exceedsMovementLimit(Path3D path) {

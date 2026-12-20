@@ -3,33 +3,19 @@ package com.mantodea.minecrpg.engine.character;
 import java.util.UUID;
 
 public final class CharacterRules {
-    public static final String FIXED_RACE_ID = "half_elf";
-
-    public static final int FIXED_LEVEL = 3;
-
-    public static final int FIXED_BODY = 4;
-
-    public static final int FIXED_AGILITY = 3;
-
-    public static final int FIXED_MIND = 3;
-
-    public static final int FIXED_WILL = 4;
-
-    public static final int FIXED_DEFENSE = 18;
-
     private CharacterRules() {}
 
     public static CharacterProfile fixedProfile(UUID playerId, String playerName) {
+        var provider = CharacterProfileProviders.provider();
+
+        if (provider != null)
+            return provider.fixedProfile(playerId, playerName);
+
         var profile = new CharacterProfile();
         profile.playerId = playerId;
         profile.name = playerName;
-        profile.raceId = FIXED_RACE_ID;
-        profile.level = FIXED_LEVEL;
-        profile.body = FIXED_BODY;
-        profile.agility = FIXED_AGILITY;
-        profile.mind = FIXED_MIND;
-        profile.will = FIXED_WILL;
-        profile.defense = FIXED_DEFENSE;
+        profile.level = 1;
+        profile.defense = 10;
         return profile;
     }
 
@@ -67,9 +53,15 @@ public final class CharacterRules {
         if (raceId == null)
             return "";
 
-        return switch (raceId) {
-            case FIXED_RACE_ID, "minecrpg:half_elf", "半高精灵" -> "半高精灵";
-            default -> raceId;
-        };
+        var provider = CharacterProfileProviders.provider();
+
+        if (provider != null) {
+            var name = provider.raceName(raceId);
+
+            if (name != null && !name.isBlank())
+                return name;
+        }
+
+        return raceId;
     }
 }

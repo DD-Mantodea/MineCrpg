@@ -7,6 +7,7 @@ import java.util.UUID;
 import com.google.gson.Gson;
 import com.mantodea.minecrpg.MineCrpg;
 import com.mantodea.minecrpg.engine.npc.NpcEntity;
+import com.mantodea.minecrpg.engine.turn.TurnRules;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -73,7 +74,7 @@ public final class CombatHudSync {
         var session = TurnModeService.sessionFor(viewer);
         inactive.turnModeActive = session != null;
         inactive.turnCooldownTicks = TurnModeService.remainingCooldownTicks(server, viewer.getUUID());
-        inactive.turnCooldownTotalTicks = TurnModeService.EXIT_COOLDOWN_TICKS;
+        inactive.turnCooldownTotalTicks = TurnRules.exitCooldownTicks();
 
         if (session == null)
             return inactive;

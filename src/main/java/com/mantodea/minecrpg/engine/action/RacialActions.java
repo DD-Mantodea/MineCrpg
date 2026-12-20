@@ -1,24 +1,24 @@
 package com.mantodea.minecrpg.engine.action;
 
+import java.util.HashMap;
 import java.util.Map;
-
-import com.mantodea.minecrpg.engine.character.CharacterRules;
 
 import net.minecraft.resources.ResourceLocation;
 import com.mantodea.minecrpg.engine.character.CharacterSyncStore;
 
 /**
- * Race -> default normal attack action. New races can be added without
- * changing the action registry or the equipment scanner.
+ * Race -> default normal attack action. Rulesets register their mappings;
+ * the framework only provides the unchanged generic fallback.
  */
 public final class RacialActions {
-    private static final Map<String, ResourceLocation> DEFAULTS = Map.of(
-        "werewolf", ActionDefinitions.CLAW_ATTACK_ID,
-        "minecrpg:werewolf", ActionDefinitions.CLAW_ATTACK_ID,
-        "狼人", ActionDefinitions.CLAW_ATTACK_ID
-    );
+    private static final Map<String, ResourceLocation> DEFAULTS = new HashMap<>();
 
     private RacialActions() {}
+
+    public static void register(String raceId, ResourceLocation actionId) {
+        if (raceId != null && actionId != null)
+            DEFAULTS.put(raceId, actionId);
+    }
 
     public static ResourceLocation defaultAttack(String raceId) {
         if (raceId == null)
@@ -33,6 +33,6 @@ public final class RacialActions {
         if (profile != null && profile.raceId != null)
             return defaultAttack(profile.raceId);
 
-        return defaultAttack(CharacterRules.FIXED_RACE_ID);
+        return defaultAttack(null);
     }
 }

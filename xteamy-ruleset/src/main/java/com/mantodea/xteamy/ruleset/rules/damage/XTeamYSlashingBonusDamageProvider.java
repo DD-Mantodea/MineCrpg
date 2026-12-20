@@ -1,12 +1,12 @@
-package com.mantodea.minecrpg.engine.action;
+package com.mantodea.xteamy.ruleset.rules.damage;
 
 import java.util.List;
 
-/**
- * Example trait provider: every action whose base damage contains slashing
- * gets an additional 1 slashing damage.
- */
-public final class SlashingBonusDamageProvider implements BonusDamageProvider {
+import com.mantodea.minecrpg.engine.action.BonusDamageContext;
+import com.mantodea.minecrpg.engine.action.BonusDamageProvider;
+import com.mantodea.minecrpg.engine.action.DamageComponent;
+
+public final class XTeamYSlashingBonusDamageProvider implements BonusDamageProvider {
     @Override
     public List<DamageComponent> bonusDamage(BonusDamageContext context) {
         if (context == null || context.baseDamage() == null)
@@ -21,3 +21,4 @@ public final class SlashingBonusDamageProvider implements BonusDamageProvider {
         return List.of(new DamageComponent(1, "slashing", "trait_slashing"));
     }
 }
+

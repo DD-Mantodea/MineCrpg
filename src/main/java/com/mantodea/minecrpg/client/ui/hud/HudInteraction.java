@@ -3,6 +3,8 @@ package com.mantodea.minecrpg.client.ui.hud;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.mantodea.minecrpg.client.input.HoverCursor;
+
 import net.minecraft.client.Minecraft;
 
 /**
@@ -83,6 +85,11 @@ public final class HudInteraction {
     public static HoverHint findHoverHint(double guiX, double guiY) {
         var target = findTarget(guiX, guiY);
         return target == null ? null : target.hoverHint(guiX, guiY);
+    }
+
+    public static HoverCursor findHoverCursor(double guiX, double guiY) {
+        var target = findTarget(guiX, guiY);
+        return target == null ? null : target.hoverCursor(guiX, guiY);
     }
 
     private static HudInputTarget findTarget(double guiX, double guiY) {

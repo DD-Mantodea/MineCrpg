@@ -7,11 +7,11 @@ import java.util.Map;
 
 import com.mantodea.minecrpg.MineCrpg;
 import com.mantodea.minecrpg.engine.character.CharacterService;
+import com.mantodea.minecrpg.inventory.CurioSlotAccess;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import top.theillusivec4.curios.api.CuriosApi;
 
 /**
  * Computes the action set for a player from:
@@ -102,11 +102,9 @@ public final class PlayerActionLoadout {
         stacks.add(player.getMainHandItem());
         stacks.add(player.getOffhandItem());
 
-        var curios = CuriosApi.getCuriosInventory(player).orElse(null);
+        var handler = CurioSlotAccess.equipped(player);
 
-        if (curios != null) {
-            var handler = curios.getEquippedCurios();
-
+        if (handler != null) {
             for (var index = 0; index < handler.getSlots(); index++) {
                 var stack = handler.getStackInSlot(index);
 

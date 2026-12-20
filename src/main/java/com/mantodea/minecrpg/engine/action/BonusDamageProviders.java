@@ -14,10 +14,6 @@ import net.minecraft.resources.ResourceLocation;
 public final class BonusDamageProviders {
     private static final Map<ResourceLocation, BonusDamageProvider> PROVIDERS = new HashMap<>();
 
-    static {
-        register(ResourceLocation.fromNamespaceAndPath("minecrpg", "slashing_trait"), new SlashingBonusDamageProvider());
-    }
-
     private BonusDamageProviders() {}
 
     public static void register(ResourceLocation id, BonusDamageProvider provider) {

@@ -12,7 +12,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 
 public final class NpcEntity extends PathfinderMob {
-    private ResourceLocation npcTypeId = NpcTypes.BANDIT_ID;
+    private ResourceLocation npcTypeId;
 
     public NpcEntity(EntityType<? extends NpcEntity> entityType, Level level) {
         super(entityType, level);
@@ -23,8 +23,8 @@ public final class NpcEntity extends PathfinderMob {
     }
 
     public NpcType getNpcType() {
-        var type = NpcTypes.get(npcTypeId);
-        return type == null ? NpcTypes.BANDIT.get() : type;
+        var type = npcTypeId == null ? null : NpcTypes.get(npcTypeId);
+        return type == null ? NpcTypes.fallback() : type;
     }
 
     public void setNpcTypeId(ResourceLocation id) {
@@ -47,7 +47,8 @@ public final class NpcEntity extends PathfinderMob {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putString("NpcType", npcTypeId.toString());
+        if (npcTypeId != null)
+            tag.putString("NpcType", npcTypeId.toString());
     }
 
     @Override

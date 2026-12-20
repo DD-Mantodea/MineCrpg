@@ -1,4 +1,4 @@
-package com.mantodea.minecrpg.client.ui.character;
+package com.mantodea.xteamy.ruleset.client.ui;
 
 import java.util.Optional;
 
@@ -18,10 +18,12 @@ import com.mantodea.minecrpg.MineCrpg;
 import com.mantodea.minecrpg.common.Localization;
 import com.mantodea.minecrpg.client.input.CharacterKeyMappings;
 import com.mantodea.minecrpg.client.ui.component.ContextMenuElement;
+import com.mantodea.minecrpg.client.ui.component.PanelDragController;
 import com.mantodea.minecrpg.client.input.HoverCursor;
 import com.mantodea.minecrpg.client.ui.hud.HoverHint;
 import com.mantodea.minecrpg.client.ui.hud.HudInputTarget;
 import com.mantodea.minecrpg.client.ui.hud.HudInteraction;
+import com.mantodea.minecrpg.client.ui.character.PlayerPreviewElement;
 import com.mantodea.minecrpg.client.ui.inventory.CharacterItemSlot;
 import com.mantodea.minecrpg.client.ui.inventory.ManagedInventoryElement;
 import com.mantodea.minecrpg.engine.character.CharacterRules;
@@ -39,11 +41,13 @@ import net.minecraft.world.inventory.Slot;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.lwjgl.glfw.GLFW;
-import top.theillusivec4.curios.api.CuriosApi;
+import com.mantodea.minecrpg.inventory.CurioSlotAccess;
 import net.minecraft.world.entity.player.Inventory;
 
 public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
     public static final CharacterSheetUi INSTANCE = new CharacterSheetUi();
+
+    private final PanelDragController dragController = new PanelDragController(540, 360);
 
     private long appliedRevision = -1;
 
@@ -152,14 +156,9 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
     }
 
     @Override
-    public HoverHint hoverHint(double guiX, double guiY) {
+    public HoverCursor hoverCursor(double guiX, double guiY) {
         if (closeButton != null && closeButton.isMouseOver((float) guiX, (float) guiY))
-            return new HoverHint(
-                Localization.string("minecrpg.hover.close_character"),
-                (int) guiX - 106,
-                (int) guiY - 18,
-                HoverCursor.HAND
-            );
+            return HoverCursor.HAND;
 
         return null;
     }
@@ -293,8 +292,8 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
                 String.format("%.1f", guiY),
                 hovered == null ? "null" : hovered.getId(),
                 hovered == null ? "null" : hovered.getClass().getSimpleName(),
-                CharacterPanelDragController.panelLeft(),
-                CharacterPanelDragController.panelTop()
+                dragController.left(),
+                dragController.top()
             );
         }
 
@@ -322,7 +321,7 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
             );
 
             var minecraft = Minecraft.getInstance();
-            CharacterPanelDragController.ensurePosition(
+            dragController.ensurePosition(
                 minecraft.getWindow().getGuiScaledWidth(),
                 minecraft.getWindow().getGuiScaledHeight()
             );
@@ -330,10 +329,10 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
             var panel = new UIElement();
             panel.layout(layout -> layout
                 .positionType(TaffyPosition.ABSOLUTE)
-                .left(CharacterPanelDragController.panelLeft())
-                .top(CharacterPanelDragController.panelTop())
-                .width(CharacterPanelDragController.PANEL_WIDTH)
-                .height(CharacterPanelDragController.PANEL_HEIGHT)
+                .left(dragController.left())
+                .top(dragController.top())
+                .width(dragController.width())
+                .height(dragController.height())
             );
             panel.style(style -> style.background(
                 SpriteTexture.of("minecrpg:textures/gui/character/character_panel.png")
@@ -358,11 +357,11 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
                 .positionType(TaffyPosition.ABSOLUTE)
                 .left(0)
                 .top(0)
-                .width(CharacterPanelDragController.PANEL_WIDTH)
+                .width(dragController.width())
                 .height(18)
             );
             WindowDragHelper.setDragMove(dragHandle, panel, null,
-                event -> CharacterPanelDragController.sync(panel));
+                event -> dragController.sync(panel));
             panel.addChild(dragHandle);
             this.dragHandle = dragHandle;
 
@@ -440,7 +439,7 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
             .background(SpriteTexture.of("minecrpg:textures/gui/character/status_background.png"))
         );
 
-        var race = centeredLabel(Localization.string("minecrpg.character.race.half_elf"), 126, 11);
+        var race = centeredLabel("", 126, 11);
         race.setId("character-race");
         left.addChild(race);
 
@@ -631,9 +630,7 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
 
         setLabel(ui, "character-race", profile.raceId == null
             ? ""
-            : "minecrpg:half_elf".equals(profile.raceId)
-                ? Localization.string("minecrpg.character.race.half_elf")
-                : CharacterRules.raceName(profile.raceId));
+            : CharacterRules.raceName(profile.raceId));
         setLabel(ui, "character-name", profile.name == null ? "" : profile.name);
         setLabel(ui, "character-level", Localization.string("minecrpg.character.level", profile.level));
         setLabel(ui, "attribute-body", Integer.toString(profile.body));
@@ -702,19 +699,9 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
         int curioIndex,
         String emptyIcon
     ) {
-        var curios = CuriosApi.getCuriosInventory(player).orElse(null);
+        var stacks = CurioSlotAccess.stacks(player, curioId);
 
-        if (curios == null)
-            return;
-
-        var handler = curios.getStacksHandler(curioId).orElse(null);
-
-        if (handler == null)
-            return;
-
-        var stacks = handler.getStacks();
-
-        if (curioIndex >= stacks.getSlots())
+        if (stacks == null || curioIndex >= stacks.getSlots())
             return;
 
         findItemSlot(ui, elementId).ifPresent(slot -> {

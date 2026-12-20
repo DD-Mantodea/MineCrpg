@@ -14,7 +14,7 @@ import com.mantodea.minecrpg.client.interaction.InteractableTarget;
 import com.mantodea.minecrpg.client.interaction.OutlineSelection;
 import com.mantodea.minecrpg.client.interaction.WorldTargetResolver;
 import com.mantodea.minecrpg.client.input.CursorShapeController;
-import com.mantodea.minecrpg.client.ui.inventory.ItemContextMenuScreen;
+import com.mantodea.minecrpg.client.ui.hud.WorldContextMenuHud;
 import com.mantodea.minecrpg.client.ui.hud.HudInteraction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -180,11 +180,10 @@ public final class MouseTargetingHandler {
             rayStart = null;
             rayEnd = null;
 
-            var hint = HudInteraction.findHoverHint(
+            CursorShapeController.set(HudInteraction.findHoverCursor(
                 HudInteraction.toGuiX(minecraft),
                 HudInteraction.toGuiY(minecraft)
-            );
-            CursorShapeController.set(hint == null ? null : hint.cursor());
+            ));
 
             return;
         }
@@ -279,8 +278,8 @@ public final class MouseTargetingHandler {
 
     private void updateTargetMode(Minecraft minecraft, ClientLevel level) {
         if (!TargetMode.isActive()) {
-            if (TurnMovementRules.isTurnModeActive() && !pathfindingHandler.isFollowingPath()
-                && groundTarget != null) {
+            if (TurnMovementRules.isTurnModeActive() && TurnMovementRules.isLocalPlayerTurn()
+                && !pathfindingHandler.isFollowingPath() && groundTarget != null) {
                 var key = "turn-ground@" + Math.round(groundTarget.x * 4.0) + "," + Math.round(groundTarget.z * 4.0);
 
                 if (!key.equals(lastPreviewKey)) {
@@ -478,7 +477,7 @@ public final class MouseTargetingHandler {
             if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT)
                 currentInteractable.primaryAction().run();
             else
-                ItemContextMenuScreen.openMenu(currentInteractable.menuActions());
+                WorldContextMenuHud.openMenu(currentInteractable.menuActions());
 
             return;
         }
@@ -487,6 +486,9 @@ public final class MouseTargetingHandler {
             return;
 
         event.setCanceled(true);
+
+        if (TurnMovementRules.isTurnModeActive() && !TurnMovementRules.isLocalPlayerTurn())
+            return;
 
         clickedLevel = minecraft.level;
         clickedTarget = currentTarget;

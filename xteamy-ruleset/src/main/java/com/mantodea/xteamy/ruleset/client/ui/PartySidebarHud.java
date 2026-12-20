@@ -1,4 +1,4 @@
-package com.mantodea.minecrpg.client.ui.party;
+package com.mantodea.xteamy.ruleset.client.ui;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -349,7 +349,24 @@ public final class PartySidebarHud implements ModularHudLayer, HudInputTarget {
     public HoverHint hoverHint(double guiX, double guiY) {
         for (var card : cards.values()) {
             if (card.root.isMouseOver((float) guiX, (float) guiY))
-                return new HoverHint(Localization.string("minecrpg.hover.follow_player"), (int) guiX + 10, (int) guiY - 18, HoverCursor.HAND);
+                return new HoverHint(
+                    Localization.string("minecrpg.hover.follow_player"),
+                    (int) card.root.getPositionX(),
+                    (int) card.root.getPositionY(),
+                    46,
+                    48,
+                    HoverHint.Placement.RIGHT
+                );
+        }
+
+        return null;
+    }
+
+    @Override
+    public HoverCursor hoverCursor(double guiX, double guiY) {
+        for (var card : cards.values()) {
+            if (card.root.isMouseOver((float) guiX, (float) guiY))
+                return HoverCursor.HAND;
         }
 
         return null;

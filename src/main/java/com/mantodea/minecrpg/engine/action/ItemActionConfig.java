@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -27,7 +28,21 @@ public final class ItemActionConfig {
 
     private static final Path PATH = FMLPaths.CONFIGDIR.get().resolve("minecrpg-item-actions.json");
 
-    private static Data data = load();
+    private static Supplier<Data> defaultSupplier = Data::new;
+
+    private static Data data;
+
+    public static void registerDefault(Supplier<Data> supplier) {
+        if (supplier != null)
+            defaultSupplier = supplier;
+    }
+
+    private static Data data() {
+        if (data == null)
+            data = load();
+
+        return data;
+    }
 
     private ItemActionConfig() {}
 
@@ -71,7 +86,7 @@ public final class ItemActionConfig {
             return null;
 
         var id = stack.getItemHolder().getKey().location().toString();
-        return data.items.get(id);
+        return data().items.get(id);
     }
 
     public static List<Grant> grantsFor(ItemStack stack) {
@@ -80,7 +95,7 @@ public final class ItemActionConfig {
     }
 
     public static void reload() {
-        data = load();
+        data = null;
     }
 
     private static Data load() {
@@ -88,13 +103,7 @@ public final class ItemActionConfig {
             Files.createDirectories(PATH.getParent());
 
             if (!Files.exists(PATH)) {
-                var defaults = new Data();
-                defaults.items.put("minecraft:wooden_sword", sword());
-                defaults.items.put("minecraft:stone_sword", sword());
-                defaults.items.put("minecraft:iron_sword", sword());
-                defaults.items.put("minecraft:golden_sword", sword());
-                defaults.items.put("minecraft:diamond_sword", sword());
-                defaults.items.put("minecraft:netherite_sword", sword());
+                var defaults = defaultSupplier.get();
 
                 try (Writer writer = Files.newBufferedWriter(PATH)) {
                     GSON.toJson(defaults, writer);
@@ -120,14 +129,4 @@ public final class ItemActionConfig {
         }
     }
 
-    private static ItemDefinition sword() {
-        var grant = new Grant();
-        grant.action = ActionDefinitions.SWORD_ATTACK_ID.toString();
-        grant.slot = "attack";
-        grant.priority = 100;
-
-        var definition = new ItemDefinition();
-        definition.actions.add(grant);
-        return definition;
-    }
 }

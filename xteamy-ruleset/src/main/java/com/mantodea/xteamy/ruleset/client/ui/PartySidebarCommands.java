@@ -1,7 +1,5 @@
-package com.mantodea.minecrpg.client.ui.party;
+package com.mantodea.xteamy.ruleset.client.ui;
 
-import com.mantodea.minecrpg.client.ui.character.CharacterSheetUi;
-import com.mantodea.minecrpg.client.ui.combat.ActionBarHud;
 
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;

@@ -82,6 +82,14 @@ public final class ClientMovementHandler {
         if (!session.isActive())
             return;
 
+        if (TurnMovementRules.isTurnModeActive() && !TurnMovementRules.isLocalPlayerTurn()) {
+            endMovement(player);
+            activePath = null;
+            lastChargedPosition = null;
+            pathState.clearPath();
+            return;
+        }
+
         var optional = pathState.getPath();
 
         if (optional.isEmpty()) {

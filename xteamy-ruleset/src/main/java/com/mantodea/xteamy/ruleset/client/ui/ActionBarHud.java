@@ -1,15 +1,18 @@
-package com.mantodea.minecrpg.client.ui.combat;
+package com.mantodea.xteamy.ruleset.client.ui;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import com.lowdragmc.lowdraglib2.gui.hud.ModularHudLayer;
+import com.lowdragmc.lowdraglib2.gui.texture.ColorRectTexture;
 import com.lowdragmc.lowdraglib2.gui.texture.SpriteTexture;
-import com.mojang.blaze3d.platform.NativeImage;
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
+import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Transform2D;
+import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
+import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
 import com.mantodea.minecrpg.MineCrpg;
 import com.mantodea.minecrpg.common.Localization;
 import com.mantodea.minecrpg.client.MineCrpgClient;
@@ -19,6 +22,7 @@ import com.mantodea.minecrpg.client.ui.hud.HoverHint;
 import com.mantodea.minecrpg.client.ui.hud.HudInteraction;
 import com.mantodea.minecrpg.client.input.HoverCursor;
 import com.mantodea.minecrpg.client.ui.portrait.PortraitRenderService;
+import com.mantodea.minecrpg.client.ui.texture.AngularSpriteTexture;
 import com.mantodea.minecrpg.engine.action.ActionNetwork;
 import com.mantodea.minecrpg.engine.action.ActionDefinitions;
 import com.mantodea.minecrpg.engine.combat.CombatHudSnapshot;
@@ -70,10 +74,6 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
     private static final ResourceLocation MOVEMENT_BAR =
         ResourceLocation.fromNamespaceAndPath("minecrpg", "textures/gui/actions/movement_bar.png");
 
-    private static List<MovementPixel> movementPixels;
-
-    private static List<CooldownPixel> cooldownPixels;
-
     private ModularUI modularUI;
 
     private UIElement root;
@@ -97,6 +97,26 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
     private UIElement escapeBattleButton;
 
     private UIElement escapeBattleHover;
+
+    private UIElement movementRingElement;
+
+    private UIElement actionIconElement;
+
+    private UIElement actionHoverElement;
+
+    private UIElement actionActiveElement;
+
+    private UIElement orbCooldownElement;
+
+    private Label majorActionsLabel;
+
+    private Label minorActionsLabel;
+
+    private Label orbLabel;
+
+    private double movementFraction;
+
+    private double cooldownFraction;
 
     private long exitTurnShownAt = -1L;
 
@@ -150,27 +170,25 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
         if (snapshot == null)
             return null;
 
-        if (isHovering(barLeft + 108, barTop + 22, 24, 24)) {
-            return new HoverHint(Localization.string("minecrpg.hover.attack"), (int) guiX + 10, (int) guiY - 18, HoverCursor.HAND);
-        }
-
         if (isHovering(barLeft + 332, barTop + 27, 31, 31)) {
-            var inTurnMode = snapshot.turnModeActive;
-            var cooldown = !inTurnMode && snapshot.turnCooldownTicks > 0;
-            var text = inTurnMode
-                ? Localization.string("minecrpg.hover.end_turn")
-                : cooldown
-                    ? Localization.string(
-                        "minecrpg.hover.turn_cooldown",
-                        String.format("%.1f", snapshot.turnCooldownTicks / 20.0)
-                    )
-                    : Localization.string("minecrpg.hover.enter_turn_mode");
+            if (snapshot.turnModeActive)
+                return null;
+
+            var cooldown = snapshot.turnCooldownTicks > 0;
+            var text = cooldown
+                ? Localization.string(
+                    "minecrpg.hover.turn_cooldown",
+                    String.format("%.1f", snapshot.turnCooldownTicks / 20.0)
+                )
+                : Localization.string("minecrpg.hover.enter_turn_mode");
 
             return new HoverHint(
                 text,
-                (int) guiX + 10,
-                (int) guiY - 18,
-                cooldown ? HoverCursor.NOT_ALLOWED : HoverCursor.HAND
+                barLeft + 332,
+                barTop + 27,
+                31,
+                31,
+                HoverHint.Placement.ABOVE
             );
         }
 
@@ -182,15 +200,50 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
                 Localization.string(disabled
                     ? "minecrpg.hover.exit_turn_disabled"
                     : "minecrpg.hover.exit_turn_mode"),
-                (int) guiX - 86,
-                (int) guiY - 18,
-                disabled ? HoverCursor.NOT_ALLOWED : HoverCursor.HAND
+                barLeft + 383,
+                barTop + 34,
+                16,
+                16,
+                HoverHint.Placement.TOP_RIGHT
             );
         }
 
         if (snapshot.active && isHovering(barLeft + 383, barTop + 56, 16, 16)) {
-            return new HoverHint(Localization.string("minecrpg.hover.escape_battle"), (int) guiX - 70, (int) guiY - 18, HoverCursor.HAND);
+            return new HoverHint(
+                Localization.string("minecrpg.hover.escape_battle"),
+                barLeft + 383,
+                barTop + 56,
+                16,
+                16,
+                HoverHint.Placement.TOP_RIGHT
+            );
         }
+
+        return null;
+    }
+
+    @Override
+    public HoverCursor hoverCursor(double guiX, double guiY) {
+        var snapshot = CombatHudStore.get();
+
+        if (snapshot == null)
+            return null;
+
+        if (isHovering(barLeft + 108, barTop + 22, 24, 24))
+            return HoverCursor.HAND;
+
+        if (isHovering(barLeft + 332, barTop + 27, 31, 31)) {
+            var cooldown = !snapshot.turnModeActive && snapshot.turnCooldownTicks > 0;
+            return cooldown ? HoverCursor.NOT_ALLOWED : HoverCursor.HAND;
+        }
+
+        if (snapshot.turnModeActive && !snapshot.active
+            && isHovering(barLeft + 383, barTop + 34, 16, 16)) {
+            return isWorldTurn(snapshot) ? HoverCursor.NOT_ALLOWED : HoverCursor.HAND;
+        }
+
+        if (snapshot.active && isHovering(barLeft + 383, barTop + 56, 16, 16))
+            return HoverCursor.HAND;
 
         return null;
     }
@@ -446,6 +499,64 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
 
         bar.addChild(region("slot-end-turn", 332, 11, 36, 62));
 
+        movementRingElement = region("movement-ring", 319, 14, 57, 57);
+        movementRingElement.style(style -> style.background(
+            new AngularSpriteTexture(
+                MOVEMENT_BAR,
+                57,
+                AngularSpriteTexture.AngleOrigin.SIX_O_CLOCK,
+                AngularSpriteTexture.MaskMode.LEADING,
+                () -> movementFraction
+            )
+        ));
+        movementRingElement.setDisplay(false);
+        movementRingElement.setAllowHitTest(false);
+        bar.addChild(movementRingElement);
+
+        actionIconElement = region("action-icon", 108, 22, 24, 24);
+        actionIconElement.style(style -> style.background(SpriteTexture.of(UNARMED_ICON)));
+        actionIconElement.setAllowHitTest(false);
+        bar.addChild(actionIconElement);
+
+        actionHoverElement = region("action-icon-hover", 108, 22, 24, 24);
+        actionHoverElement.style(style -> style.background(new ColorRectTexture(0x22FFD37A)));
+        actionHoverElement.setDisplay(false);
+        actionHoverElement.setAllowHitTest(false);
+        bar.addChild(actionHoverElement);
+
+        actionActiveElement = region("action-icon-active", 108, 22, 24, 24);
+        actionActiveElement.setDisplay(false);
+        actionActiveElement.setAllowHitTest(false);
+        addBorder(actionActiveElement, 24, 24, 0xAAFFD37A);
+        bar.addChild(actionActiveElement);
+
+        majorActionsLabel = label("action-point-major-count", 118, 4, 14, 9, 0xFF0C9D65, true);
+        minorActionsLabel = label("action-point-minor-count", 150, 4, 14, 9, 0xFFFD5825, true);
+        bar.addChild(majorActionsLabel);
+        bar.addChild(minorActionsLabel);
+
+        orbLabel = label("turn-orb-label", 332, 27, 31, 31, 0xFFFFFFFF, false);
+        orbLabel.textStyle(style -> style
+            .textAlignHorizontal(Horizontal.CENTER)
+            .textAlignVertical(Vertical.CENTER)
+        );
+        orbLabel.setDisplay(false);
+        bar.addChild(orbLabel);
+
+        orbCooldownElement = region("turn-orb-cooldown", 332, 27, 31, 31);
+        orbCooldownElement.style(style -> style.background(
+            new AngularSpriteTexture(
+                ORB_COOLDOWN,
+                31,
+                AngularSpriteTexture.AngleOrigin.TWELVE_O_CLOCK,
+                AngularSpriteTexture.MaskMode.TRAILING,
+                () -> cooldownFraction
+            )
+        ));
+        orbCooldownElement.setDisplay(false);
+        orbCooldownElement.setAllowHitTest(false);
+        bar.addChild(orbCooldownElement);
+
         root.addChild(bar);
         root.setDisplay(true);
 
@@ -482,6 +593,45 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
         return element;
     }
 
+    private static void addBorder(UIElement parent, float width, float height, int color) {
+        parent.addChild(borderPart(0, 0, width, 1, color));
+        parent.addChild(borderPart(0, height - 1, width, 1, color));
+        parent.addChild(borderPart(0, 0, 1, height, color));
+        parent.addChild(borderPart(width - 1, 0, 1, height, color));
+    }
+
+    private static UIElement borderPart(float left, float top, float width, float height, int color) {
+        var element = region("action-icon-active-border", left, top, width, height);
+        element.style(style -> style.background(new ColorRectTexture(color)));
+        element.setAllowHitTest(false);
+        return element;
+    }
+
+    private static Label label(
+        String id,
+        float left,
+        float top,
+        float width,
+        float height,
+        int color,
+        boolean shadow
+    ) {
+        var element = new Label();
+        element.setId(id);
+        element.layout(layout -> layout
+            .positionType(TaffyPosition.ABSOLUTE)
+            .left(left)
+            .top(top)
+            .width(width)
+            .height(height)
+        );
+        element.textStyle(style -> style
+            .textColor(color)
+            .textShadow(shadow)
+        );
+        return element;
+    }
+
     @Override
     public void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         var ui = getModularUI();
@@ -494,89 +644,51 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
         root.setDisplay(true);
         updatePortrait();
         updateOrb();
+        updateMovementRing();
+        updateActionIcon();
+        updateActionPointCounts();
+        updateTurnOrbLabel();
+        updateOrbCooldown();
         ModularHudLayer.super.render(graphics, deltaTracker);
-        drawMovementRing(graphics);
-        drawActionIcon(graphics);
-        drawActionPointCounts(graphics);
-        drawTurnOrbLabel(graphics);
-        drawOrbCooldown(graphics);
     }
 
-    private void drawOrbCooldown(GuiGraphics graphics) {
-        var snapshot = CombatHudStore.get();
-
-        if (snapshot == null || snapshot.turnModeActive || snapshot.turnCooldownTicks <= 0)
+    private void updateOrbCooldown() {
+        if (orbCooldownElement == null)
             return;
+
+        var snapshot = CombatHudStore.get();
+        var active = snapshot != null
+            && !snapshot.turnModeActive
+            && snapshot.turnCooldownTicks > 0;
+
+        if (!active) {
+            cooldownFraction = 1.0;
+            orbCooldownElement.setDisplay(false);
+            return;
+        }
 
         var total = Math.max(1, snapshot.turnCooldownTotalTicks);
-        var cleared = 1.0 - Math.max(0.0, Math.min(1.0, snapshot.turnCooldownTicks / (double) total));
-        var pixels = cooldownPixels();
+        cooldownFraction = 1.0 - Math.max(
+            0.0,
+            Math.min(1.0, snapshot.turnCooldownTicks / (double) total)
+        );
+        orbCooldownElement.setDisplay(true);
+    }
 
-        if (pixels.isEmpty())
+
+    private void updateTurnOrbLabel() {
+        if (orbLabel == null)
             return;
 
-        var left = barLeft + 332;
-        var top = barTop + 27;
-
-        for (var pixel : pixels) {
-            if (pixel.angleFraction() < cleared)
-                continue;
-
-            graphics.blit(ORB_COOLDOWN, left + pixel.x(), top + pixel.y(), pixel.x(), pixel.y(), 1, 1, 31, 31);
-        }
-    }
-
-    private static List<CooldownPixel> cooldownPixels() {
-        if (cooldownPixels != null)
-            return cooldownPixels;
-
-        cooldownPixels = new ArrayList<>();
-
-        try {
-            var resource = Minecraft.getInstance().getResourceManager().getResource(ORB_COOLDOWN);
-
-            if (resource.isEmpty())
-                return cooldownPixels;
-
-            try (var input = resource.get().open(); var image = NativeImage.read(input)) {
-                var center = (image.getWidth() - 1) / 2.0;
-
-                for (var y = 0; y < image.getHeight(); y++) {
-                    for (var x = 0; x < image.getWidth(); x++) {
-                        if ((image.getPixelRGBA(x, y) >>> 24) == 0)
-                            continue;
-
-                        var dx = x - center;
-                        var dy = y - center;
-                        var angle = Math.atan2(dx, -dy);
-
-                        if (angle < 0.0)
-                            angle += Math.PI * 2.0;
-
-                        cooldownPixels.add(new CooldownPixel(x, y, angle / (Math.PI * 2.0)));
-                    }
-                }
-            }
-        } catch (Exception exception) {
-            MineCrpg.LOGGER.warn("[MineCrpg-HUD] failed to read orb_cooldown_hover", exception);
-        }
-
-        return cooldownPixels;
-    }
-
-    private record CooldownPixel(int x, int y, double angleFraction) {}
-
-    private void drawTurnOrbLabel(GuiGraphics graphics) {
         var snapshot = CombatHudStore.get();
 
-        if (snapshot == null || !snapshot.turnModeActive)
+        if (snapshot == null || !snapshot.turnModeActive) {
+            orbLabel.setDisplay(false);
             return;
+        }
 
-        var font = Minecraft.getInstance().font;
-        var label = Localization.string("minecrpg.hover.end_turn");
-        var x = (int) Math.round(barLeft + 347.5 - font.width(label) / 2.0);
-        var y = (int) Math.round(barTop + 42.5 - font.lineHeight / 2.0);
-        graphics.drawString(font, label, x, y, 0xFFFFFFFF, false);
+        orbLabel.setText(Localization.string("minecrpg.hover.end_turn"), false);
+        orbLabel.setDisplay(true);
     }
 
     private void updatePortrait() {
@@ -593,7 +705,10 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
         }
     }
 
-    private void drawMovementRing(GuiGraphics graphics) {
+    private void updateMovementRing() {
+        if (movementRingElement == null)
+            return;
+
         var snapshot = CombatHudStore.get();
         var inTurnMode = snapshot != null && snapshot.turnModeActive;
 
@@ -628,7 +743,7 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
 
             lastRingFraction = fraction;
             lastTurnModeActive = true;
-            drawMovementFraction(graphics, fraction);
+            setMovementFraction(fraction);
             return;
         }
 
@@ -644,8 +759,10 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
             }
         }
 
-        if (ringDrainStartedAt < 0L)
+        if (ringDrainStartedAt < 0L) {
+            setMovementFraction(0.0);
             return;
+        }
 
         var progress = Math.min(1.0F, (System.currentTimeMillis() - ringDrainStartedAt) / 180.0F);
         var eased = progress * progress * (3.0F - 2.0F * progress);
@@ -655,10 +772,11 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
             ringDrainStartedAt = -1L;
             lastRingFraction = 0.0;
             ringDrainStartFraction = 0.0;
+            setMovementFraction(0.0);
             return;
         }
 
-        drawMovementFraction(graphics, fraction);
+        setMovementFraction(fraction);
     }
 
     private static boolean isLocalPlayerCurrent(CombatHudSnapshot snapshot) {
@@ -695,65 +813,11 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
         return maximum <= 0.0 ? 0.0 : Math.max(0.0, Math.min(1.0, remaining / maximum));
     }
 
-    private void drawMovementFraction(GuiGraphics graphics, double fraction) {
-        if (fraction <= 0.0)
-            return;
-
-        var pixels = movementPixels();
-
-        if (pixels.isEmpty())
-            return;
-
-        var left = barLeft + 319;
-        var top = barTop + 14;
-
-        for (var pixel : pixels) {
-            if (pixel.angleFraction() > fraction)
-                continue;
-
-            graphics.blit(MOVEMENT_BAR, left + pixel.x(), top + pixel.y(), pixel.x(), pixel.y(), 1, 1, 57, 57);
-        }
+    private void setMovementFraction(double fraction) {
+        movementFraction = Math.max(0.0, Math.min(1.0, fraction));
+        movementRingElement.setDisplay(movementFraction > 0.0);
     }
 
-    private static List<MovementPixel> movementPixels() {
-        if (movementPixels != null)
-            return movementPixels;
-
-        movementPixels = new ArrayList<>();
-
-        try {
-            var resource = Minecraft.getInstance().getResourceManager().getResource(MOVEMENT_BAR);
-
-            if (resource.isEmpty())
-                return movementPixels;
-
-            try (var input = resource.get().open(); var image = NativeImage.read(input)) {
-                var center = (image.getWidth() - 1) / 2.0;
-
-                for (var y = 0; y < image.getHeight(); y++) {
-                    for (var x = 0; x < image.getWidth(); x++) {
-                        if ((image.getPixelRGBA(x, y) >>> 24) == 0)
-                            continue;
-
-                        var dx = x - center;
-                        var dy = y - center;
-                        var angle = Math.atan2(dy, dx) - Math.PI / 2.0;
-
-                        if (angle < 0.0)
-                            angle += Math.PI * 2.0;
-
-                        movementPixels.add(new MovementPixel(x, y, angle / (Math.PI * 2.0)));
-                    }
-                }
-            }
-        } catch (Exception exception) {
-            MineCrpg.LOGGER.warn("[MineCrpg-HUD] failed to read movement_bar", exception);
-        }
-
-        return movementPixels;
-    }
-
-    private record MovementPixel(int x, int y, double angleFraction) {}
 
     private void updateOrb() {
         if (orbElement == null)
@@ -909,25 +973,17 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
         return active;
     }
 
-    private void drawActionIcon(GuiGraphics graphics) {
+    private void updateActionIcon() {
+        if (actionHoverElement == null || actionActiveElement == null)
+            return;
+
         var slotX = barLeft + 108;
         var slotY = barTop + 22;
-        graphics.blit(UNARMED_ICON, slotX, slotY, 0, 0, 24, 24, 24, 24);
+        var active = TargetMode.isSingle();
+        var hovered = isHovering(slotX, slotY, 24, 24);
 
-        if (TargetMode.isSingle()) {
-            var active = 0xAAFFD37A;
-            graphics.fill(slotX, slotY, slotX + 24, slotY + 1, active);
-            graphics.fill(slotX, slotY + 23, slotX + 24, slotY + 24, active);
-            graphics.fill(slotX, slotY, slotX + 1, slotY + 24, active);
-            graphics.fill(slotX + 23, slotY, slotX + 24, slotY + 24, active);
-        } else if (isHovering(slotX, slotY, 24, 24)) {
-            var highlight = 0x66FFD37A;
-            graphics.fill(slotX + 2, slotY + 2, slotX + 24, slotY + 24, 0x22FFD37A);
-            graphics.fill(slotX, slotY, slotX + 24, slotY + 1, highlight);
-            graphics.fill(slotX, slotY + 23, slotX + 24, slotY + 24, highlight);
-            graphics.fill(slotX, slotY, slotX + 1, slotY + 24, highlight);
-            graphics.fill(slotX + 23, slotY, slotX + 24, slotY + 24, highlight);
-        }
+        actionActiveElement.setDisplay(active);
+        actionHoverElement.setDisplay(!active && hovered);
     }
 
     private static boolean isHovering(int left, int top, int width, int height) {
@@ -939,7 +995,10 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
             && mouseY >= top && mouseY < top + height;
     }
 
-    private void drawActionPointCounts(GuiGraphics graphics) {
+    private void updateActionPointCounts() {
+        if (majorActionsLabel == null || minorActionsLabel == null)
+            return;
+
         var major = 1;
         var minor = 1;
         var player = Minecraft.getInstance().player;
@@ -955,18 +1014,8 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
             }
         }
 
-        var green = 0xFF0C9D65;
-        var orange = 0xFFFD5825;
-        var font = Minecraft.getInstance().font;
-        var majorText = Integer.toString(Math.max(0, major));
-        var minorText = Integer.toString(Math.max(0, minor));
-        var y = barTop + 4;
-
-        // The two 28x16 slots already contain the coloured crosses in the
-        // texture. Draw each remaining count separately in the empty right
-        // half of its own slot.
-        graphics.drawString(font, majorText, barLeft + 118, y, green, true);
-        graphics.drawString(font, minorText, barLeft + 150, y, orange, true);
+        majorActionsLabel.setText(Integer.toString(Math.max(0, major)), false);
+        minorActionsLabel.setText(Integer.toString(Math.max(0, minor)), false);
     }
 
     private void snapToIntegerPixels() {

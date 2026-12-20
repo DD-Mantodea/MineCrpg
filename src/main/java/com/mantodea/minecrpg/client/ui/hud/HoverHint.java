@@ -1,14 +1,33 @@
 package com.mantodea.minecrpg.client.ui.hud;
 
-import com.mantodea.minecrpg.client.input.HoverCursor;
-
 /**
- * A control-local hover feedback. Each control decides whether it has text,
- * where the text is anchored, and which cursor represents its state.
+ * A control-local hover feedback attached to the control rectangle. The
+ * overlay computes the final screen position, so individual controls do not
+ * duplicate text size/clamping math.
  */
 public record HoverHint(
     String text,
-    int anchorX,
-    int anchorY,
-    HoverCursor cursor
-) {}
+    int controlLeft,
+    int controlTop,
+    int controlWidth,
+    int controlHeight,
+    Placement placement
+) {
+    public enum Placement {
+        ABOVE,
+        BELOW,
+        LEFT,
+        RIGHT,
+        TOP_RIGHT
+    }
+
+    public HoverHint(
+        String text,
+        int controlLeft,
+        int controlTop,
+        int controlWidth,
+        int controlHeight
+    ) {
+        this(text, controlLeft, controlTop, controlWidth, controlHeight, Placement.ABOVE);
+    }
+}

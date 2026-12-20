@@ -11,18 +11,13 @@ import java.util.concurrent.atomic.AtomicInteger;
 import com.mantodea.minecrpg.engine.turn.TurnGroup;
 import com.mantodea.minecrpg.engine.turn.TurnGroupMode;
 import com.mantodea.minecrpg.engine.turn.TurnParticipantState;
+import com.mantodea.minecrpg.engine.turn.TurnRules;
 import com.mantodea.minecrpg.engine.turn.TurnSession;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 public final class TurnModeService {
-    public static final double BASE_MOVEMENT = 9.0;
-
-    public static final int EXIT_COOLDOWN_TICKS = 120;
-
-    public static final double LOCAL_TURN_RADIUS = 18.0;
-
     private static final AtomicInteger NEXT_ID = new AtomicInteger();
 
     private static final ConcurrentHashMap<String, TurnSession> LOCAL_SESSIONS =
@@ -71,11 +66,18 @@ public final class TurnModeService {
         var playerIds = new ArrayList<String>();
 
         for (var candidate : server.getPlayerList().getPlayers()) {
-            if (candidate != player && candidate.distanceToSqr(center) > LOCAL_TURN_RADIUS * LOCAL_TURN_RADIUS)
+            var localRadius = TurnRules.localTurnRadius();
+
+            if (candidate != player && candidate.distanceToSqr(center) > localRadius * localRadius)
                 continue;
 
             var id = candidate.getStringUUID();
-            participants.put(id, new TurnParticipantState(id, BASE_MOVEMENT, 1, 1));
+            participants.put(id, new TurnParticipantState(
+                id,
+                TurnRules.defaultMovement(),
+                TurnRules.baseMajorActions(),
+                TurnRules.baseMinorActions()
+            ));
             playerIds.add(id);
         }
 
@@ -116,7 +118,12 @@ public final class TurnModeService {
         for (var combatant : combatSession.order()) {
             participants.put(
                 combatant.id(),
-                new TurnParticipantState(combatant.id(), BASE_MOVEMENT, 1, 1)
+                new TurnParticipantState(
+                    combatant.id(),
+                    TurnRules.defaultMovement(),
+                    TurnRules.baseMajorActions(),
+                    TurnRules.baseMinorActions()
+                )
             );
 
             try {
@@ -178,7 +185,7 @@ public final class TurnModeService {
         if (session == null)
             return;
 
-        var endTick = (long) player.server.getTickCount() + EXIT_COOLDOWN_TICKS;
+        var endTick = (long) player.server.getTickCount() + TurnRules.exitCooldownTicks();
 
         for (var participantId : session.participantIds()) {
             try {
@@ -287,7 +294,7 @@ public final class TurnModeService {
                 return participant.get().movementRemaining();
         }
 
-        return BASE_MOVEMENT;
+        return TurnRules.defaultMovement();
     }
 
     public static double remainingMovement(String combatSessionId, String characterId) {
@@ -296,10 +303,10 @@ public final class TurnModeService {
             : COMBAT_SESSIONS.get(combatSessionId);
 
         if (session == null)
-            return BASE_MOVEMENT;
+            return TurnRules.defaultMovement();
 
         var state = session.findParticipant(characterId);
-        return state.isPresent() ? state.get().movementRemaining() : BASE_MOVEMENT;
+        return state.isPresent() ? state.get().movementRemaining() : TurnRules.defaultMovement();
     }
 
     public static boolean spendMovement(UUID id, double cost) {

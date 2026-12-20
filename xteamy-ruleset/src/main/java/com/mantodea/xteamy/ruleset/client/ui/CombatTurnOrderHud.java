@@ -1,4 +1,4 @@
-package com.mantodea.minecrpg.client.ui.combat;
+package com.mantodea.xteamy.ruleset.client.ui;
 
 import java.util.ArrayList;
 import java.util.HashMap;
