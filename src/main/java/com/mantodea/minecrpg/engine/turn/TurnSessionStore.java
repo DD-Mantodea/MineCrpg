@@ -1,5 +1,6 @@
 package com.mantodea.minecrpg.engine.turn;
 
+import java.util.List;
 import java.util.UUID;
 
 public final class TurnSessionStore {
@@ -10,6 +11,8 @@ public final class TurnSessionStore {
     public static void register(TurnSessionProvider value) {
         if (value == null)
             throw new IllegalArgumentException("turn session provider is required");
+        if (provider != null)
+            throw new IllegalStateException("turn session provider is already registered");
 
         provider = value;
     }
@@ -27,5 +30,16 @@ public final class TurnSessionStore {
     public static boolean isActive() {
         var value = provider;
         return value != null && value.isActive();
+    }
+
+    public static List<TurnSession> sessions() {
+        var value = provider;
+        return value == null ? List.of() : value.sessions();
+    }
+
+    public static void reset() {
+        var value = provider;
+        if (value instanceof TurnSessionResettable resettable)
+            resettable.reset();
     }
 }

@@ -24,7 +24,7 @@ public final class NpcContent {
             "bandit",
             () -> new NpcType(
                 BANDIT_ID,
-                "minecrpg.npc.bandit",
+                "xteamy_ruleset.npc.bandit",
                 NpcAnimationProfile.betterCombat(
                     ResourceLocation.fromNamespaceAndPath("bettercombat", "one_handed_slash_horizontal_right")
                 )
@@ -35,7 +35,7 @@ public final class NpcContent {
             "guard",
             () -> new NpcType(
                 GUARD_ID,
-                "minecrpg.npc.guard",
+                "xteamy_ruleset.npc.guard",
                 NpcAnimationProfile.betterCombat(
                     ResourceLocation.fromNamespaceAndPath("bettercombat", "one_handed_slash_horizontal_right")
                 )
@@ -46,7 +46,7 @@ public final class NpcContent {
             "villager",
             () -> new NpcType(
                 VILLAGER_ID,
-                "minecrpg.npc.villager",
+                "xteamy_ruleset.npc.villager",
                 NpcAnimationProfile.vanillaMob(ResourceLocation.withDefaultNamespace("villager"))
             )
         );

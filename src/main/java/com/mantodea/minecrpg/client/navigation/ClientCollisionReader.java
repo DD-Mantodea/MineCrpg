@@ -9,7 +9,7 @@ import com.mantodea.minecrpg.navigation.geometry.NavigationVoxel;
 import com.mantodea.minecrpg.navigation.world.CollisionSnapshot;
 import com.mantodea.minecrpg.navigation.world.VoxelBox;
 import com.mantodea.minecrpg.specialpath.SpecialPathBlock;
-import com.mantodea.minecrpg.specialpath.SpecialPathBlocks;
+import com.mantodea.minecrpg.specialpath.SpecialNavigationRegistry;
 
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -167,7 +167,7 @@ public final class ClientCollisionReader {
 
         var state = level.getBlockState(pos);
 
-        if (SpecialPathBlocks.find(state) != null)
+        if (SpecialNavigationRegistry.find(state) != null)
             specialPathBlocks.add(new SpecialPathBlock(pos.immutable(), state));
 
         var stateful = state.getBlock() instanceof DoorBlock || state.getBlock() instanceof FenceGateBlock || state.getBlock() instanceof TrapDoorBlock;

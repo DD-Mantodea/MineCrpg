@@ -16,13 +16,13 @@ public final class SurfacePatchMerger {
             var patches = new ArrayList<>(entry.getValue());
 
             while (true) {
-                var pervSize = patches.size();
+                var prevSize = patches.size();
 
                 patches = mergeAlongX(patches);
 
                 patches = mergeAlongZ(patches);
 
-                if (patches.size() == pervSize)
+                if (patches.size() == prevSize)
                     break;
             }
 

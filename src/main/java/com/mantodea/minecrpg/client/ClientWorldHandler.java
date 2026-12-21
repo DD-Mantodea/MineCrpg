@@ -22,6 +22,8 @@ public final class ClientWorldHandler {
 
     private boolean navReady;
 
+    private boolean navBuilding;
+
     public ClientWorldHandler(ClientRuntime runtime) {
         this.runtime = runtime;
 
@@ -56,6 +58,7 @@ public final class ClientWorldHandler {
 
         currentLevel = null;
         navReady = false;
+        navBuilding = false;
     }
 
     @SubscribeEvent
@@ -93,17 +96,29 @@ public final class ClientWorldHandler {
             return;
         }
 
-        if (!navReady && navWorldInitializer.isReady(level, minecraft.player)) {
-            navWorldInitializer.initialize(level, minecraft.player);
-            navReady = true;
-        }
-
         if (currentLevel != level) {
             runtime.getCameraSystem().onDimensionChange(
                 getPlayerFocusPosition(minecraft.player)
             );
 
             currentLevel = level;
+            navReady = false;
+            navBuilding = false;
+            runtime.clearNavData();
+            return;
+        }
+
+        if (navBuilding) {
+            if (runtime.tickNavMeshBuild()) {
+                navBuilding = false;
+                navReady = true;
+            }
+            return;
+        }
+
+        if (!navReady && navWorldInitializer.isReady(level, minecraft.player)) {
+            navWorldInitializer.initialize(level, minecraft.player);
+            navBuilding = true;
         }
     }
 }

@@ -13,6 +13,8 @@ public final class ClientActionRouter {
     public static void register(ClientActionHandler value) {
         if (value == null)
             throw new IllegalArgumentException("client action handler is required");
+        if (handler != null)
+            throw new IllegalStateException("client action handler is already registered");
 
         handler = value;
     }

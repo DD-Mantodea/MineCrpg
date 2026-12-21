@@ -1,10 +1,8 @@
 package com.mantodea.minecrpg.client;
 
 import com.mantodea.minecrpg.MineCrpg;
-import com.mantodea.minecrpg.client.animation.AnimationTickHud;
 import com.mantodea.minecrpg.client.animation.ClientAnimationDispatcher;
 import com.mantodea.minecrpg.client.render.NpcEntityRenderer;
-import com.mantodea.minecrpg.animation.EntityAnimationPayload;
 import com.mantodea.minecrpg.client.ui.character.PlayerPreviewElement;
 import com.mantodea.minecrpg.client.ui.hud.HudHoverOverlay;
 import com.mantodea.minecrpg.client.ui.hud.HudInteraction;
@@ -24,8 +22,6 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 @Mod(value = MineCrpg.MODID, dist = Dist.CLIENT)
 public final class MineCrpgClient {
@@ -36,11 +32,6 @@ public final class MineCrpgClient {
 
         modEventBus.addListener(MineCrpgClient::registerRenderers);
 
-        HudLayerRegistry.register(
-            ResourceLocation.fromNamespaceAndPath(MineCrpg.MODID, "animation_tick_debug"),
-            AnimationTickHud.INSTANCE,
-            HudLayerOrder.CONTENT
-        );
         HudLayerRegistry.register(
             ResourceLocation.fromNamespaceAndPath(MineCrpg.MODID, "world_context_menu"),
             WorldContextMenuHud.INSTANCE,
@@ -54,7 +45,6 @@ public final class MineCrpgClient {
 
         modEventBus.addListener(MineCrpgClient::registerGuiLayers);
 
-        modEventBus.addListener(MineCrpgClient::registerPayloadHandlers);
 
         NeoForge.EVENT_BUS.addListener(ClientAnimationDispatcher::onClientTick);
 
@@ -69,13 +59,6 @@ public final class MineCrpgClient {
         event.registerEntityRenderer(NpcEntities.NPC.get(), NpcEntityRenderer::new);
     }
 
-    private static void registerPayloadHandlers(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToClient(
-            EntityAnimationPayload.TYPE,
-            EntityAnimationPayload.STREAM_CODEC,
-            (payload, context) -> context.enqueueWork(() -> ClientAnimationDispatcher.handle(payload))
-        );
-    }
 
     private static void registerGuiLayers(RegisterGuiLayersEvent event) {
         event.registerBelow(

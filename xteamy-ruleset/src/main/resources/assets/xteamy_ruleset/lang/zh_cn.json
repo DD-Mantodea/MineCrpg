@@ -35,7 +35,7 @@
   "xteamy_ruleset.character_data.test_localized.description": "测试用本地化角色数据",
   "xteamy_ruleset.character_data.test_localized.default": "默认本地化文本",
   "xteamy_ruleset.attribute.test_attribute.description": "仅用于属性定义 API 测试，当前没有 NeoForge 映射",
-  "minecrpg.npc.bandit": "山贼",
-  "minecrpg.npc.guard": "守卫",
-  "minecrpg.npc.villager": "村民"
+  "xteamy_ruleset.npc.bandit": "山贼",
+  "xteamy_ruleset.npc.guard": "守卫",
+  "xteamy_ruleset.npc.villager": "村民"
 }

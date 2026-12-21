@@ -80,20 +80,6 @@ public final class ClientAnimationDispatcher {
             if (handle.ticksLeft() > 1) {
                 entry.setValue(new LayerHandle(handle.token(), handle.ticksLeft() - 1, handle.animation(), handle.stopTick()));
 
-                if (handle.animation() != null && handle.ticksLeft() % 5 == 0) {
-                    var data = handle.animation().getData();
-                    MineCrpg.LOGGER.info(
-                        "[MineCrpg-AnimDebug] layer tick player={} tick={} active={} left={} animTicks={}-{} stop={}",
-                        entry.getKey(),
-                        handle.animation().getTick(),
-                        handle.animation().isActive(),
-                        handle.ticksLeft(),
-                        data.beginTick,
-                        data.endTick,
-                        data.stopTick
-                    );
-                }
-
                 continue;
             }
 
@@ -101,7 +87,6 @@ public final class ClientAnimationDispatcher {
 
             if (player instanceof AbstractClientPlayer clientPlayer && handle.animation() != null) {
                 PlayerAnimationAccess.getPlayerAnimLayer(clientPlayer).removeLayer(ANIMATION_LAYER);
-                MineCrpg.LOGGER.info("[MineCrpg-AnimDebug] layer removed player={}", entry.getKey());
             }
         }
     }
@@ -120,14 +105,6 @@ public final class ClientAnimationDispatcher {
 
         var type = parseType(payload.animationType());
         var route = AnimationRouteSelector.select(entity, type);
-
-        MineCrpg.LOGGER.info(
-            "[MineCrpg-Anim] client dispatch entity={} type={} route={} animation={}",
-            entity.getId(),
-            type,
-            route,
-            payload.animationId()
-        );
 
         if (entity instanceof NpcEntity) {
             if (route == AnimationRoute.BETTER_COMBAT || route == AnimationRoute.PLAYER_ANIMATOR) {
@@ -215,12 +192,6 @@ public final class ClientAnimationDispatcher {
                     player.getUUID(),
                     new LayerHandle(++nextLayerToken, stopTick + 5, null, stopTick)
                 );
-                MineCrpg.LOGGER.info(
-                    "[MineCrpg-AnimDebug] bettercombat native playback player={} anim={} speed=1.0 stop={}",
-                    player.getName().getString(),
-                    animationId,
-                    stopTick
-                );
             }
         } catch (RuntimeException | LinkageError exception) {
             MineCrpg.LOGGER.warn("[MineCrpg-Anim] Better Combat attack playback failed", exception);
@@ -263,19 +234,5 @@ public final class ClientAnimationDispatcher {
 
         var stopTick = Math.max(animation.getData().endTick, animation.getData().stopTick);
         LAYER_HANDLES.put(player.getUUID(), new LayerHandle(++nextLayerToken, stopTick + 5, animation, stopTick));
-
-        var data = animation.getData();
-        MineCrpg.LOGGER.info(
-            "[MineCrpg-AnimDebug] layer added player={} uuid={} layer={} animActive={} animClass={} animTicks={}-{} stop={} loop={}",
-            player.getName().getString(),
-            player.getUUID(),
-            ANIMATION_LAYER,
-            animation.isActive(),
-            animation.getClass().getName(),
-            data.beginTick,
-            data.endTick,
-            data.stopTick,
-            animation.isInfinite()
-        );
     }
 }

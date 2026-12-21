@@ -7,7 +7,7 @@ import com.mantodea.minecrpg.navigation.agent.AgentProfile;
 import com.mantodea.minecrpg.navigation.geometry.NavPoint;
 import com.mantodea.minecrpg.navigation.world.VoxelBox;
 
-public final class ChestObject implements InteractiveNavObject {
+public final class ChestObject implements NavObject {
     private final int id;
 
     private final VoxelBox box;

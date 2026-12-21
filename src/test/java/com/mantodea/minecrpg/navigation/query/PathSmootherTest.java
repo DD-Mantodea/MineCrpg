@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import org.junit.jupiter.api.Test;
 
 import com.mantodea.minecrpg.navigation.agent.AgentProfile;
-import com.mantodea.minecrpg.navigation.derive.NavMeshDeriver;
+import com.mantodea.minecrpg.navigation.derive.NavMeshBuilder;
 import com.mantodea.minecrpg.navigation.graph.NavPath;
 import com.mantodea.minecrpg.navigation.graph.PathPoint;
 import com.mantodea.minecrpg.navigation.world.CollisionSnapshot;
@@ -136,6 +136,6 @@ class PathSmootherTest {
         assertEquals(raw.points().get(raw.points().size() - 1), smoothed.points().get(smoothed.points().size() - 1));
 
         for (var point : smoothed.points())
-            assertTrue(NavMeshDeriver.isWalkableCenter(snapshot, point.voxelY(), point.x(), point.z(), profile.halfWidthVoxels(), profile.heightVoxels()));
+            assertTrue(NavMeshBuilder.isWalkableCenter(snapshot, point.voxelY(), point.x(), point.z(), profile.halfWidthVoxels(), profile.heightVoxels()));
     }
 }

@@ -1,7 +1,7 @@
 package com.mantodea.xteamy.ruleset.client;
 
 import com.mantodea.minecrpg.engine.turn.TurnClientState;
-import com.mantodea.xteamy.ruleset.rules.combat.CombatHudStore;
+import com.mantodea.xteamy.ruleset.client.CombatHudStore;
 
 import net.minecraft.client.Minecraft;
 

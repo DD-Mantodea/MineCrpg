@@ -5,18 +5,16 @@ import com.mantodea.minecrpg.client.ui.hud.HudLayerOrder;
 import com.mantodea.minecrpg.client.MineCrpgClient;
 import com.mantodea.minecrpg.engine.turn.TurnClientStateStore;
 import com.mantodea.minecrpg.client.ui.hud.HudLayerRegistry;
+
 import com.mantodea.xteamy.ruleset.XTeamYRuleset;
 import com.mantodea.xteamy.ruleset.client.ui.ActionBarHud;
 import com.mantodea.xteamy.ruleset.client.ui.CharacterSheetUi;
 import com.mantodea.xteamy.ruleset.client.ui.CombatTurnOrderHud;
 import com.mantodea.xteamy.ruleset.client.ui.PartySidebarHud;
 
-import com.mantodea.xteamy.ruleset.rules.combat.CombatPathPayload;
-import com.mantodea.xteamy.ruleset.rules.combat.NpcAttackController;
 
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 
 public final class XTeamYClientEvents {
@@ -49,11 +47,4 @@ public final class XTeamYClientEvents {
         );
     }
 
-    public static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToClient(
-            CombatPathPayload.TYPE,
-            CombatPathPayload.STREAM_CODEC,
-            (payload, context) -> context.enqueueWork(() -> NpcAttackController.acceptServerPath(payload))
-        );
-    }
 }

@@ -176,7 +176,6 @@ public final class PartySidebarHud implements ModularHudLayer, HudInputTarget {
             scroller = scroll;
             modularUI = ModularUI.of(UI.of(root));
 
-            MineCrpg.LOGGER.info("[MineCrpg-Portrait] Java sidebar UI built");
         } catch (RuntimeException exception) {
             MineCrpg.LOGGER.error("Failed to build Java party sidebar UI", exception);
 

@@ -1,7 +1,7 @@
 package com.mantodea.xteamy.ruleset.rules.action;
 
 public final class XTeamYActions {
-    public static final ActionRegistry REGISTRY = new ActionRegistry();
+    public static final XTeamYActionRegistry REGISTRY = new XTeamYActionRegistry();
 
     private XTeamYActions() {}
 }

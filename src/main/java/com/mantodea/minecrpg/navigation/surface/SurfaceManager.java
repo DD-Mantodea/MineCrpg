@@ -1,7 +1,9 @@
 package com.mantodea.minecrpg.navigation.surface;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 
 public class SurfaceManager {
     private final ArrayList<Surface> surfaces = new ArrayList<>();
@@ -28,12 +30,14 @@ public class SurfaceManager {
         return surfacesById.get(id);
     }
 
-    public ArrayList<Surface> getSurfacesByY(int voxelY) {
-        return new ArrayList<>(surfacesByY.getOrDefault(voxelY, new ArrayList<>()));
+    public List<Surface> getSurfacesByY(int voxelY) {
+        var surfacesAtY = surfacesByY.get(voxelY);
+
+        return surfacesAtY == null ? List.of() : Collections.unmodifiableList(surfacesAtY);
     }
 
-    public ArrayList<Surface> getAllSurfaces() {
-        return new ArrayList<>(surfaces);
+    public List<Surface> getAllSurfaces() {
+        return Collections.unmodifiableList(surfaces);
     }
 
     public void addPatch(int surfaceId, SurfacePatch patch) {

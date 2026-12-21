@@ -1,6 +1,5 @@
 package com.mantodea.minecrpg.client;
 
-import com.mantodea.minecrpg.MineCrpg;
 import com.mantodea.minecrpg.camera.CameraSystem;
 import com.mantodea.minecrpg.client.animation.NpcAnimationClient;
 import com.mantodea.minecrpg.client.input.CameraInputHandler;
@@ -20,7 +19,7 @@ import com.mantodea.minecrpg.client.render.TargetModeRenderer;
 import com.mantodea.minecrpg.client.session.ClientSessionState;
 import com.mantodea.minecrpg.engine.turn.TurnClientStateStore;
 import com.mantodea.minecrpg.client.inventory.ManagedInventoryStore;
-import com.mantodea.minecrpg.navigation.derive.NavMeshDeriver;
+import com.mantodea.minecrpg.navigation.derive.NavMeshBuilder;
 
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -88,6 +87,12 @@ public final class ClientRuntime {
         movementHandler.clear();
     }
 
+    public void clearNavData() {
+        cancelNavMeshBuild();
+        navData = null;
+        pathfindingHandler.clear();
+    }
+
     public ClientPathfindingHandler getPathfindingHandler() {
         return pathfindingHandler;
     }
@@ -104,27 +109,29 @@ public final class ClientRuntime {
         clientNavMeshRenderer.toggle();
     }
 
-    public void buildNavMesh(ClientLevel level, BlockPos min, BlockPos max) {
-        var scanStart = System.nanoTime();
+    public void startNavMeshBuild(ClientLevel level, BlockPos min, BlockPos max) {
+        clientNavDataBuilder.start(level, min, max);
+    }
 
-        navData = clientNavDataBuilder.build(level, min, max);
+    public boolean tickNavMeshBuild() {
+        if (!clientNavDataBuilder.isActive())
+            return true;
 
-        var scanMs = (System.nanoTime() - scanStart) / 1_000_000.0;
+        var result = clientNavDataBuilder.tick();
 
-        var deriveStart = System.nanoTime();
+        if (result.isEmpty())
+            return false;
 
-        var baseMesh = NavMeshDeriver.derive(navData.snapshot(), 0, 1);
-
-        var deriveMs = (System.nanoTime() - deriveStart) / 1_000_000.0;
+        navData = result.get();
+        var baseMesh = NavMeshBuilder.derive(navData.snapshot(), 0, 1);
 
         clientNavMeshRenderer.setSurfaces(baseMesh.surfaces());
 
-        MineCrpg.LOGGER.info(
-            "Nav geometry built: {} base surfaces, {} directed connections, scan={}ms baseDerive={}ms",
-            baseMesh.surfaces().getAllSurfaces().size(),
-            baseMesh.adjacency().size(),
-            scanMs, deriveMs
-        );
+        return true;
+    }
+
+    public void cancelNavMeshBuild() {
+        clientNavDataBuilder.cancel();
     }
 
     public void onWorldLeave() {
@@ -134,6 +141,7 @@ public final class ClientRuntime {
 
         cameraSystem.onWorldLeave();
 
+        cancelNavMeshBuild();
         TurnClientStateStore.reset();
 
         NpcAnimationClient.clear();

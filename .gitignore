@@ -39,5 +39,17 @@ repo/
 # Runtime worlds, editor caches and generated art assets.
 /runs/
 /xteamy-ruleset/runs/
+!/xteamy-ruleset/runs/
+/xteamy-ruleset/runs/*
+!/xteamy-ruleset/runs/client/
+/xteamy-ruleset/runs/client/*
+!/xteamy-ruleset/runs/client/ldlib2/
+/xteamy-ruleset/runs/client/ldlib2/*
+!/xteamy-ruleset/runs/client/ldlib2/assets/
+/xteamy-ruleset/runs/client/ldlib2/assets/*
+!/xteamy-ruleset/runs/client/ldlib2/assets/minecrpg/
+/xteamy-ruleset/runs/client/ldlib2/assets/minecrpg/*
+!/xteamy-ruleset/runs/client/ldlib2/assets/minecrpg/ui/
+!/xteamy-ruleset/runs/client/ldlib2/assets/minecrpg/ui/**
 /assets/
 /design/

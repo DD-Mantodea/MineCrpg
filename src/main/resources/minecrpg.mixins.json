@@ -15,8 +15,6 @@
     "HumanoidModelMixin",
     "ItemEntityRendererMixin",
     "EntityOutlineMixin",
-    "PickupPacketDebugMixin",
-    "TouchNMotionPocketDelayMixin",
     "AnimationStackAccessor",
     "ModelPartAccessor",
     "ModelPartMixin",

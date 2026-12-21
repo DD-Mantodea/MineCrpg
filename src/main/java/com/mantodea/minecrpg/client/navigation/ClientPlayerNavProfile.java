@@ -14,7 +14,7 @@ public final class ClientPlayerNavProfile {
 
         var height = player.getBbHeight();
 
-        var stepHeight = Math.max(player.maxUpStep(), 1.0);
+        var stepHeight = player.maxUpStep();
 
         var jumpStrength = player.getAttributeValue(Attributes.JUMP_STRENGTH);
 

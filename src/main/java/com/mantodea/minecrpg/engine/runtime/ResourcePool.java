@@ -1,19 +1,19 @@
 package com.mantodea.minecrpg.engine.runtime;
 
 public final class ResourcePool {
-    private int current;
+    private double current;
 
-    private int maximum;
+    private double maximum;
 
-    public ResourcePool(int maximum) {
+    public ResourcePool(double maximum) {
         this(maximum, maximum);
     }
 
-    public ResourcePool(int current, int maximum) {
-        if (maximum < 0)
+    public ResourcePool(double current, double maximum) {
+        if (maximum < 0.0)
             throw new IllegalArgumentException("maximum cannot be negative");
 
-        if (current < 0 || current > maximum)
+        if (current < 0.0 || current > maximum)
             throw new IllegalArgumentException("current must be between 0 and maximum");
 
         this.current = current;
@@ -21,13 +21,13 @@ public final class ResourcePool {
         this.maximum = maximum;
     }
 
-    public boolean canSpend(int amount) {
+    public boolean canSpend(double amount) {
         validateAmount(amount);
 
         return current >= amount;
     }
 
-    public boolean spend(int amount) {
+    public boolean spend(double amount) {
         validateAmount(amount);
 
         if (current < amount)
@@ -38,7 +38,7 @@ public final class ResourcePool {
         return true;
     }
 
-    public void restore(int amount) {
+    public void restore(double amount) {
         validateAmount(amount);
 
         current = Math.min(maximum, current + amount);
@@ -48,16 +48,16 @@ public final class ResourcePool {
         current = maximum;
     }
 
-    public int current() {
+    public double current() {
         return current;
     }
 
-    public int maximum() {
+    public double maximum() {
         return maximum;
     }
 
-    private void validateAmount(int amount) {
-        if (amount < 0)
+    private void validateAmount(double amount) {
+        if (amount < 0.0)
             throw new IllegalArgumentException("amount cannot be negative");
     }
 }

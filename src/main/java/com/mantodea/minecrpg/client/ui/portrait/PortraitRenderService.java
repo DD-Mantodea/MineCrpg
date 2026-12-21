@@ -142,15 +142,6 @@ public final class PortraitRenderService {
         );
 
         try {
-            MineCrpg.LOGGER.info(
-                "[MineCrpg-Portrait] render start name={} target={}x{} main={}x{}",
-                player.getGameProfile().getName(),
-                WIDTH,
-                HEIGHT,
-                mainTarget.width,
-                mainTarget.height
-            );
-
             target.clear(true);
 
             target.bindWrite(true);
@@ -216,15 +207,6 @@ public final class PortraitRenderService {
             var texture = new PortraitTexture(target, location);
 
             minecraft.getTextureManager().register(location, texture);
-
-            MineCrpg.LOGGER.info(
-                "[MineCrpg-Portrait] render done name={} location={} textureId={} fboTexture={} pixels={}",
-                player.getGameProfile().getName(),
-                location,
-                texture.getId(),
-                target.getColorTextureId(),
-                sampleTarget(target)
-            );
 
             return new PortraitEntry(location, player.getSkin().texture(), player.getMainArm(), player.getUUID());
         } catch (RuntimeException exception) {

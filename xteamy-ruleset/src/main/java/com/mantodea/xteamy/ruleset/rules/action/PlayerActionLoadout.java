@@ -5,7 +5,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 
 import com.mantodea.minecrpg.MineCrpg;
-import com.mantodea.xteamy.ruleset.rules.action.ActionRegistry;
+import com.mantodea.minecrpg.engine.characterdata.CharacterDataManager;
+import com.mantodea.xteamy.ruleset.content.character.XTeamYCharacterFields;
+import com.mantodea.xteamy.ruleset.rules.action.XTeamYActionRegistry;
 import com.mantodea.xteamy.ruleset.rules.action.ItemActionConfig;
 import com.mantodea.xteamy.ruleset.rules.action.ResolvedAction;
 import com.mantodea.minecrpg.inventory.CurioSlotAccess;
@@ -20,7 +22,7 @@ public final class PlayerActionLoadout {
     public static List<ResolvedAction> resolve(ServerPlayer player) {
         var registry = XTeamYActions.REGISTRY;
         var defaults = new ArrayList<ResolvedAction>();
-        var defaultAttackId = ActionDefinitions.UNARMED_ATTACK_ID;
+        var defaultAttackId = defaultAttackId(player);
 
         try {
             defaults.add(registry.resolve(defaultAttackId));
@@ -82,13 +84,22 @@ public final class PlayerActionLoadout {
         return result;
     }
 
+    private static ResourceLocation defaultAttackId(ServerPlayer player) {
+        var race = CharacterDataManager.getText(player, XTeamYCharacterFields.RACE);
+
+        if ("xteamy_ruleset:werewolf".equals(race))
+            return XTeamYActionDefinitions.CLAW_ATTACK_ID;
+
+        return XTeamYActionDefinitions.UNARMED_ATTACK_ID;
+    }
+
     public static ResolvedAction primaryNormalAttack(ServerPlayer player) {
         for (var action : resolve(player)) {
             if ("normal_attack".equals(action.kind()))
                 return action;
         }
 
-        return XTeamYActions.REGISTRY.resolve(ActionDefinitions.NORMAL_ATTACK_ID);
+        return XTeamYActions.REGISTRY.resolve(XTeamYActionDefinitions.NORMAL_ATTACK_ID);
     }
 
     public static List<ItemStack> equippedStacks(ServerPlayer player) {

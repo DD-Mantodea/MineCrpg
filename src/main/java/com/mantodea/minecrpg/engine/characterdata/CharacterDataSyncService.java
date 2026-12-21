@@ -35,6 +35,24 @@ public final class CharacterDataSyncService {
         }
     }
 
+    public static void onPlayerClone(PlayerEvent.Clone event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !(event.getOriginal() instanceof ServerPlayer original))
+            return;
+
+        var oldData = original.getPersistentData();
+        var newData = player.getPersistentData();
+
+        for (var key : new String[] { "minecrpg_character_data", "minecrpg_resources", "minecrpg_managed_inventory" }) {
+            if (oldData.contains(key, 10))
+                newData.put(key, oldData.getCompound(key).copy());
+        }
+    }
+
+    public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player)
+            sendFull(player, player);
+    }
+
     public static void onStartTracking(PlayerEvent.StartTracking event) {
         if (event.getEntity() instanceof ServerPlayer player)
             sendFull(player, event.getTarget());
@@ -163,12 +181,12 @@ public final class CharacterDataSyncService {
         ResourceDefinition definition,
         Map<String, CharacterDataSyncModel.ResourceState> target
     ) {
-        if (!definition.syncable() || !(entity instanceof LivingEntity living))
+        if (!definition.syncable())
             return;
 
         try {
-            if (definition.appliesTo().test(living))
-                target.put(definition.id().toString(), resourceState(living, definition));
+            if (definition.appliesTo().test(entity))
+                target.put(definition.id().toString(), resourceState(entity, definition));
         } catch (IllegalArgumentException | IllegalStateException exception) {
         }
     }
@@ -177,13 +195,10 @@ public final class CharacterDataSyncService {
         Entity entity,
         ResourceDefinition definition
     ) {
-        if (!(entity instanceof LivingEntity living))
-            throw new IllegalArgumentException("resources require a living entity");
-
         var state = new CharacterDataSyncModel.ResourceState();
-        state.current = ResourceAccess.getCurrent(living, definition.id());
-        state.max = ResourceAccess.getMax(living, definition.id());
-        state.remaining = ResourceAccess.getRemaining(living, definition.id());
+        state.current = ResourceAccess.getCurrent(entity, definition.id());
+        state.max = ResourceAccess.getMax(entity, definition.id());
+        state.remaining = ResourceAccess.getRemaining(entity, definition.id());
         return state;
     }
 }

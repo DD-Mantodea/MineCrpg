@@ -1,43 +1,67 @@
 package com.mantodea.minecrpg.engine.turn;
 
 public final class TurnRules {
-    private static volatile TurnRulesProvider provider;
+    private static volatile TurnParticipantRulesProvider participantProvider;
+
+    private static volatile TurnModeConfigProvider modeProvider;
 
     private TurnRules() {}
 
-    public static void register(TurnRulesProvider value) {
+    public static void register(TurnParticipantRulesProvider value) {
         if (value == null)
-            throw new IllegalArgumentException("turn rules provider is required");
+            throw new IllegalArgumentException("turn participant rules provider is required");
 
-        provider = value;
+        if (participantProvider != null)
+            throw new IllegalStateException("turn participant rules provider is already registered");
+
+        participantProvider = value;
     }
 
-    public static TurnRulesProvider provider() {
-        var value = provider;
+    public static void registerMode(TurnModeConfigProvider value) {
+        if (value == null)
+            throw new IllegalArgumentException("turn mode config provider is required");
+
+        if (modeProvider != null)
+            throw new IllegalStateException("turn mode config provider is already registered");
+
+        modeProvider = value;
+    }
+
+    public static TurnParticipantRulesProvider participantProvider() {
+        var value = participantProvider;
 
         if (value == null)
-            throw new IllegalStateException("turn rules provider is not registered");
+            throw new IllegalStateException("turn participant rules provider is not registered");
+
+        return value;
+    }
+
+    public static TurnModeConfigProvider modeProvider() {
+        var value = modeProvider;
+
+        if (value == null)
+            throw new IllegalStateException("turn mode config provider is not registered");
 
         return value;
     }
 
     public static double defaultMovement() {
-        return provider().defaultMovement();
+        return participantProvider().defaultMovement();
     }
 
     public static int exitCooldownTicks() {
-        return provider().exitCooldownTicks();
+        return modeProvider().exitCooldownTicks();
     }
 
     public static double localTurnRadius() {
-        return provider().localTurnRadius();
+        return modeProvider().localTurnRadius();
     }
 
     public static int baseMajorActions() {
-        return provider().baseMajorActions();
+        return participantProvider().baseMajorActions();
     }
 
     public static int baseMinorActions() {
-        return provider().baseMinorActions();
+        return participantProvider().baseMinorActions();
     }
 }

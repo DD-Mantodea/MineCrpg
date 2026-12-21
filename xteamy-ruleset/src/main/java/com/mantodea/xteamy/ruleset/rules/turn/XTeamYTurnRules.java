@@ -1,13 +1,17 @@
 package com.mantodea.xteamy.ruleset.rules.turn;
 
+import com.mantodea.minecrpg.engine.turn.TurnModeConfigProvider;
+import com.mantodea.minecrpg.engine.turn.TurnParticipantRulesProvider;
 import com.mantodea.minecrpg.engine.turn.TurnRules;
-import com.mantodea.minecrpg.engine.turn.TurnRulesProvider;
 
-public final class XTeamYTurnRules implements TurnRulesProvider {
+public final class XTeamYTurnRules implements TurnParticipantRulesProvider, TurnModeConfigProvider {
     private XTeamYTurnRules() {}
 
     public static void register() {
-        TurnRules.register(new XTeamYTurnRules());
+        var rules = new XTeamYTurnRules();
+
+        TurnRules.register(rules);
+        TurnRules.registerMode(rules);
     }
 
     @Override

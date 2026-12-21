@@ -12,6 +12,7 @@ import com.mantodea.minecrpg.navigation.surface.Surface;
 import com.mantodea.minecrpg.navigation.surface.SurfaceAdjacency;
 import com.mantodea.minecrpg.navigation.surface.SurfaceConnection;
 import com.mantodea.minecrpg.navigation.surface.SurfaceManager;
+import com.mantodea.minecrpg.navigation.spatial.PatchSpatialIndex;
 
 public final class NavGraphBuilder {
     private NavGraphBuilder() {}
@@ -44,34 +45,15 @@ public final class NavGraphBuilder {
                 if (connection.getFromSurfaceId() < connection.getToSurfaceId())
                     addCrossPortals(connection, portals);
 
-        addCornerPortals(surfaces, cornerValidator, portals);
+        addCornerPortals(manager, cornerValidator, portals);
 
         return new NavGraph(portals, voxelYBySurface);
     }
 
-    private static final int CELL_SIZE = 16 * 16;
+    private static void addCornerPortals(SurfaceManager manager, CornerValidator validator, ArrayList<NavPortal> portals) {
+        var index = PatchSpatialIndex.build(manager);
 
-    private static void addCornerPortals(ArrayList<Surface> surfaces, CornerValidator validator, ArrayList<NavPortal> portals) {
-        var entries = new ArrayList<PatchEntry>();
-
-        for (var surface : surfaces) {
-            var patches = surface.getPatches();
-
-            for (var i = 0; i < patches.size(); i++)
-                entries.add(new PatchEntry(surface.getId(), i, surface.getVoxelY(), patches.get(i).bounds()));
-        }
-
-        var grid = new HashMap<CellKey, ArrayList<PatchEntry>>();
-
-        for (var entry : entries) {
-            var bounds = entry.bounds();
-
-            for (var cellX = Math.floorDiv(bounds.minX(), CELL_SIZE); cellX <= Math.floorDiv(bounds.maxX(), CELL_SIZE); cellX++)
-                for (var cellZ = Math.floorDiv(bounds.minZ(), CELL_SIZE); cellZ <= Math.floorDiv(bounds.maxZ(), CELL_SIZE); cellZ++)
-                    grid.computeIfAbsent(new CellKey(cellX, cellZ), k -> new ArrayList<>()).add(entry);
-        }
-
-        for (var a : entries) {
+        for (var a : index.entries()) {
             var bounds = a.bounds();
 
             var xs = new int[] { bounds.minX(), bounds.maxX() };
@@ -80,9 +62,12 @@ public final class NavGraphBuilder {
 
             for (var cornerX : xs) {
                 for (var cornerZ : zs) {
-                    var cell = grid.get(new CellKey(Math.floorDiv(cornerX, CELL_SIZE), Math.floorDiv(cornerZ, CELL_SIZE)));
+                    var cell = index.entriesInCell(
+                        PatchSpatialIndex.cellX(cornerX),
+                        PatchSpatialIndex.cellZ(cornerZ)
+                    );
 
-                    if (cell == null)
+                    if (cell.isEmpty())
                         continue;
 
                     for (var b : cell) {
@@ -121,10 +106,6 @@ public final class NavGraphBuilder {
 
         return minX == maxX && minZ == maxZ && minX == x && minZ == z;
     }
-
-    private record PatchEntry(int surfaceId, int patchIndex, int voxelY, VoxelRect bounds) {}
-
-    private record CellKey(int x, int z) {}
 
     private static void addInternalPortals(Surface surface, ArrayList<NavPortal> portals) {
         var patches = surface.getPatches();

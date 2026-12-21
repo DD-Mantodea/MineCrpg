@@ -2,6 +2,8 @@ package com.mantodea.xteamy.ruleset.rules.combat;
 
 import java.util.ArrayList;
 
+import com.mantodea.minecrpg.engine.runtime.ValueBudget;
+
 public final class CombatMovement {
     private CombatMovement() {}
 
@@ -21,14 +23,14 @@ public final class CombatMovement {
         return total;
     }
 
-    public static boolean canTraverse(ArrayList<Integer> stepCosts, MovementBudget budget) {
+    public static boolean canTraverse(ArrayList<Integer> stepCosts, ValueBudget budget) {
         if (budget == null)
             throw new IllegalArgumentException("budget cannot be null");
 
         return budget.remaining() >= totalCost(stepCosts);
     }
 
-    public static boolean traverse(ArrayList<Integer> stepCosts, MovementBudget budget) {
+    public static boolean traverse(ArrayList<Integer> stepCosts, ValueBudget budget) {
         if (budget == null)
             throw new IllegalArgumentException("budget cannot be null");
 

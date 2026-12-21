@@ -78,4 +78,10 @@ public final class DerivedStatAccess {
             }
         }
     }
+
+    public static void clearAll() {
+        synchronized (CACHE) {
+            CACHE.clear();
+        }
+    }
 }

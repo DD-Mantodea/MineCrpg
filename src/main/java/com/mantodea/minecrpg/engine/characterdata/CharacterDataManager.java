@@ -22,10 +22,7 @@ public final class CharacterDataManager {
             return state == null ? ResourceRegistry.require(id).defaultValue() : state.current;
         }
 
-        if (entity instanceof LivingEntity living)
-            return ResourceAccess.getCurrent(living, id);
-
-        throw new IllegalArgumentException("resources require a living entity: " + id);
+        return ResourceAccess.getCurrent(entity, id);
     }
 
     public static double getResourceMax(Entity entity, ResourceLocation id) {
@@ -34,10 +31,7 @@ public final class CharacterDataManager {
             return state == null ? 0.0 : state.max;
         }
 
-        if (entity instanceof LivingEntity living)
-            return ResourceAccess.getMax(living, id);
-
-        throw new IllegalArgumentException("resources require a living entity: " + id);
+        return ResourceAccess.getMax(entity, id);
     }
 
     public static double getResourceRemaining(Entity entity, ResourceLocation id) {
@@ -46,10 +40,7 @@ public final class CharacterDataManager {
             return state == null ? 0.0 : state.remaining;
         }
 
-        if (entity instanceof LivingEntity living)
-            return ResourceAccess.getRemaining(living, id);
-
-        throw new IllegalArgumentException("resources require a living entity: " + id);
+        return ResourceAccess.getRemaining(entity, id);
     }
 
     public static double getDerivedStat(Entity entity, ResourceLocation id) {

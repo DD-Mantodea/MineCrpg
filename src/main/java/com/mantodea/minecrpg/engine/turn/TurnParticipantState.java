@@ -52,6 +52,10 @@ public final class TurnParticipantState {
         return movementRemaining;
     }
 
+    public ActionCounts actionCounts() {
+        return actions;
+    }
+
     public int majorActions() {
         return actions.majorActions();
     }

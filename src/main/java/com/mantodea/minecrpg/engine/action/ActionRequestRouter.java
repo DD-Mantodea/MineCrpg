@@ -11,6 +11,8 @@ public final class ActionRequestRouter {
     public static void register(ActionRequestHandler value) {
         if (value == null)
             throw new IllegalArgumentException("action request handler is required");
+        if (handler != null)
+            throw new IllegalStateException("action request handler is already registered");
 
         handler = value;
     }

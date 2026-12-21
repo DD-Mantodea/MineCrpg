@@ -35,7 +35,7 @@
   "xteamy_ruleset.character_data.test_localized.description": "Localized character data for testing",
   "xteamy_ruleset.character_data.test_localized.default": "Default localized text",
   "xteamy_ruleset.attribute.test_attribute.description": "Test-only Attribute definition fixture without a NeoForge mapping",
-  "minecrpg.npc.bandit": "Bandit",
-  "minecrpg.npc.guard": "Guard",
-  "minecrpg.npc.villager": "Villager"
+  "xteamy_ruleset.npc.bandit": "Bandit",
+  "xteamy_ruleset.npc.guard": "Guard",
+  "xteamy_ruleset.npc.villager": "Villager"
 }

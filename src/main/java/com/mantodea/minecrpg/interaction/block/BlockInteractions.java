@@ -30,8 +30,6 @@ public final class BlockInteractions {
     private static boolean registered;
 
     static {
-        HANDLERS.register("door", DoorInteractionHandler::new);
-
         HANDLERS.register("single", () -> new SingleBlockInteractionHandler(BlockInteractions::isVanillaSingleBlock));
     }
 

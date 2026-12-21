@@ -6,7 +6,7 @@ import com.mantodea.minecrpg.navigation.geometry.NavigationVoxel;
 import com.mantodea.minecrpg.navigation.world.CollisionSnapshot;
 import com.mantodea.minecrpg.navigation.world.VoxelBox;
 import com.mantodea.minecrpg.specialpath.SpecialPathBlock;
-import com.mantodea.minecrpg.specialpath.SpecialPathBlocks;
+import com.mantodea.minecrpg.specialpath.SpecialNavigationRegistry;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
@@ -45,7 +45,7 @@ public final class ServerNavDataReader {
         if (state.isAir())
             return;
 
-        if (SpecialPathBlocks.find(state) != null)
+        if (SpecialNavigationRegistry.find(state) != null)
             specialPathBlocks.add(new SpecialPathBlock(pos, state));
 
         var boxes = collisionBoxes(level, pos, state);

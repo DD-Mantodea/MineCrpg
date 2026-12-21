@@ -167,4 +167,10 @@ public final class AttributeModifiers {
                 SOURCES.remove(entityId);
         }
     }
+
+    public static void clearAll() {
+        synchronized (SOURCES) {
+            SOURCES.clear();
+        }
+    }
 }

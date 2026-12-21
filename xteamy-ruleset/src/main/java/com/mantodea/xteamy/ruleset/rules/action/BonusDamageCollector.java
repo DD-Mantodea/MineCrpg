@@ -1,5 +1,6 @@
 package com.mantodea.xteamy.ruleset.rules.action;
 
+import com.mantodea.minecrpg.engine.damage.DamageSegment;
 import com.mantodea.xteamy.ruleset.rules.action.DamageComponent;
 import com.mantodea.xteamy.ruleset.rules.action.ItemActionConfig;
 import com.mantodea.xteamy.ruleset.rules.action.ResolvedAction;

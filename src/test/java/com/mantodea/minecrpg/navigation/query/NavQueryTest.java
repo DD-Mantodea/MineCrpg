@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import com.mantodea.minecrpg.navigation.agent.AgentProfile;
 import com.mantodea.minecrpg.navigation.object.ChestObject;
 import com.mantodea.minecrpg.navigation.object.DoorObject;
-import com.mantodea.minecrpg.navigation.object.InteractiveNavObject;
+import com.mantodea.minecrpg.navigation.object.NavObject;
 import com.mantodea.minecrpg.navigation.object.LadderObject;
 import com.mantodea.minecrpg.navigation.world.CollisionSnapshot;
 import com.mantodea.minecrpg.navigation.world.VoxelBox;
@@ -151,7 +151,7 @@ class NavQueryTest {
 
         var snapshot = builder.build();
 
-        var objects = new ArrayList<InteractiveNavObject>();
+        var objects = new ArrayList<NavObject>();
 
         objects.add(new LadderObject(1, new NavPoint(40, 0, 24), new NavPoint(72, 16, 24), 0.0));
 
@@ -183,7 +183,7 @@ class NavQueryTest {
 
         var door = new DoorObject(1, closedBoxes, new ArrayList<>(), false);
 
-        var objects = new ArrayList<InteractiveNavObject>();
+        var objects = new ArrayList<NavObject>();
 
         objects.add(door);
 
@@ -210,7 +210,7 @@ class NavQueryTest {
 
         var snapshot = builder.build();
 
-        var objects = new ArrayList<InteractiveNavObject>();
+        var objects = new ArrayList<NavObject>();
 
         objects.add(new ChestObject(1, new VoxelBox(16, 0, 16, 32, 8, 32, true), new NavPoint(24, 0, 24)));
 

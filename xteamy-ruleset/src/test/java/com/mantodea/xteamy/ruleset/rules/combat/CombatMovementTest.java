@@ -10,6 +10,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.mantodea.minecrpg.engine.runtime.ValueBudget;
+
 class CombatMovementTest {
     @Test
     void sumsBaseAndTerrainCostsWithinBudget() {
@@ -17,7 +19,7 @@ class CombatMovementTest {
 
         assertEquals(6, CombatMovement.totalCost(steps));
 
-        var budget = new MovementBudget(6);
+        var budget = new ValueBudget(6);
 
         assertTrue(CombatMovement.canTraverse(steps, budget));
 
@@ -30,7 +32,7 @@ class CombatMovementTest {
 
     @Test
     void resetRestoresMovementAllowance() {
-        var budget = new MovementBudget(6);
+        var budget = new ValueBudget(6);
 
         budget.spend(4);
 
@@ -49,7 +51,7 @@ class CombatMovementTest {
 
         assertThrows(IllegalArgumentException.class, () -> CombatMovement.totalCost(steps));
 
-        var budget = new MovementBudget(6);
+        var budget = new ValueBudget(6);
 
         assertThrows(IllegalArgumentException.class, () -> budget.spend(-1));
     }

@@ -13,7 +13,6 @@ import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Transform2D;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
-import com.mantodea.minecrpg.MineCrpg;
 import com.mantodea.minecrpg.common.Localization;
 import com.mantodea.minecrpg.client.MineCrpgClient;
 import com.mantodea.minecrpg.client.ui.hud.HudInputTarget;
@@ -24,9 +23,9 @@ import com.mantodea.minecrpg.client.input.HoverCursor;
 import com.mantodea.minecrpg.client.ui.portrait.PortraitRenderService;
 import com.mantodea.minecrpg.client.ui.texture.AngularSpriteTexture;
 import com.mantodea.minecrpg.engine.action.ActionNetwork;
-import com.mantodea.xteamy.ruleset.rules.action.ActionDefinitions;
+import com.mantodea.xteamy.ruleset.rules.action.XTeamYActionDefinitions;
 import com.mantodea.xteamy.ruleset.rules.combat.CombatHudSnapshot;
-import com.mantodea.xteamy.ruleset.rules.combat.CombatHudStore;
+import com.mantodea.xteamy.ruleset.client.CombatHudStore;
 
 import dev.vfyjxf.taffy.style.TaffyPosition;
 import net.minecraft.client.DeltaTracker;
@@ -280,7 +279,7 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
                 TargetMode.cancel();
             } else {
                 MineCrpgClient.getRuntime().stopMovement();
-                TargetMode.enterSingle(ActionDefinitions.unarmedAttack().range());
+                TargetMode.enterSingle(XTeamYActionDefinitions.unarmedAttack().range());
             }
 
             return true;
@@ -563,7 +562,6 @@ public final class ActionBarHud implements ModularHudLayer, HudInputTarget {
         this.root = root;
         this.bar = bar;
         this.modularUI = ModularUI.of(UI.of(root));
-        MineCrpg.LOGGER.info("[MineCrpg-ActionBar] Java UI built");
         return modularUI;
     }
 

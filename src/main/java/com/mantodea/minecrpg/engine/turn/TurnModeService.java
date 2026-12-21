@@ -35,6 +35,13 @@ public final class TurnModeService {
 
     private TurnModeService() {}
 
+    public static void clearAll() {
+        LOCAL_SESSIONS.clear();
+        PLAYER_LOCAL_SESSIONS.clear();
+        PLAYER_COOLDOWN_END_TICKS.clear();
+        TurnSessionStore.reset();
+    }
+
     public static boolean isActive() {
         return !LOCAL_SESSIONS.isEmpty() || TurnSessionStore.isActive();
     }
@@ -142,7 +149,17 @@ public final class TurnModeService {
     }
 
     public static int round() {
-        return 0;
+        for (var session : TurnSessionStore.sessions())
+            if (session != null && session.isActive())
+                return session.round();
+
+        var round = 0;
+
+        for (var session : LOCAL_SESSIONS.values())
+            if (session.isActive())
+                round = Math.max(round, session.round());
+
+        return round;
     }
 
     public static boolean endTurn(ServerPlayer player) {
@@ -195,6 +212,7 @@ public final class TurnModeService {
     }
 
     public static void resetAll(Collection<? extends ServerPlayer> players) {
+        clearAll();
     }
 
     public static int majorActions(String characterId) {

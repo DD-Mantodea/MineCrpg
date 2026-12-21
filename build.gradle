@@ -48,6 +48,23 @@ repositories {
             includeGroup 'com.github.rtyley'
         }
     }
+
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = "Modrinth"
+                url = "https://api.modrinth.com/maven"
+            }
+        }
+        filter {
+            includeGroup "maven.modrinth"
+        }
+    }
+
+    maven {
+        name = "KosmX's maven"
+        url = "https://maven.kosmx.dev/"
+    }
 }
 
 base {
@@ -102,13 +119,12 @@ dependencies {
 
     implementation "com.lowdragmc.ldlib2:ldlib2-neoforge-${minecraft_version}:${ldlib2_version}:all"
 
-    implementation "dev.latvian.mods:kubejs-neoforge:${kubejs_version}"
 
     implementation "top.theillusivec4.curios:curios-neoforge:${curios_version}"
 
-    compileOnly files('libs/player-animation-lib-forge-2.0.4+1.21.1.jar')
-    compileOnly files('libs/bettercombat-neoforge-2.4.0+1.21.1.jar')
-    compileOnly files('libs/entity_model_features-3.3.16-1.21-neoforge.jar')
+    implementation "dev.kosmx.player-anim:player-animation-lib-forge:2.0.4+1.21.1"
+    implementation "maven.modrinth:5sy6g3kz:VhIOvcXP"
+    implementation "maven.modrinth:4I1XuqiY:aGnXZLgh"
 
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
 

@@ -1,32 +1,28 @@
 package com.mantodea.xteamy.ruleset.rules.combat;
 
 import java.util.ArrayList;
-import java.util.HashMap;
-
-import com.mantodea.xteamy.ruleset.rules.combat.CombatantState;
-import com.mantodea.xteamy.ruleset.rules.combat.CombatSession;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 
-public final class CombatService {
-    private final HashMap<String, CombatSession> sessions = new HashMap<>();
+import com.mantodea.minecrpg.engine.combat.CombatSessionRegistry;
 
-    private final HashMap<String, String> participantSessions = new HashMap<>();
+public final class CombatService {
+    private final CombatSessionRegistry<CombatSession> sessions = new CombatSessionRegistry<>();
 
     public CombatSession start(CombatStartRequest request) {
         Objects.requireNonNull(request, "request cannot be null");
 
-        if (sessions.containsKey(request.sessionId()))
+        if (sessions.get(request.sessionId()) != null)
             throw new IllegalArgumentException("Session already exists: " + request.sessionId());
 
-        for (var participant : request.participants()) {
-            var existing = participantSessions.get(participant.id());
+        var participantIds = new ArrayList<String>();
 
-            if (existing != null)
-                throw new IllegalArgumentException(
-                    "Participant " + participant.id() + " already belongs to session " + existing
-                );
+        for (var participant : request.participants()) {
+            if (sessions.hasParticipant(participant.id()))
+                throw new IllegalArgumentException("Participant already belongs to a session: " + participant.id());
+
+            participantIds.add(participant.id());
         }
 
         var session = new CombatSession(
@@ -37,10 +33,7 @@ public final class CombatService {
 
         session.start();
 
-        sessions.put(session.id(), session);
-
-        for (var participant : request.participants())
-            participantSessions.put(participant.id(), session.id());
+        sessions.register(session.id(), session, participantIds);
 
         return session;
     }
@@ -61,25 +54,25 @@ public final class CombatService {
         if (session == null || !session.isActive())
             return false;
 
-        if (participantSessions.containsKey(participant.id()))
+        if (sessions.hasParticipant(participant.id()))
             return false;
 
         session.addParticipant(participant);
 
-        participantSessions.put(participant.id(), sessionId);
+        sessions.attach(sessionId, participant.id());
 
         return true;
     }
 
     public boolean finish(String sessionId) {
-        var session = sessions.remove(sessionId);
+        var session = sessions.get(sessionId);
 
         if (session == null)
             return false;
 
         session.finish();
 
-        participantSessions.values().removeIf(id -> id.equals(sessionId));
+        sessions.remove(sessionId);
 
         return true;
     }
@@ -89,6 +82,6 @@ public final class CombatService {
     }
 
     public ArrayList<CombatSession> activeSessions() {
-        return new ArrayList<>(sessions.values());
+        return sessions.all();
     }
 }

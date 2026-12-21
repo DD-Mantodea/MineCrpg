@@ -3,8 +3,6 @@ package com.mantodea.minecrpg.animation;
 import java.util.EnumMap;
 import java.util.Map;
 
-import com.mantodea.minecrpg.MineCrpg;
-
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -31,14 +29,6 @@ public final class AnimationService {
             return;
 
         var backend = BACKENDS.get(type);
-
-        MineCrpg.LOGGER.info(
-            "[MineCrpg-Anim] dispatch type={} player={} backend={} context={}",
-            type,
-            player.getName().getString(),
-            backend == null ? null : backend.getClass().getName(),
-            context
-        );
 
         if (backend != null)
             backend.play(player, context == null ? AnimationContext.empty() : context);
@@ -67,12 +57,5 @@ public final class AnimationService {
             PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, payload);
         else
             PacketDistributor.sendToPlayersTrackingEntity(entity, payload);
-
-        MineCrpg.LOGGER.info(
-            "[MineCrpg-Anim] trigger entity={} type={} animation={}",
-            entity.getName().getString(),
-            type,
-            payload.animationId()
-        );
     }
 }

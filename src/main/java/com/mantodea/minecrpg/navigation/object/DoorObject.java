@@ -6,7 +6,7 @@ import java.util.Objects;
 import com.mantodea.minecrpg.navigation.agent.AgentProfile;
 import com.mantodea.minecrpg.navigation.world.VoxelBox;
 
-public final class DoorObject implements InteractiveNavObject {
+public final class DoorObject implements NavObject {
     private final int id;
 
     private final ArrayList<VoxelBox> closedBoxes;

@@ -2,7 +2,6 @@ package com.mantodea.xteamy.ruleset.content.character;
 
 import com.mantodea.minecrpg.engine.attribute.AttributeDefinition;
 import com.mantodea.minecrpg.engine.attribute.AttributeRegistry;
-import com.mantodea.minecrpg.engine.attribute.AttributeAccess;
 import com.mantodea.minecrpg.engine.characterdata.CharacterDataAccess;
 import com.mantodea.minecrpg.engine.characterdata.CharacterDataDefinition;
 import com.mantodea.minecrpg.engine.characterdata.CharacterDataRegistry;
@@ -102,14 +101,14 @@ public final class XTeamYCharacterFields {
         if (!(event.getEntity() instanceof ServerPlayer player))
             return;
 
-        AttributeAccess.setBaseValue(player, BODY, 4.0);
-        AttributeAccess.setBaseValue(player, AGILITY, 3.0);
-        AttributeAccess.setBaseValue(player, MIND, 3.0);
-        AttributeAccess.setBaseValue(player, WILL, 4.0);
-        CharacterDataAccess.set(player, RACE, "xteamy_ruleset:half_elf");
-        CharacterDataAccess.set(player, LEVEL, 3.0);
-        CharacterDataAccess.set(player, NAME, player.getGameProfile().getName());
-        CharacterDataAccess.set(player, DEFENSE, 18.0);
+        if (!CharacterDataAccess.has(player, RACE))
+            CharacterDataAccess.set(player, RACE, "xteamy_ruleset:half_elf");
+        if (!CharacterDataAccess.has(player, LEVEL))
+            CharacterDataAccess.set(player, LEVEL, 3.0);
+        if (!CharacterDataAccess.has(player, NAME) || CharacterDataAccess.getText(player, NAME).isBlank())
+            CharacterDataAccess.set(player, NAME, player.getGameProfile().getName());
+        if (!CharacterDataAccess.has(player, DEFENSE))
+            CharacterDataAccess.set(player, DEFENSE, 18.0);
     }
 
     private static ResourceLocation id(String path) {

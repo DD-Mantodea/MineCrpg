@@ -14,11 +14,11 @@ import org.slf4j.LoggerFactory;
 
 import com.mantodea.minecrpg.navigation.NavMesh;
 import com.mantodea.minecrpg.navigation.agent.AgentProfile;
-import com.mantodea.minecrpg.navigation.derive.NavMeshDeriver;
+import com.mantodea.minecrpg.navigation.derive.NavMeshBuilder;
 import com.mantodea.minecrpg.navigation.graph.NavPath;
 import com.mantodea.minecrpg.navigation.graph.NavPathfinder;
 import com.mantodea.minecrpg.navigation.graph.PatchRef;
-import com.mantodea.minecrpg.navigation.object.InteractiveNavObject;
+import com.mantodea.minecrpg.navigation.object.NavObject;
 import com.mantodea.minecrpg.navigation.object.NavConnector;
 import com.mantodea.minecrpg.navigation.surface.SurfaceManager;
 import com.mantodea.minecrpg.navigation.world.BoundedCollisionSource;
@@ -38,7 +38,7 @@ public final class NavQuery {
     public static Optional<Path3D> findWalkPath(
         CollisionSource source,
         AgentProfile profile,
-        ArrayList<InteractiveNavObject> objects,
+        ArrayList<NavObject> objects,
         NavPoint start,
         NavPoint goal,
         NavQueryOptions options
@@ -108,7 +108,7 @@ public final class NavQuery {
     public static Optional<Path3D> findWalkPath(
         CollisionSource source,
         AgentProfile profile,
-        ArrayList<InteractiveNavObject> objects,
+        ArrayList<NavObject> objects,
         NavPoint start,
         NavPoint goal,
         NavQueryOptions options,
@@ -148,7 +148,7 @@ public final class NavQuery {
 
         var deriveStart = System.nanoTime();
 
-        var mesh = NavMeshDeriver.derive(source, profile.halfWidthVoxels(), profile.heightVoxels());
+        var mesh = NavMeshBuilder.derive(source, profile.halfWidthVoxels(), profile.heightVoxels());
 
         stageNs[0] += System.nanoTime() - deriveStart;
 
@@ -364,7 +364,7 @@ public final class NavQuery {
     public static Optional<Path3D> findFlightPath(
         CollisionSource source,
         AgentProfile profile,
-        ArrayList<InteractiveNavObject> objects,
+        ArrayList<NavObject> objects,
         NavPoint start,
         NavPoint goal,
         NavQueryOptions options

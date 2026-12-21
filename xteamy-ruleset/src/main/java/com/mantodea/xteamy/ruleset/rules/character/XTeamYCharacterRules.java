@@ -8,7 +8,7 @@ public final class XTeamYCharacterRules {
     private XTeamYCharacterRules() {}
 
     public static String raceNameFor(String raceId) {
-        if (HALF_ELF_ID.equals(raceId) || "minecrpg:half_elf".equals(raceId))
+        if (HALF_ELF_ID.equals(raceId))
             return Localization.string("xteamy_ruleset.race.half_elf");
 
         return null;

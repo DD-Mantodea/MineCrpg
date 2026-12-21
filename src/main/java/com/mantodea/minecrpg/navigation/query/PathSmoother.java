@@ -6,7 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.mantodea.minecrpg.navigation.agent.AgentProfile;
-import com.mantodea.minecrpg.navigation.derive.NavMeshDeriver;
+import com.mantodea.minecrpg.navigation.derive.NavMeshBuilder;
 import com.mantodea.minecrpg.navigation.graph.NavPath;
 import com.mantodea.minecrpg.navigation.graph.PathPoint;
 import com.mantodea.minecrpg.navigation.world.CollisionSource;
@@ -201,7 +201,7 @@ public final class PathSmoother {
 
             var z = inverse * inverse * startZ + 2.0 * inverse * t * controlZ + t * t * endZ;
 
-            if (!NavMeshDeriver.isWalkableCenter(boxes, voxelY, x, z, halfWidth, height))
+            if (!NavMeshBuilder.isWalkableCenter(boxes, voxelY, x, z, halfWidth, height))
                 return false;
         }
 
@@ -328,7 +328,7 @@ public final class PathSmoother {
                         + 3.0 * inverse * t * t * control2Z
                         + t * t * t * endZ;
 
-                    if (!NavMeshDeriver.isWalkableCenter(boxes, current.voxelY(), x, z, halfWidth, height)) {
+                    if (!NavMeshBuilder.isWalkableCenter(boxes, current.voxelY(), x, z, halfWidth, height)) {
                         valid = false;
 
                         break;

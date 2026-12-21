@@ -5,6 +5,7 @@ import com.mantodea.minecrpg.engine.derived.DerivedStatAccess;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
 public final class ResourceAccess {
@@ -12,11 +13,11 @@ public final class ResourceAccess {
 
     private ResourceAccess() {}
 
-    public static boolean applies(LivingEntity entity, ResourceLocation id) {
+    public static boolean applies(Entity entity, ResourceLocation id) {
         return entity != null && ResourceRegistry.require(id).appliesTo().test(entity);
     }
 
-    public static double getCurrent(LivingEntity entity, ResourceLocation id) {
+    public static double getCurrent(Entity entity, ResourceLocation id) {
         var definition = applicable(entity, id);
         var tag = storage(entity);
         var key = definition.id().toString();
@@ -27,11 +28,11 @@ public final class ResourceAccess {
         return tag.getDouble(key);
     }
 
-    public static double getRemaining(LivingEntity entity, ResourceLocation id) {
+    public static double getRemaining(Entity entity, ResourceLocation id) {
         return getMax(entity, id) - getCurrent(entity, id);
     }
 
-    public static double getMax(LivingEntity entity, ResourceLocation id) {
+    public static double getMax(Entity entity, ResourceLocation id) {
         var definition = applicable(entity, id);
         var max = definition.maxProvider().get(entity);
 
@@ -43,7 +44,7 @@ public final class ResourceAccess {
         return max;
     }
 
-    public static void setCurrent(LivingEntity entity, ResourceLocation id, double value) {
+    public static void setCurrent(Entity entity, ResourceLocation id, double value) {
         var definition = applicable(entity, id);
 
         if (Double.isNaN(value) || Double.isInfinite(value))
@@ -59,7 +60,7 @@ public final class ResourceAccess {
         store(entity, id, value);
     }
 
-    public static double consume(LivingEntity entity, ResourceLocation id, double amount) {
+    public static double consume(Entity entity, ResourceLocation id, double amount) {
         var definition = applicable(entity, id);
         var current = getCurrent(entity, id);
         var max = getMax(entity, id);
@@ -75,7 +76,7 @@ public final class ResourceAccess {
         return next;
     }
 
-    public static double restore(LivingEntity entity, ResourceLocation id, double amount) {
+    public static double restore(Entity entity, ResourceLocation id, double amount) {
         var definition = applicable(entity, id);
         var current = getCurrent(entity, id);
         var max = getMax(entity, id);
@@ -91,7 +92,7 @@ public final class ResourceAccess {
         return next;
     }
 
-    public static double recalculateMax(LivingEntity entity, ResourceLocation id) {
+    public static double recalculateMax(Entity entity, ResourceLocation id) {
         var definition = applicable(entity, id);
         var current = getCurrent(entity, id);
         var max = getMax(entity, id);
@@ -107,12 +108,12 @@ public final class ResourceAccess {
         return next;
     }
 
-    public static void reset(LivingEntity entity, ResourceLocation id) {
+    public static void reset(Entity entity, ResourceLocation id) {
         var definition = applicable(entity, id);
         setCurrent(entity, id, definition.defaultValue());
     }
 
-    private static ResourceDefinition applicable(LivingEntity entity, ResourceLocation id) {
+    private static ResourceDefinition applicable(Entity entity, ResourceLocation id) {
         if (entity == null || id == null)
             throw new IllegalArgumentException("entity and resource id are required");
 
@@ -124,7 +125,7 @@ public final class ResourceAccess {
         return definition;
     }
 
-    private static CompoundTag storage(LivingEntity entity) {
+    private static CompoundTag storage(Entity entity) {
         var root = entity.getPersistentData();
 
         if (!root.contains(STORAGE_KEY, 10))
@@ -133,9 +134,10 @@ public final class ResourceAccess {
         return root.getCompound(STORAGE_KEY);
     }
 
-    private static void store(LivingEntity entity, ResourceLocation id, double value) {
+    private static void store(Entity entity, ResourceLocation id, double value) {
         storage(entity).putDouble(id.toString(), value);
-        DerivedStatAccess.invalidate(entity);
+        if (entity instanceof LivingEntity living)
+            DerivedStatAccess.invalidate(living);
         CharacterDataSyncService.broadcastResource(entity, id);
     }
 }

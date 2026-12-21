@@ -58,10 +58,6 @@ public final class MouseTargetingHandler {
 
     private InteractableTarget currentInteractable;
 
-    private long lastTargetDebugAt;
-
-    private String lastTargetDebugKey = "";
-
     public MouseTargetingHandler(
         CameraSystem cameraSystem,
         ClientSessionState session,
@@ -364,18 +360,6 @@ public final class MouseTargetingHandler {
 
         OutlineSelection.setHoveredEntityId(hoveredEntity.getId());
 
-        var now = System.currentTimeMillis();
-        if (now - lastTargetDebugAt > 500) {
-            MineCrpg.LOGGER.info(
-                "[MineCrpg-Interact] hover entity id={} pos={} target={} rayStart={} rayEnd={}",
-                hoveredEntity.getId(),
-                hoveredEntity.position(),
-                currentTarget == null ? null : currentTarget.getBlockPos(),
-                rayStart,
-                rayEnd
-            );
-            lastTargetDebugAt = now;
-        }
     }
     
     @SubscribeEvent
@@ -385,26 +369,6 @@ public final class MouseTargetingHandler {
 
         var minecraft = Minecraft.getInstance();
         updateTarget(minecraft);
-
-        var now = System.currentTimeMillis();
-        if (minecraft.level != null && minecraft.player != null && now - lastTargetDebugAt > 1000) {
-            var nearby = minecraft.level.getEntitiesOfClass(
-                ItemEntity.class,
-                minecraft.player.getBoundingBox().inflate(8.0),
-                entity -> entity.isAlive() && !entity.getItem().isEmpty()
-            );
-            var key = "screen=" + minecraft.screen
-                + ",cursorMode=" + GLFW.glfwGetInputMode(minecraft.getWindow().getWindow(), GLFW.GLFW_CURSOR)
-                + ",session=" + session.isActive()
-                + ",nearbyItems=" + nearby.size()
-                + ",target=" + (currentTarget == null ? null : currentTarget.getBlockPos())
-                + ",interactable=" + (currentInteractable == null ? null : currentInteractable.id());
-            if (!key.equals(lastTargetDebugKey) || now - lastTargetDebugAt > 5000) {
-                MineCrpg.LOGGER.info("[MineCrpg-Interact] state {}", key);
-                lastTargetDebugKey = key;
-            }
-            lastTargetDebugAt = now;
-        }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
@@ -425,20 +389,10 @@ public final class MouseTargetingHandler {
         if (HudInteraction.isMouseOverHud())
             return;
 
-        if (!session.isActive()) {
-            MineCrpg.LOGGER.info("[MineCrpg-Interact] press ignored: session active=false");
+        if (!session.isActive())
             return;
-        }
 
         updateTarget(minecraft);
-
-        MineCrpg.LOGGER.info(
-            "[MineCrpg-Interact] press button={} interactable={} block={} screen={}",
-            button,
-            currentInteractable == null ? null : currentInteractable.id(),
-            currentTarget == null ? null : currentTarget.getBlockPos(),
-            minecraft.screen
-        );
 
         if (TargetMode.isActive()) {
             event.setCanceled(true);

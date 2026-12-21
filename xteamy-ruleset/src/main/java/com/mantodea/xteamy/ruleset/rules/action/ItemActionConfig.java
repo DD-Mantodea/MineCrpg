@@ -21,7 +21,7 @@ import net.neoforged.fml.loading.FMLPaths;
 public final class ItemActionConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
-    private static final Path PATH = FMLPaths.CONFIGDIR.get().resolve("minecrpg-item-actions.json");
+    private static final Path PATH = FMLPaths.CONFIGDIR.get().resolve("xteamy-ruleset-item-actions.json");
 
     private static Supplier<Data> defaultSupplier = Data::new;
 

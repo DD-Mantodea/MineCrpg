@@ -3,7 +3,7 @@ package com.mantodea.minecrpg.engine.resource;
 import java.util.function.Predicate;
 
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Entity;
 
 public record ResourceDefinition(
     ResourceLocation id,
@@ -13,7 +13,7 @@ public record ResourceDefinition(
     ValueProvider maxProvider,
     boolean allowNegative,
     boolean syncable,
-    Predicate<LivingEntity> appliesTo,
+    Predicate<Entity> appliesTo,
     ResourceBehavior behavior
 ) {
     public ResourceDefinition {
@@ -58,7 +58,7 @@ public record ResourceDefinition(
 
         private boolean syncable;
 
-        private Predicate<LivingEntity> appliesTo = entity -> true;
+        private Predicate<Entity> appliesTo = entity -> true;
 
         private ResourceBehavior behavior = new ResourceBehavior() {};
 
@@ -100,7 +100,7 @@ public record ResourceDefinition(
             return this;
         }
 
-        public Builder appliesTo(Predicate<LivingEntity> appliesTo) {
+        public Builder appliesTo(Predicate<Entity> appliesTo) {
             this.appliesTo = appliesTo;
             return this;
         }

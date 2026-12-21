@@ -27,7 +27,7 @@ public final class CombatantState {
 
     private int ac;
 
-    private final ActionCounts actionCounts;
+    private ActionCounts actionCounts;
 
     private final StatusTracker statuses = new StatusTracker();
 
@@ -117,6 +117,10 @@ public final class CombatantState {
 
     public ActionCounts actionCounts() {
         return actionCounts;
+    }
+
+    void bindActionCounts(ActionCounts actionCounts) {
+        this.actionCounts = Objects.requireNonNull(actionCounts, "actionCounts cannot be null");
     }
 
     public StatusTracker statuses() {

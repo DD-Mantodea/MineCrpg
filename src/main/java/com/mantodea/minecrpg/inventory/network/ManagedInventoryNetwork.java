@@ -90,16 +90,7 @@ public final class ManagedInventoryNetwork {
                 return;
 
             var taken = stack.getCount() - remainder.getCount();
-            MineCrpg.LOGGER.info(
-                "[MineCrpg-Anim] pickup success player={} itemEntityId={} stackCount={} taken={} remainder={}",
-                player.getName().getString(),
-                itemEntity.getId(),
-                stack.getCount(),
-                taken,
-                remainder.getCount()
-            );
-            
-            
+
             AnimationService.playPickup(player, itemEntity.getId(), taken);
 
             if (remainder.isEmpty()) {

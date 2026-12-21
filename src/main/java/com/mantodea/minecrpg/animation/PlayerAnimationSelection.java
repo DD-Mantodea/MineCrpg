@@ -11,11 +11,6 @@ import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TridentItem;
 import net.neoforged.fml.ModList;
 
-
-
-
-
-
 public final class PlayerAnimationSelection {
     private static final ResourceLocation DEFAULT_ATTACK =
         ResourceLocation.fromNamespaceAndPath("bettercombat", "one_handed_slash_horizontal_right");

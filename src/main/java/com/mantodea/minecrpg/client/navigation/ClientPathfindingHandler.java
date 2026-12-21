@@ -13,9 +13,9 @@ import java.util.ArrayList;
 
 import com.mantodea.minecrpg.navigation.NavMesh;
 import com.mantodea.minecrpg.navigation.agent.AgentProfile;
-import com.mantodea.minecrpg.navigation.derive.NavMeshDeriver;
+import com.mantodea.minecrpg.navigation.derive.NavMeshBuilder;
 import com.mantodea.minecrpg.navigation.geometry.NavPoint;
-import com.mantodea.minecrpg.navigation.object.InteractiveNavObject;
+import com.mantodea.minecrpg.navigation.object.NavObject;
 import com.mantodea.minecrpg.navigation.query.NavQuery;
 import com.mantodea.minecrpg.navigation.query.NavQueryOptions;
 import com.mantodea.minecrpg.navigation.query.Path3D;
@@ -56,7 +56,7 @@ public final class ClientPathfindingHandler {
 
     private AgentProfile cachedProfile;
 
-    private int cachedObjectCount = -1;
+    private long cachedObjectSignature = Long.MIN_VALUE;
 
     private NavMesh cachedMesh;
 
@@ -130,7 +130,6 @@ public final class ClientPathfindingHandler {
         if (player == null || minecraft.level != level)
             return;
 
-        var clickStart = System.nanoTime();
         var data = navData.get();
 
         if (data == null)
@@ -139,14 +138,6 @@ public final class ClientPathfindingHandler {
         var profile = ClientPlayerNavProfile.build(player);
         var start = new NavPoint(player.getX() * 16.0, player.getY() * 16.0, player.getZ() * 16.0);
         var hit = target.getLocation();
-        if (!preview) {
-            MineCrpg.LOGGER.info(
-                "Nav click request start={} goal={} world=({},{},{})..({},{},{})",
-                start, hit,
-                data.snapshot().getMinBlockX(), data.snapshot().getMinBlockY(), data.snapshot().getMinBlockZ(),
-                data.snapshot().getMaxBlockX(), data.snapshot().getMaxBlockY(), data.snapshot().getMaxBlockZ()
-            );
-        }
         var querySource = ClientNavWorldAdapter.createQuerySource(level, data);
         var objects = ClientNavWorldAdapter.createSpecialPathObjects(querySource, profile, data);
         var options = NavQueryOptions.DEFAULT;
@@ -162,32 +153,30 @@ public final class ClientPathfindingHandler {
                 : NavQuery.findWalkPath(querySource, profile, objects, start, goal, options,
                     meshFor(data, querySource, profile, objects));
 
-            var clickMs = (System.nanoTime() - clickStart) / 1_000_000.0;
-
-            if (!preview) {
-                if (flying) {
-                    MineCrpg.LOGGER.info("Nav timing [flight]: click={}ms points={}", clickMs, result.map(path -> path.points().size()).orElse(0));
-                } else {
-                    MineCrpg.LOGGER.info(
-                        "Nav timing [walk]: click={}ms points={}",
-                        clickMs, result.map(path -> path.points().size()).orElse(0)
-                    );
-                }
-            }
-
             return result;
         });
+    }
+
+    private static long objectSignature(ArrayList<NavObject> objects) {
+        long signature = 1L;
+
+        for (var object : objects)
+            signature = 31L * signature + object.id() * 31L + object.version();
+
+        return signature;
     }
 
     private NavMesh meshFor(
         ClientNavData data,
         CollisionSource source,
         AgentProfile profile,
-        ArrayList<InteractiveNavObject> objects
+        ArrayList<NavObject> objects
     ) {
+        var objectSignature = objectSignature(objects);
+
         if (cachedMesh != null && cachedNavData == data
             && cachedProfile != null && cachedProfile.equals(profile)
-            && cachedObjectCount == objects.size()) {
+            && cachedObjectSignature == objectSignature) {
             return cachedMesh;
         }
 
@@ -196,14 +185,14 @@ public final class ClientPathfindingHandler {
         for (var object : objects)
             extraBoxes.addAll(object.boxes(profile));
 
-        cachedMesh = NavMeshDeriver.derive(
+        cachedMesh = NavMeshBuilder.derive(
             new OverlayCollision(source, extraBoxes),
             profile.halfWidthVoxels(),
             profile.heightVoxels()
         );
         cachedNavData = data;
         cachedProfile = profile;
-        cachedObjectCount = objects.size();
+        cachedObjectSignature = objectSignature;
 
         return cachedMesh;
     }

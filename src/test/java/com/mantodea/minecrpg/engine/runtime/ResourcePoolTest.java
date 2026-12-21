@@ -14,15 +14,15 @@ class ResourcePoolTest {
 
         assertTrue(pool.spend(2));
 
-        assertEquals(1, pool.current());
+        assertEquals(1.0, pool.current());
 
         assertFalse(pool.spend(2));
 
-        assertEquals(1, pool.current());
+        assertEquals(1.0, pool.current());
 
         pool.restore(2);
 
-        assertEquals(3, pool.current());
+        assertEquals(3.0, pool.current());
     }
 
     @Test
@@ -31,11 +31,11 @@ class ResourcePoolTest {
 
         pool.restore(3);
 
-        assertEquals(3, pool.current());
+        assertEquals(3.0, pool.current());
 
         pool.restoreToMax();
 
-        assertEquals(5, pool.current());
+        assertEquals(5.0, pool.current());
     }
 
     @Test

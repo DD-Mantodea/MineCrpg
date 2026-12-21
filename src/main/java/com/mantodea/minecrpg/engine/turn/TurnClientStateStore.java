@@ -9,6 +9,9 @@ public final class TurnClientStateStore {
         if (value == null)
             throw new IllegalArgumentException("turn client state provider is required");
 
+        if (provider != null)
+            throw new IllegalStateException("turn client state provider is already registered");
+
         provider = value;
     }
 

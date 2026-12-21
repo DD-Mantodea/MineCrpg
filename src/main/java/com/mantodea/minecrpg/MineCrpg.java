@@ -2,6 +2,7 @@ package com.mantodea.minecrpg;
 
 import org.slf4j.Logger;
 
+import com.mantodea.minecrpg.animation.AnimationNetwork;
 import com.mantodea.minecrpg.animation.AnimationService;
 import com.mantodea.minecrpg.animation.AnimationType;
 import com.mantodea.minecrpg.animation.PickupAnimationBackend;
@@ -9,15 +10,20 @@ import com.mantodea.minecrpg.engine.action.ActionNetwork;
 import com.mantodea.minecrpg.engine.attribute.AttributeRegistry;
 import com.mantodea.minecrpg.engine.characterdata.CharacterDataSyncNetwork;
 import com.mantodea.minecrpg.engine.characterdata.CharacterDataSyncService;
-import com.mantodea.minecrpg.engine.character.CharacterSync;
+import com.mantodea.minecrpg.inventory.InventoryLoginSync;
 import com.mantodea.minecrpg.engine.combat.ServerDelayedTasks;
+import com.mantodea.minecrpg.engine.attribute.AttributeModifiers;
+import com.mantodea.minecrpg.engine.derived.DerivedStatAccess;
+import com.mantodea.minecrpg.engine.turn.TurnModeService;
+import com.mantodea.minecrpg.inventory.server.ServerManagedInventoryStore;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import com.mantodea.minecrpg.engine.npc.NpcEntities;
 import com.mantodea.minecrpg.engine.npc.NpcTypes;
 import com.mantodea.minecrpg.engine.time.WorldTimeControl;
 import com.mantodea.minecrpg.interaction.block.BlockInteractions;
 import com.mantodea.minecrpg.inventory.network.ManagedInventoryNetwork;
 import com.mantodea.minecrpg.rules.dice.DiceExpressionRegistry;
-import com.mantodea.minecrpg.specialpath.SpecialPathBlocks;
+import com.mantodea.minecrpg.specialpath.SpecialNavigationRegistry;
 import com.mojang.logging.LogUtils;
 
 import net.neoforged.bus.api.IEventBus;
@@ -35,7 +41,7 @@ public class MineCrpg {
 
         BlockInteractions.register(modEventBus);
 
-        SpecialPathBlocks.register(modEventBus);
+        SpecialNavigationRegistry.register(modEventBus);
 
         DiceExpressionRegistry.register(modEventBus);
 
@@ -48,6 +54,7 @@ public class MineCrpg {
         modEventBus.addListener(ManagedInventoryNetwork::register);
 
         modEventBus.addListener(ActionNetwork::register);
+        modEventBus.addListener(AnimationNetwork::register);
 
         modEventBus.addListener(AttributeRegistry::onRegister);
         modEventBus.addListener(AttributeRegistry::onModifyEntityAttributes);
@@ -58,14 +65,24 @@ public class MineCrpg {
 
 
 
-        NeoForge.EVENT_BUS.addListener(CharacterSync::onPlayerLoggedIn);
+        NeoForge.EVENT_BUS.addListener(InventoryLoginSync::onPlayerLoggedIn);
         NeoForge.EVENT_BUS.addListener(CharacterDataSyncService::onPlayerLoggedIn);
         NeoForge.EVENT_BUS.addListener(CharacterDataSyncService::onStartTracking);
+        NeoForge.EVENT_BUS.addListener(CharacterDataSyncService::onPlayerClone);
+        NeoForge.EVENT_BUS.addListener(CharacterDataSyncService::onPlayerRespawn);
+        NeoForge.EVENT_BUS.addListener(MineCrpg::onServerStopping);
 
         NeoForge.EVENT_BUS.addListener(WorldTimeControl::onServerTick);
 
         NeoForge.EVENT_BUS.addListener(ServerDelayedTasks::onServerTick);
     }
 
-
+    private static void onServerStopping(ServerStoppingEvent event) {
+        AttributeModifiers.clearAll();
+        DerivedStatAccess.clearAll();
+        TurnModeService.clearAll();
+        WorldTimeControl.clearAll();
+        ServerManagedInventoryStore.clear();
+        ServerDelayedTasks.clearAll();
+    }
 }

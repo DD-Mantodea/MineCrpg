@@ -2,57 +2,91 @@ package com.mantodea.xteamy.ruleset.rules.action;
 
 import java.util.HashMap;
 
+import com.mantodea.minecrpg.engine.action.ActionContext;
+import com.mantodea.minecrpg.engine.action.ActionCost;
+import com.mantodea.minecrpg.engine.action.ActionExecutor;
+import com.mantodea.minecrpg.engine.action.ActionHandler;
 import com.mantodea.minecrpg.engine.runtime.ActionCounts;
 import com.mantodea.minecrpg.engine.runtime.ResourcePool;
 
 import net.minecraft.resources.ResourceLocation;
 
-
-
-
-
 public final class ActionRuntime {
     private ActionRuntime() {}
 
-    public static ActionResult execute(
-        ActionRegistry registry,
+    public static XTeamYActionResult execute(
+        XTeamYActionRegistry registry,
         ResourceLocation actionId,
         ActionCounts actionCounts,
         HashMap<ResourceLocation, ResourcePool> resources,
         ActionContext context
     ) {
         if (registry == null || actionId == null)
-            return ActionResult.failed("Action is not configured");
+            return XTeamYActionResult.failed("Action is not configured");
 
         var action = registry.get(actionId).orElse(null);
         var handler = registry.handler(actionId).orElse(null);
 
         if (action == null || handler == null)
-            return ActionResult.failed("Unknown action: " + actionId);
+            return XTeamYActionResult.failed("Unknown action: " + actionId);
 
-        return execute(action, actionCounts, resources, handler, context);
+        return execute(action, action.cost(), actionCounts, resources, handler, context);
     }
 
-    public static ActionResult execute(
-        ActionDefinition action,
+    public static XTeamYActionResult execute(
+        XTeamYActionDefinition action,
+        int majorCost,
+        int minorCost,
+        HashMap<ResourceLocation, Integer> resourceCosts,
+        ActionCounts actionCounts,
+        HashMap<ResourceLocation, ResourcePool> resources,
+        ActionHandler handler,
+        ActionContext context
+    ) {
+        return execute(
+            action,
+            new ActionCost(majorCost, minorCost, resourceCosts),
+            actionCounts,
+            resources,
+            handler,
+            context
+        );
+    }
+
+    public static XTeamYActionResult execute(
+        XTeamYActionDefinition action,
+        ActionCounts actionCounts,
+        HashMap<ResourceLocation, ResourcePool> resources,
+        ActionHandler handler,
+        ActionContext context
+    ) {
+        if (action == null)
+            return XTeamYActionResult.failed("Action is not configured");
+
+        return execute(action, action.cost(), actionCounts, resources, handler, context);
+    }
+
+    private static XTeamYActionResult execute(
+        XTeamYActionDefinition action,
+        ActionCost cost,
         ActionCounts actionCounts,
         HashMap<ResourceLocation, ResourcePool> resources,
         ActionHandler handler,
         ActionContext context
     ) {
         if (action == null || handler == null)
-            return ActionResult.failed("Action is not configured");
+            return XTeamYActionResult.failed("Action is not configured");
 
-        if (!ActionExecutor.canExecute(action, actionCounts, resources))
-            return ActionResult.failed("Insufficient action resources");
+        if (!ActionExecutor.canExecute(cost, actionCounts, resources))
+            return XTeamYActionResult.failed("Insufficient action resources");
 
-        var result = handler.execute(action, context);
+        var raw = handler.execute(action, context);
 
-        if (result == null)
-            return ActionResult.failed("Action handler returned no result");
+        if (!(raw instanceof XTeamYActionResult result))
+            return XTeamYActionResult.failed("Action handler returned no result");
 
         if (result.success())
-            ActionExecutor.execute(action, actionCounts, resources);
+            ActionExecutor.execute(cost, actionCounts, resources);
 
         return result;
     }

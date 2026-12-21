@@ -1,6 +1,8 @@
 package com.mantodea.minecrpg.navigation.surface;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 public class Surface {
     private final int id;
@@ -25,8 +27,8 @@ public class Surface {
         return voxelY;
     }
 
-    public ArrayList<SurfacePatch> getPatches() {
-        return new ArrayList<>(patches);
+    public List<SurfacePatch> getPatches() {
+        return Collections.unmodifiableList(patches);
     }
 
     void addPatch(SurfacePatch patch) {

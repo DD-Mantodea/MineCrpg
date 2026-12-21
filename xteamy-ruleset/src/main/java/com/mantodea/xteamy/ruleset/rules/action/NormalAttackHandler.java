@@ -1,8 +1,8 @@
 package com.mantodea.xteamy.ruleset.rules.action;
 
-import com.mantodea.xteamy.ruleset.rules.action.ActionContext;
-import com.mantodea.xteamy.ruleset.rules.action.ActionDefinition;
-import com.mantodea.xteamy.ruleset.rules.action.ActionResult;
+import com.mantodea.minecrpg.engine.action.ActionContext;
+import com.mantodea.minecrpg.engine.action.ActionDefinition;
+import com.mantodea.xteamy.ruleset.rules.action.XTeamYActionResult;
 import com.mantodea.xteamy.ruleset.rules.action.DamageResolver;
 import java.util.ArrayList;
 
@@ -19,41 +19,41 @@ public final class NormalAttackHandler {
         return MELEE_RANGE;
     }
 
-    public static ActionResult execute(ActionDefinition action, ActionContext context) {
+    public static XTeamYActionResult execute(ActionDefinition action, ActionContext context) {
         if (!(context instanceof CombatActionContext combat))
-            return ActionResult.failed("Invalid combat context");
+            return XTeamYActionResult.failed("Invalid combat context");
 
         var actor = combat.actor();
         var target = combat.target();
 
         if (!actor.canAct())
-            return ActionResult.failed("Actor cannot act");
+            return XTeamYActionResult.failed("Actor cannot act");
 
         if (!target.canTakeTurn())
-            return ActionResult.failed("Target cannot be attacked");
+            return XTeamYActionResult.failed("Target cannot be attacked");
 
         if (combat.distance() > combat.actionRange())
-            return ActionResult.failed("Target is out of range");
+            return XTeamYActionResult.failed("Target is out of range");
 
         if (!combat.lineOfSight())
-            return ActionResult.failed("Line of sight blocked");
+            return XTeamYActionResult.failed("Line of sight blocked");
 
         if (combat.random() == null)
-            return ActionResult.failed("Random source is missing");
+            return XTeamYActionResult.failed("Random source is missing");
 
         var roll = combat.random().nextInt(20) + 1;
         var total = roll + combat.attackBonus();
 
         if (total < target.ac())
-            return ActionResult.missed();
+            return XTeamYActionResult.missed();
 
         var segments = combat.damageSegments();
 
         if (segments.isEmpty())
-            return ActionResult.failed("Action has no damage segments");
+            return XTeamYActionResult.failed("Action has no damage segments");
 
         var damage = DamageResolver.resolve(new ArrayList<>(segments), combat.damageMultipliers());
         target.applyDamage(damage);
-        return ActionResult.hit(damage, segments);
+        return XTeamYActionResult.hit(damage, segments);
     }
 }

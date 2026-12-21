@@ -65,11 +65,11 @@ public abstract class CameraMixin {
         var cameraDistance = state.getInterpolatedZoom(partialTick);
         var focus = state.getInterpolatedFocusPosition(partialTick);
 
-        var desiredPosition = CameraPoseCalculator.caculate(focus, yaw, pitch, cameraDistance);
+        var desiredPosition = CameraPoseCalculator.calculate(focus, yaw, pitch, cameraDistance);
 
         var actualDistance = (float) CameraCollisionResolver.resolveDistance(level, entity, focus, desiredPosition, cameraDistance);
 
-        var position = CameraPoseCalculator.caculate(focus, yaw, pitch, actualDistance);
+        var position = CameraPoseCalculator.calculate(focus, yaw, pitch, actualDistance);
 
         setPosition(position.x, position.y, position.z);
 

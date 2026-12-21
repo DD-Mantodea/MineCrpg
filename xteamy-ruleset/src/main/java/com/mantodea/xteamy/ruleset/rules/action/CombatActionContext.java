@@ -5,7 +5,8 @@ import java.util.HashMap;
 import java.util.List;
 
 import com.mantodea.minecrpg.engine.characterdata.CharacterDataManager;
-import com.mantodea.xteamy.ruleset.rules.action.ActionContext;
+import com.mantodea.minecrpg.engine.damage.DamageSegment;
+import com.mantodea.minecrpg.engine.action.ActionContext;
 import net.minecraft.world.entity.LivingEntity;
 import com.mantodea.xteamy.ruleset.content.character.XTeamYCharacterFields;
 import com.mantodea.xteamy.ruleset.rules.combat.CombatantState;

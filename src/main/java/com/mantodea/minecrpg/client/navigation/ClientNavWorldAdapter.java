@@ -5,11 +5,11 @@ import java.util.HashMap;
 
 import com.mantodea.minecrpg.navigation.geometry.NavigationVoxel;
 import com.mantodea.minecrpg.navigation.agent.AgentProfile;
-import com.mantodea.minecrpg.navigation.object.InteractiveNavObject;
+import com.mantodea.minecrpg.navigation.object.NavObject;
 import com.mantodea.minecrpg.navigation.world.CollisionSource;
 import com.mantodea.minecrpg.navigation.world.ReplacingCollisionSource;
 import com.mantodea.minecrpg.navigation.world.VoxelBox;
-import com.mantodea.minecrpg.specialpath.SpecialPathBlocks;
+import com.mantodea.minecrpg.specialpath.SpecialNavigationRegistry;
 import com.mantodea.minecrpg.specialpath.SpecialPathBuildContext;
 
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -22,8 +22,8 @@ public final class ClientNavWorldAdapter {
         return new ReplacingCollisionSource(navData.snapshot(), navData.dynamicBlockBoxes(), currentDynamicBlockBoxes(level, navData));
     }
 
-    public static ArrayList<InteractiveNavObject> createSpecialPathObjects(CollisionSource source, AgentProfile profile, ClientNavData navData) {
-        return SpecialPathBlocks.buildObjects(new SpecialPathBuildContext(source, profile), navData.specialPathBlocks());
+    public static ArrayList<NavObject> createSpecialPathObjects(CollisionSource source, AgentProfile profile, ClientNavData navData) {
+        return SpecialNavigationRegistry.buildObjects(new SpecialPathBuildContext(source, profile), navData.specialPathBlocks());
     }
 
     private static HashMap<BlockPos, ArrayList<VoxelBox>> currentDynamicBlockBoxes(ClientLevel level, ClientNavData navData) {

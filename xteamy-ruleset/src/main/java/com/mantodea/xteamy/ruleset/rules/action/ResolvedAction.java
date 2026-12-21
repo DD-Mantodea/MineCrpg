@@ -3,6 +3,8 @@ package com.mantodea.xteamy.ruleset.rules.action;
 import java.util.HashMap;
 import java.util.List;
 
+import com.mantodea.minecrpg.engine.action.ActionCost;
+
 import net.minecraft.resources.ResourceLocation;
 
 
@@ -20,4 +22,8 @@ public record ResolvedAction(
     int minorCost,
     HashMap<ResourceLocation, Integer> resourceCosts,
     int hitTick
-) {}
+) {
+    public ActionCost cost() {
+        return new ActionCost(majorCost, minorCost, resourceCosts);
+    }
+}

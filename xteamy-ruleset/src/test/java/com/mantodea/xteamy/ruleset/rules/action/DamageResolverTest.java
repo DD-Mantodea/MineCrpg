@@ -7,7 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import com.mantodea.xteamy.ruleset.rules.action.DamageSegment;
+import com.mantodea.minecrpg.engine.damage.DamageSegment;
 
 class DamageResolverTest {
     @Test

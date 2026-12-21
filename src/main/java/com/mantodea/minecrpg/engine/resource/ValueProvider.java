@@ -1,8 +1,8 @@
 package com.mantodea.minecrpg.engine.resource;
 
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Entity;
 
 @FunctionalInterface
 public interface ValueProvider {
-    double get(LivingEntity entity);
+    double get(Entity entity);
 }

@@ -12,10 +12,12 @@ import com.mantodea.minecrpg.engine.turn.TurnParticipantState;
 import com.mantodea.minecrpg.engine.turn.TurnRules;
 import com.mantodea.minecrpg.engine.turn.TurnSession;
 import com.mantodea.minecrpg.engine.turn.TurnSessionProvider;
+import com.mantodea.minecrpg.engine.turn.TurnSessionResettable;
+import com.mantodea.minecrpg.engine.turn.TurnSessionStore;
 
 import net.minecraft.server.MinecraftServer;
 
-public final class CombatTurnService implements TurnSessionProvider {
+public final class CombatTurnService implements TurnSessionProvider, TurnSessionResettable {
     private static final ConcurrentHashMap<String, TurnSession> COMBAT_SESSIONS = new ConcurrentHashMap<>();
 
     private static final ConcurrentHashMap<UUID, String> PLAYER_COMBAT_SESSIONS = new ConcurrentHashMap<>();
@@ -23,7 +25,7 @@ public final class CombatTurnService implements TurnSessionProvider {
     private CombatTurnService() {}
 
     public static void register() {
-        com.mantodea.minecrpg.engine.turn.TurnSessionStore.register(new CombatTurnService());
+        TurnSessionStore.register(new CombatTurnService());
     }
 
     public static TurnSession combatSession(String combatSessionId) {
@@ -39,15 +41,15 @@ public final class CombatTurnService implements TurnSessionProvider {
         CombatSide lastSide = null;
 
         for (var combatant : combatSession.order()) {
-            participants.put(
+            var participantState = new TurnParticipantState(
                 combatant.id(),
-                new TurnParticipantState(
-                    combatant.id(),
-                    TurnRules.defaultMovement(),
-                    TurnRules.baseMajorActions(),
-                    TurnRules.baseMinorActions()
-                )
+                TurnRules.defaultMovement(),
+                TurnRules.baseMajorActions(),
+                TurnRules.baseMinorActions()
             );
+
+            participants.put(combatant.id(), participantState);
+            combatant.bindActionCounts(participantState.actionCounts());
 
             try {
                 var playerId = UUID.fromString(combatant.id());
@@ -143,5 +145,20 @@ public final class CombatTurnService implements TurnSessionProvider {
     @Override
     public boolean isActive() {
         return !COMBAT_SESSIONS.isEmpty();
+    }
+
+    @Override
+    public List<TurnSession> sessions() {
+        return new ArrayList<>(COMBAT_SESSIONS.values());
+    }
+
+    public static void clearAll() {
+        COMBAT_SESSIONS.clear();
+        PLAYER_COMBAT_SESSIONS.clear();
+    }
+
+    @Override
+    public void reset() {
+        clearAll();
     }
 }

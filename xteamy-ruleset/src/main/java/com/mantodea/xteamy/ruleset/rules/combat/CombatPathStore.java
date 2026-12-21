@@ -55,4 +55,8 @@ public final class CombatPathStore {
     public static void clear(UUID playerId) {
         PENDING.remove(playerId);
     }
+
+    public static void clearAll() {
+        PENDING.clear();
+    }
 }

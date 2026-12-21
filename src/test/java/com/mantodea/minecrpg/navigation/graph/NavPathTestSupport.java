@@ -11,7 +11,7 @@ import java.util.HashMap;
 
 import com.mantodea.minecrpg.navigation.geometry.VoxelRect;
 import com.mantodea.minecrpg.navigation.surface.Surface;
-import com.mantodea.minecrpg.navigation.surface.SurfaceBuilder;
+import com.mantodea.minecrpg.navigation.surface.SurfaceAssembler;
 import com.mantodea.minecrpg.navigation.surface.SurfaceConnectionBuilder;
 import com.mantodea.minecrpg.navigation.surface.SurfaceManager;
 import com.mantodea.minecrpg.navigation.surface.SurfacePatch;
@@ -22,7 +22,7 @@ final class NavPathTestSupport {
     private NavPathTestSupport() {}
 
     static World buildWorld(HashMap<Integer, ArrayList<SurfacePatch>> patchesByY, CornerValidator cornerValidator) {
-        var surfaces = SurfaceBuilder.build(patchesByY);
+        var surfaces = SurfaceAssembler.build(patchesByY);
 
         var adjacency = SurfaceConnectionBuilder.build(surfaces);
 

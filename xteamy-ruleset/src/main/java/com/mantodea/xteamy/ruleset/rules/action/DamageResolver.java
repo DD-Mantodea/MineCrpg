@@ -1,8 +1,10 @@
 package com.mantodea.xteamy.ruleset.rules.action;
 
-
 import java.util.ArrayList;
 import java.util.HashMap;
+
+import com.mantodea.minecrpg.engine.damage.DamagePipeline;
+import com.mantodea.minecrpg.engine.damage.DamageSegment;
 
 public final class DamageResolver {
     private DamageResolver() {}
@@ -11,28 +13,21 @@ public final class DamageResolver {
         ArrayList<DamageSegment> segments,
         HashMap<String, Double> typeMultipliers
     ) {
-        if (segments == null || segments.isEmpty())
-            throw new IllegalArgumentException("segments cannot be empty");
-
         if (typeMultipliers == null)
             throw new IllegalArgumentException("typeMultipliers cannot be null");
 
-        var total = 0;
-
-        for (var segment : segments) {
+        return DamagePipeline.resolve(segments, (all, segment) -> {
             var multiplier = typeMultipliers.getOrDefault(segment.damageType(), 1.0);
 
             if (!Double.isFinite(multiplier) || multiplier < 0)
                 throw new IllegalArgumentException("invalid damage multiplier");
 
             if (multiplier == 0)
-                continue;
+                return 0;
 
             var value = (int) Math.round(segment.amount() * multiplier);
 
-            total += Math.max(1, value);
-        }
-
-        return total;
+            return Math.max(1, value);
+        });
     }
 }

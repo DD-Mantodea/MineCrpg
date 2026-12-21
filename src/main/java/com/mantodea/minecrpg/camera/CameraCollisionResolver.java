@@ -115,23 +115,23 @@ public final class CameraCollisionResolver {
             var b = 0.0;
             var c = -radius * radius;
 
-            var coefficlients = getAxisCoefficients(start.x, movement.x, middle, box.minX, box.maxX);
+            var coefficients = getAxisCoefficients(start.x, movement.x, middle, box.minX, box.maxX);
 
-            a += coefficlients[0];
-            b += coefficlients[1];
-            c += coefficlients[2];
+            a += coefficients[0];
+            b += coefficients[1];
+            c += coefficients[2];
 
-            coefficlients = getAxisCoefficients(start.y, movement.y, middle, box.minY, box.maxY);
+            coefficients = getAxisCoefficients(start.y, movement.y, middle, box.minY, box.maxY);
             
-            a += coefficlients[0];
-            b += coefficlients[1];
-            c += coefficlients[2];
+            a += coefficients[0];
+            b += coefficients[1];
+            c += coefficients[2];
 
-            coefficlients = getAxisCoefficients(start.z, movement.z, middle, box.minZ, box.maxZ);
+            coefficients = getAxisCoefficients(start.z, movement.z, middle, box.minZ, box.maxZ);
             
-            a += coefficlients[0];
-            b += coefficlients[1];
-            c += coefficlients[2];
+            a += coefficients[0];
+            b += coefficients[1];
+            c += coefficients[2];
 
             if (a <= EPSILON) {
                 if (c <= EPSILON)

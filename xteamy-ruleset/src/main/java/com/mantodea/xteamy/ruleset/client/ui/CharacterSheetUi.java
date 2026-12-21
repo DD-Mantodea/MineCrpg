@@ -76,7 +76,6 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
 
     private boolean pointerPressed;
 
-    private long lastHoverDebugAt;
 
     private CharacterSheetUi() {}
 
@@ -284,22 +283,6 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
         if (closeButton != null && closeHover != null)
             closeHover.setDisplay(closeButton.isHover());
 
-        var now = System.currentTimeMillis();
-
-        if (now - lastHoverDebugAt >= 500) {
-            lastHoverDebugAt = now;
-            var hovered = ui.getLastHoveredElement();
-            MineCrpg.LOGGER.info(
-                "[MineCrpg-CharUIDebug] pointer=({},{}) hovered={} hoveredClass={} panel=({},{})",
-                String.format("%.1f", guiX),
-                String.format("%.1f", guiY),
-                hovered == null ? "null" : hovered.getId(),
-                hovered == null ? "null" : hovered.getClass().getSimpleName(),
-                dragController.left(),
-                dragController.top()
-            );
-        }
-
         if (pointerPressed && GLFW.glfwGetMouseButton(
             minecraft.getWindow().getWindow(), GLFW.GLFW_MOUSE_BUTTON_LEFT
         ) == GLFW.GLFW_PRESS) {
@@ -465,10 +448,10 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
             .marginTop(4)
         );
 
-        addStat(stats, Localization.string("minecrpg.attribute.body"), "attribute-body", "4");
-        addStat(stats, Localization.string("minecrpg.attribute.agility"), "attribute-agility", "3");
-        addStat(stats, Localization.string("minecrpg.attribute.mind"), "attribute-mind", "3");
-        addStat(stats, Localization.string("minecrpg.attribute.will"), "attribute-will", "4");
+        addStat(stats, Localization.string("xteamy_ruleset.attribute.body.name"), "attribute-body", "4");
+        addStat(stats, Localization.string("xteamy_ruleset.attribute.agility.name"), "attribute-agility", "3");
+        addStat(stats, Localization.string("xteamy_ruleset.attribute.mind.name"), "attribute-mind", "3");
+        addStat(stats, Localization.string("xteamy_ruleset.attribute.will.name"), "attribute-will", "4");
         left.addChild(stats);
 
         left.addChild(buildSection(Localization.string("minecrpg.character.status")));

@@ -1,6 +1,6 @@
 package com.mantodea.xteamy.ruleset.content.item;
 
-import com.mantodea.xteamy.ruleset.rules.action.ActionDefinitions;
+import com.mantodea.xteamy.ruleset.rules.action.XTeamYActionDefinitions;
 import com.mantodea.xteamy.ruleset.rules.action.ItemActionConfig;
 
 public final class ItemActionDefaults {
@@ -22,7 +22,7 @@ public final class ItemActionDefaults {
             "minecraft:netherite_sword"
         }) {
             var grant = new ItemActionConfig.Grant();
-            grant.action = ActionDefinitions.SWORD_ATTACK_ID.toString();
+            grant.action = XTeamYActionDefinitions.SWORD_ATTACK_ID.toString();
             grant.slot = "attack";
             grant.priority = 100;
 

@@ -20,7 +20,7 @@ import com.mantodea.minecrpg.client.ui.hud.HudInputTarget;
 import com.mantodea.xteamy.ruleset.rules.combat.CombatHudEntry;
 import com.mantodea.minecrpg.engine.npc.NpcEntity;
 import com.mantodea.xteamy.ruleset.rules.combat.CombatHudSnapshot;
-import com.mantodea.xteamy.ruleset.rules.combat.CombatHudStore;
+import com.mantodea.xteamy.ruleset.client.CombatHudStore;
 
 import dev.vfyjxf.taffy.style.AlignItems;
 import dev.vfyjxf.taffy.style.FlexDirection;
@@ -128,8 +128,6 @@ public final class CombatTurnOrderHud implements ModularHudLayer, HudInputTarget
         this.orderRow = orderRow;
         this.modularUI = ModularUI.of(UI.of(root));
 
-        MineCrpg.LOGGER.info("[MineCrpg-CombatHUD] turn order UI built");
-
         return modularUI;
     }
 
@@ -227,13 +225,6 @@ public final class CombatTurnOrderHud implements ModularHudLayer, HudInputTarget
         lastSignature = "";
         scaleAnimations.clear();
         previousCurrent.clear();
-
-        MineCrpg.LOGGER.info(
-            "[MineCrpg-CombatHUD] render active session={} round={} order={}",
-            snapshot.sessionId,
-            snapshot.round,
-            snapshot.order.size()
-        );
     }
 
     private static boolean isSelf(CombatHudEntry combatant) {

@@ -10,7 +10,6 @@ import com.lowdragmc.lowdraglib2.utils.data.BlockInfo;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.RemotePlayer;
-import com.mantodea.minecrpg.MineCrpg;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -32,8 +31,6 @@ public final class PlayerPreviewElement extends Scene {
     private RemotePlayer previewPlayer;
 
     private static RemotePlayer activePreview;
-
-    private static long previewDebugTicks;
 
     public PlayerPreviewElement() {
         super();
@@ -78,13 +75,7 @@ public final class PlayerPreviewElement extends Scene {
         activePreview = previewPlayer;
 
         getDummyWorld().addEntity(previewPlayer);
-        MineCrpg.LOGGER.info(
-            "[MineCrpg-Preview] initialized y={} onGround={} noGravity={} barrier={}",
-            previewPlayer.getY(),
-            previewPlayer.onGround(),
-            previewPlayer.isNoGravity(),
-            getDummyWorld().getBlockState(new BlockPos(0, -1, 0))
-        );
+
         return this;
     }
 
@@ -99,17 +90,6 @@ public final class PlayerPreviewElement extends Scene {
         activePreview.setNoGravity(true);
         activePreview.setOnGround(true);
         activePreview.setPose(Pose.STANDING);
-
-        if (++previewDebugTicks % 20 == 0) {
-            MineCrpg.LOGGER.info(
-                "[MineCrpg-Preview] tick y={} onGround={} noGravity={} pose={} delta={}",
-                activePreview.getY(),
-                activePreview.onGround(),
-                activePreview.isNoGravity(),
-                activePreview.getPose(),
-                activePreview.getDeltaMovement()
-            );
-        }
     }
 
     @Override

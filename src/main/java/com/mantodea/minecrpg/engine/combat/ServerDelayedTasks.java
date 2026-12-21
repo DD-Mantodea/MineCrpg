@@ -32,6 +32,10 @@ public final class ServerDelayedTasks {
         ENTRIES.add(new Entry(server, server.getTickCount() + delay, task));
     }
 
+    public static void clearAll() {
+        ENTRIES.clear();
+    }
+
     public static void onServerTick(ServerTickEvent.Post event) {
         var server = event.getServer();
         var now = server.getTickCount();
@@ -50,7 +54,7 @@ public final class ServerDelayedTasks {
             try {
                 entry.task().run();
             } catch (RuntimeException exception) {
-                MineCrpg.LOGGER.warn("[MineCrpg-AttackDebug] delayed task failed", exception);
+                MineCrpg.LOGGER.warn("Delayed server task failed", exception);
             }
         }
     }

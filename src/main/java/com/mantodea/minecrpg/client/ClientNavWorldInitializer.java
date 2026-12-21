@@ -44,6 +44,6 @@ public final class ClientNavWorldInitializer {
 
         var max = new BlockPos(pos.getX() + HORIZONTAL_RADIUS, pos.getY() + VERTICAL_RADIUS, pos.getZ() + HORIZONTAL_RADIUS);
 
-        runtime.buildNavMesh(level, min, max);
+        runtime.startNavMeshBuild(level, min, max);
     }
 }

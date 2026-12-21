@@ -1,9 +1,9 @@
 package com.mantodea.minecrpg.engine.resource;
 
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Entity;
 
 public record ResourceContext(
-    LivingEntity entity,
+    Entity entity,
     ResourceDefinition definition,
     double currentValue,
     double maxValue

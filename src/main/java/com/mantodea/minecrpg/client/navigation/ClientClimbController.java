@@ -7,7 +7,7 @@ import com.mantodea.minecrpg.navigation.geometry.NavPoint;
 import com.mantodea.minecrpg.navigation.query.Path3D;
 import com.mantodea.minecrpg.navigation.query.PathEventType;
 import com.mantodea.minecrpg.specialpath.SpecialPathBlock;
-import com.mantodea.minecrpg.specialpath.SpecialPathBlocks;
+import com.mantodea.minecrpg.specialpath.SpecialNavigationRegistry;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -106,7 +106,7 @@ public final class ClientClimbController {
     }
 
     private void rotateTowardSpecialPath(LocalPlayer player, SpecialPathBlock pathBlock) {
-        var handler = SpecialPathBlocks.find(pathBlock.state());
+        var handler = SpecialNavigationRegistry.find(pathBlock.state());
 
         var center = Vec3.atCenterOf(pathBlock.pos());
 
@@ -144,7 +144,7 @@ public final class ClientClimbController {
         for (var pos : BlockPos.betweenClosed(min, max)) {
             var state = level.getBlockState(pos);
 
-            if (SpecialPathBlocks.find(state) == null)
+            if (SpecialNavigationRegistry.find(state) == null)
                 continue;
 
             var dx = pos.getX() + 0.5 - player.getX();
