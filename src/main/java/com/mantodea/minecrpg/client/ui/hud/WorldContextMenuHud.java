@@ -35,6 +35,7 @@ public final class WorldContextMenuHud implements ModularHudLayer, HudInputTarge
         );
         root.addChild(menu);
         root.setDisplay(false);
+        menu.setOnHidden(this::onMenuHidden);
         modularUI = ModularUI.of(UI.of(root));
     }
 
@@ -68,13 +69,21 @@ public final class WorldContextMenuHud implements ModularHudLayer, HudInputTarge
         INSTANCE.close();
     }
 
+    private void onMenuHidden() {
+        if (!open)
+            return;
+
+        open = false;
+        root.setDisplay(false);
+    }
+
     private void close() {
         if (!open)
             return;
 
         open = false;
-        menu.hideMenu();
         root.setDisplay(false);
+        menu.hideMenu();
     }
 
     @Override

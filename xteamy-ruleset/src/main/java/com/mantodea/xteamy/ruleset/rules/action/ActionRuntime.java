@@ -1,13 +1,14 @@
 package com.mantodea.xteamy.ruleset.rules.action;
 
 import java.util.HashMap;
+import java.util.Map;
 
 import com.mantodea.minecrpg.engine.action.ActionContext;
 import com.mantodea.minecrpg.engine.action.ActionCost;
 import com.mantodea.minecrpg.engine.action.ActionExecutor;
 import com.mantodea.minecrpg.engine.action.ActionHandler;
+import com.mantodea.minecrpg.engine.action.ActionResource;
 import com.mantodea.minecrpg.engine.runtime.ActionCounts;
-import com.mantodea.minecrpg.engine.runtime.ResourcePool;
 
 import net.minecraft.resources.ResourceLocation;
 
@@ -18,7 +19,7 @@ public final class ActionRuntime {
         XTeamYActionRegistry registry,
         ResourceLocation actionId,
         ActionCounts actionCounts,
-        HashMap<ResourceLocation, ResourcePool> resources,
+        Map<ResourceLocation, ? extends ActionResource> resources,
         ActionContext context
     ) {
         if (registry == null || actionId == null)
@@ -39,7 +40,7 @@ public final class ActionRuntime {
         int minorCost,
         HashMap<ResourceLocation, Integer> resourceCosts,
         ActionCounts actionCounts,
-        HashMap<ResourceLocation, ResourcePool> resources,
+        Map<ResourceLocation, ? extends ActionResource> resources,
         ActionHandler handler,
         ActionContext context
     ) {
@@ -56,7 +57,7 @@ public final class ActionRuntime {
     public static XTeamYActionResult execute(
         XTeamYActionDefinition action,
         ActionCounts actionCounts,
-        HashMap<ResourceLocation, ResourcePool> resources,
+        Map<ResourceLocation, ? extends ActionResource> resources,
         ActionHandler handler,
         ActionContext context
     ) {
@@ -70,7 +71,7 @@ public final class ActionRuntime {
         XTeamYActionDefinition action,
         ActionCost cost,
         ActionCounts actionCounts,
-        HashMap<ResourceLocation, ResourcePool> resources,
+        Map<ResourceLocation, ? extends ActionResource> resources,
         ActionHandler handler,
         ActionContext context
     ) {

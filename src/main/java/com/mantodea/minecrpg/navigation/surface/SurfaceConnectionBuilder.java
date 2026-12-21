@@ -14,7 +14,13 @@ public final class SurfaceConnectionBuilder {
     public static SurfaceAdjacency build(SurfaceManager manager) {
         Objects.requireNonNull(manager, "Manager must be non-null");
 
-        var index = PatchSpatialIndex.build(manager);
+        return build(manager, PatchSpatialIndex.build(manager));
+    }
+
+    public static SurfaceAdjacency build(SurfaceManager manager, PatchSpatialIndex index) {
+        Objects.requireNonNull(manager, "Manager must be non-null");
+
+        Objects.requireNonNull(index, "index cannot be null");
 
         var regionsByPair = new HashMap<PairKey, ArrayList<ContactRegion>>();
 

@@ -27,6 +27,8 @@ public final class ContextMenuElement extends UIElement {
 
     private static final int ROW_HEIGHT = 15;
 
+    private Runnable onHidden;
+
     public ContextMenuElement() {
         layout(layout -> layout
             .positionType(TaffyPosition.ABSOLUTE)
@@ -105,9 +107,16 @@ public final class ContextMenuElement extends UIElement {
         }
     }
 
+    public void setOnHidden(Runnable onHidden) {
+        this.onHidden = onHidden;
+    }
+
     public void hideMenu() {
         clearAllChildren();
         setDisplay(false);
+
+        if (onHidden != null)
+            onHidden.run();
     }
 
     public record Entry(String label, Runnable action) {}

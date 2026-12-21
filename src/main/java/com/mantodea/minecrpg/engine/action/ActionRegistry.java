@@ -23,10 +23,10 @@ public class ActionRegistry<T extends ActionDefinition> {
     }
 
     public void register(T action, ActionHandler handler) {
-        register(action);
-
         if (handler == null)
             throw new IllegalArgumentException("action handler is required");
+
+        register(action);
 
         handlers.put(action.id(), handler);
     }

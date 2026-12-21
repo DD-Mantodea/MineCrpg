@@ -24,9 +24,22 @@ public final class NavGraphBuilder {
     public static NavGraph build(SurfaceManager manager, SurfaceAdjacency adjacency, CornerValidator cornerValidator) {
         Objects.requireNonNull(manager, "manager must be non-null");
 
+        return build(manager, adjacency, cornerValidator, PatchSpatialIndex.build(manager));
+    }
+
+    public static NavGraph build(
+        SurfaceManager manager,
+        SurfaceAdjacency adjacency,
+        CornerValidator cornerValidator,
+        PatchSpatialIndex index
+    ) {
+        Objects.requireNonNull(manager, "manager must be non-null");
+
         Objects.requireNonNull(adjacency, "adjacency must be non-null");
 
         Objects.requireNonNull(cornerValidator, "cornerValidator must be non-null");
+
+        Objects.requireNonNull(index, "index cannot be null");
 
         var portals = new ArrayList<NavPortal>();
 
@@ -45,14 +58,12 @@ public final class NavGraphBuilder {
                 if (connection.getFromSurfaceId() < connection.getToSurfaceId())
                     addCrossPortals(connection, portals);
 
-        addCornerPortals(manager, cornerValidator, portals);
+        addCornerPortals(index, cornerValidator, portals);
 
         return new NavGraph(portals, voxelYBySurface);
     }
 
-    private static void addCornerPortals(SurfaceManager manager, CornerValidator validator, ArrayList<NavPortal> portals) {
-        var index = PatchSpatialIndex.build(manager);
-
+    private static void addCornerPortals(PatchSpatialIndex index, CornerValidator validator, ArrayList<NavPortal> portals) {
         for (var a : index.entries()) {
             var bounds = a.bounds();
 

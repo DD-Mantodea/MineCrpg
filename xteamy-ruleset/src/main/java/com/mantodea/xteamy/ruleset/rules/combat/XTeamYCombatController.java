@@ -12,6 +12,7 @@ import com.mantodea.minecrpg.engine.characterdata.CharacterDataManager;
 import com.mantodea.minecrpg.engine.combat.ServerDelayedTasks;
 import com.mantodea.minecrpg.engine.damage.DamageSegment;
 import com.mantodea.minecrpg.engine.npc.NpcEntity;
+import com.mantodea.minecrpg.engine.resource.EntityActionResources;
 import com.mantodea.minecrpg.engine.turn.TurnModeService;
 import com.mantodea.minecrpg.navigation.agent.AgentProfile;
 import com.mantodea.minecrpg.navigation.query.Path3D;
@@ -72,6 +73,9 @@ public final class XTeamYCombatController {
             1,
             0
         );
+
+        bindResources(playerState, player);
+        bindResources(enemyState, enemy);
 
         var participants = new ArrayList<CombatantState>();
 
@@ -353,6 +357,8 @@ public final class XTeamYCombatController {
                 1,
                 0
             );
+            bindResources(temporaryPlayer, player);
+            bindResources(temporaryEnemy, enemy);
             var lineOfSight = hasLineOfSight(player, enemy);
 
             if (!lineOfSight) {
@@ -378,7 +384,7 @@ public final class XTeamYCombatController {
                 XTeamYActions.REGISTRY,
                 attack.id(),
                 temporaryPlayer.actionCounts(),
-                new HashMap<>(),
+                temporaryPlayer.resources(),
                 context
             );
 
@@ -478,6 +484,10 @@ public final class XTeamYCombatController {
             AnimationService.trigger(enemy, AnimationType.HIT, null);
 
         return result.success();
+    }
+
+    private static void bindResources(CombatantState state, LivingEntity entity) {
+        state.bindResources(EntityActionResources.forEntity(entity));
     }
 
     private static void cleanupFinishedSession(CombatSession session) {

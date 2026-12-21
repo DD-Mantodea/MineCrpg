@@ -21,6 +21,8 @@ public abstract class CombatLifecycle<T> {
 
     private final HashSet<String> begunMembers = new HashSet<>();
 
+    private final ArrayList<Runnable> finishListeners = new ArrayList<>();
+
     private int round = 1;
 
     private int groupIndex;
@@ -149,6 +151,18 @@ public abstract class CombatLifecycle<T> {
         pendingJoins.add(participant);
     }
 
+    public final void addFinishListener(Runnable listener) {
+        Objects.requireNonNull(listener, "listener cannot be null");
+
+        if (finished) {
+            listener.run();
+
+            return;
+        }
+
+        finishListeners.add(listener);
+    }
+
     public final boolean containsParticipant(String participantId) {
         if (participantId == null)
             return false;
@@ -255,6 +269,13 @@ public abstract class CombatLifecycle<T> {
         begunMembers.clear();
 
         onFinished();
+
+        var listeners = new ArrayList<>(finishListeners);
+
+        finishListeners.clear();
+
+        for (var listener : listeners)
+            listener.run();
     }
 
     private void startRound() {

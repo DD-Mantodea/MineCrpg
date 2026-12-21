@@ -31,9 +31,15 @@ public final class CombatService {
             ThreadLocalRandom.current()
         );
 
-        session.start();
-
         sessions.register(session.id(), session, participantIds);
+
+        try {
+            session.start();
+        } catch (RuntimeException exception) {
+            session.finish();
+
+            throw exception;
+        }
 
         return session;
     }

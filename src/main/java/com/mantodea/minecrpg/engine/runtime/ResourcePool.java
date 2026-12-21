@@ -1,6 +1,8 @@
 package com.mantodea.minecrpg.engine.runtime;
 
-public final class ResourcePool {
+import com.mantodea.minecrpg.engine.action.ActionResource;
+
+public final class ResourcePool implements ActionResource {
     private double current;
 
     private double maximum;

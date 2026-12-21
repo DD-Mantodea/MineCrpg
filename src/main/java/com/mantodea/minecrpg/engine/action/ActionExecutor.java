@@ -4,7 +4,6 @@ import java.util.Map;
 import java.util.Objects;
 
 import com.mantodea.minecrpg.engine.runtime.ActionCounts;
-import com.mantodea.minecrpg.engine.runtime.ResourcePool;
 
 import net.minecraft.resources.ResourceLocation;
 
@@ -14,7 +13,7 @@ public final class ActionExecutor {
     public static boolean canExecute(
         ActionCost cost,
         ActionCounts actionCounts,
-        Map<ResourceLocation, ResourcePool> resources
+        Map<ResourceLocation, ? extends ActionResource> resources
     ) {
         Objects.requireNonNull(cost, "cost cannot be null");
 
@@ -38,7 +37,7 @@ public final class ActionExecutor {
     public static boolean execute(
         ActionCost cost,
         ActionCounts actionCounts,
-        Map<ResourceLocation, ResourcePool> resources
+        Map<ResourceLocation, ? extends ActionResource> resources
     ) {
         if (!canExecute(cost, actionCounts, resources))
             return false;

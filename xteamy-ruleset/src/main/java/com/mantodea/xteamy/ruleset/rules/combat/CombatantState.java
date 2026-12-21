@@ -1,10 +1,16 @@
 package com.mantodea.xteamy.ruleset.rules.combat;
 
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.random.RandomGenerator;
 
+import com.mantodea.minecrpg.engine.action.ActionResource;
 import com.mantodea.minecrpg.engine.runtime.ActionCounts;
 import com.mantodea.minecrpg.engine.status.StatusTracker;
+
+import net.minecraft.resources.ResourceLocation;
 
 public final class CombatantState {
     private static final int DYING_CHECK_DC = 12;
@@ -30,6 +36,8 @@ public final class CombatantState {
     private ActionCounts actionCounts;
 
     private final StatusTracker statuses = new StatusTracker();
+
+    private Map<ResourceLocation, ActionResource> resources = new HashMap<>();
 
     private boolean dying;
 
@@ -125,6 +133,18 @@ public final class CombatantState {
 
     public StatusTracker statuses() {
         return statuses;
+    }
+
+    public Map<ResourceLocation, ActionResource> resources() {
+        return Collections.unmodifiableMap(resources);
+    }
+
+    void bindResources(Map<ResourceLocation, ? extends ActionResource> resources) {
+        Objects.requireNonNull(resources, "resources cannot be null");
+
+        this.resources = new HashMap<>();
+
+        this.resources.putAll(resources);
     }
 
     public boolean isDying() {

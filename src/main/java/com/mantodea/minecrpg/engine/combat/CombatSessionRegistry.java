@@ -6,7 +6,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Objects;
 
-public final class CombatSessionRegistry<S> {
+public final class CombatSessionRegistry<S extends CombatLifecycle<?>> {
     private final LinkedHashMap<String, S> sessions = new LinkedHashMap<>();
 
     private final HashMap<String, String> participantSessions = new HashMap<>();
@@ -38,6 +38,8 @@ public final class CombatSessionRegistry<S> {
 
         for (var participantId : participantIds)
             participantSessions.put(participantId, sessionId);
+
+        session.addFinishListener(() -> remove(sessionId));
     }
 
     public S get(String sessionId) {

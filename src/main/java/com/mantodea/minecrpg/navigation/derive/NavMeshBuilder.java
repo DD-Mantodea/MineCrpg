@@ -15,6 +15,7 @@ import com.mantodea.minecrpg.navigation.surface.SurfaceAssembler;
 import com.mantodea.minecrpg.navigation.surface.SurfaceConnectionBuilder;
 import com.mantodea.minecrpg.navigation.surface.SurfacePatch;
 import com.mantodea.minecrpg.navigation.surface.SurfacePatchMerger;
+import com.mantodea.minecrpg.navigation.spatial.PatchSpatialIndex;
 import com.mantodea.minecrpg.navigation.world.CollisionSource;
 import com.mantodea.minecrpg.navigation.world.VoxelBox;
 
@@ -45,9 +46,18 @@ public final class NavMeshBuilder {
 
         var surfaces = SurfaceAssembler.build(merged);
 
-        var adjacency = SurfaceConnectionBuilder.build(surfaces);
+        var index = PatchSpatialIndex.build(surfaces);
 
-        var graph = NavGraphBuilder.build(surfaces, adjacency);
+        var adjacency = SurfaceConnectionBuilder.build(surfaces, index);
+
+        var graph = NavGraphBuilder.build(
+            surfaces,
+            adjacency,
+            (x, z, fromVoxelY, toVoxelY) ->
+                isWalkableCenter(source, fromVoxelY, x, z, halfWidthVoxels, heightVoxels)
+                    && isWalkableCenter(source, toVoxelY, x, z, halfWidthVoxels, heightVoxels),
+            index
+        );
 
         return new NavMesh(surfaces, adjacency, graph);
     }

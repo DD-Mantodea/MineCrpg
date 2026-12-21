@@ -126,13 +126,6 @@ dependencies {
     implementation "maven.modrinth:5sy6g3kz:VhIOvcXP"
     implementation "maven.modrinth:4I1XuqiY:aGnXZLgh"
 
-    testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
-
-    testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.11.4"
-}
-
-test {
-    useJUnitPlatform()
 }
 
 

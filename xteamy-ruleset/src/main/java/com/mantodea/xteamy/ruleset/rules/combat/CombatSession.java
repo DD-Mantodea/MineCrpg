@@ -167,7 +167,7 @@ public final class CombatSession extends CombatLifecycle<CombatantState> {
             resolved.minorCost(),
             resolved.resourceCosts(),
             actor.actionCounts(),
-            new HashMap<>(),
+            actor.resources(),
             handler,
             context
         );
