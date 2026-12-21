@@ -3,7 +3,6 @@ package com.mantodea.minecrpg.client;
 import com.mantodea.minecrpg.MineCrpg;
 import com.mantodea.minecrpg.client.animation.AnimationTickHud;
 import com.mantodea.minecrpg.client.animation.ClientAnimationDispatcher;
-import com.mantodea.minecrpg.client.navigation.NpcAttackController;
 import com.mantodea.minecrpg.client.render.NpcEntityRenderer;
 import com.mantodea.minecrpg.animation.EntityAnimationPayload;
 import com.mantodea.minecrpg.client.ui.character.PlayerPreviewElement;
@@ -27,7 +26,6 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
-import com.mantodea.minecrpg.engine.combat.CombatPathPayload;
 
 @Mod(value = MineCrpg.MODID, dist = Dist.CLIENT)
 public final class MineCrpgClient {
@@ -65,7 +63,6 @@ public final class MineCrpgClient {
         NeoForge.EVENT_BUS.addListener(PlayerPreviewElement::onClientTick);
 
         new PartySidebarInputHandler();
-        HudInteraction.register(WorldContextMenuHud.INSTANCE);
     }
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
@@ -73,11 +70,6 @@ public final class MineCrpgClient {
     }
 
     private static void registerPayloadHandlers(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToClient(
-            CombatPathPayload.TYPE,
-            CombatPathPayload.STREAM_CODEC,
-            (payload, context) -> context.enqueueWork(() -> NpcAttackController.acceptServerPath(payload))
-        );
         event.registrar("1").playToClient(
             EntityAnimationPayload.TYPE,
             EntityAnimationPayload.STREAM_CODEC,

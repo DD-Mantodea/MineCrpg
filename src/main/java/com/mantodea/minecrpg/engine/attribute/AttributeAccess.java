@@ -1,5 +1,8 @@
 package com.mantodea.minecrpg.engine.attribute;
 
+import com.mantodea.minecrpg.engine.characterdata.CharacterDataSyncService;
+import com.mantodea.minecrpg.engine.derived.DerivedStatAccess;
+
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -37,5 +40,7 @@ public final class AttributeAccess {
 
     public static void setBaseValue(LivingEntity entity, ResourceLocation id, double value) {
         instance(entity, id).setBaseValue(value);
+        DerivedStatAccess.invalidate(entity);
+        CharacterDataSyncService.broadcastDerived(entity);
     }
 }

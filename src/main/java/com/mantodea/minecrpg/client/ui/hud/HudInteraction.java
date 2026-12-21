@@ -12,16 +12,9 @@ import net.minecraft.client.Minecraft;
 
 
 public final class HudInteraction {
-    private static final List<HudInputTarget> TARGETS = new ArrayList<>();
-
     private static HudInputTarget activeTarget;
 
     private HudInteraction() {}
-
-    public static void register(HudInputTarget target) {
-        if (target != null && !TARGETS.contains(target))
-            TARGETS.add(target);
-    }
 
     public static boolean isMouseOverHud() {
         var minecraft = Minecraft.getInstance();
@@ -32,7 +25,7 @@ public final class HudInteraction {
         var guiX = toGuiX(minecraft);
         var guiY = toGuiY(minecraft);
 
-        for (var target : TARGETS) {
+        for (var target : HudLayerRegistry.inputTargets()) {
             if (target.isVisible() && target.isMouseOver(guiX, guiY))
                 return true;
         }
@@ -49,7 +42,7 @@ public final class HudInteraction {
         var target = findTarget(guiX, guiY);
 
         if (target == null) {
-            for (var candidate : TARGETS) {
+            for (var candidate : HudLayerRegistry.inputTargets()) {
                 if (candidate.isVisible())
                     candidate.onOutsideClick();
             }
@@ -93,10 +86,7 @@ public final class HudInteraction {
     }
 
     private static HudInputTarget findTarget(double guiX, double guiY) {
-        
-        for (var index = TARGETS.size() - 1; index >= 0; index--) {
-            var target = TARGETS.get(index);
-
+        for (var target : HudLayerRegistry.inputTargets()) {
             if (target.isVisible() && target.isMouseOver(guiX, guiY))
                 return target;
         }

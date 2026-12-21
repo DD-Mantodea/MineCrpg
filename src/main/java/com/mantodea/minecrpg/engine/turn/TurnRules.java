@@ -1,63 +1,43 @@
 package com.mantodea.minecrpg.engine.turn;
 
 public final class TurnRules {
-    private static final TurnRulesProvider DEFAULT = new TurnRulesProvider() {
-        @Override
-        public double defaultMovement() {
-            return 9.0;
-        }
-
-        @Override
-        public int exitCooldownTicks() {
-            return 120;
-        }
-
-        @Override
-        public double localTurnRadius() {
-            return 18.0;
-        }
-
-        @Override
-        public int baseMajorActions() {
-            return 1;
-        }
-
-        @Override
-        public int baseMinorActions() {
-            return 1;
-        }
-    };
-
-    private static volatile TurnRulesProvider provider = DEFAULT;
+    private static volatile TurnRulesProvider provider;
 
     private TurnRules() {}
 
     public static void register(TurnRulesProvider value) {
-        if (value != null)
-            provider = value;
+        if (value == null)
+            throw new IllegalArgumentException("turn rules provider is required");
+
+        provider = value;
     }
 
     public static TurnRulesProvider provider() {
-        return provider;
+        var value = provider;
+
+        if (value == null)
+            throw new IllegalStateException("turn rules provider is not registered");
+
+        return value;
     }
 
     public static double defaultMovement() {
-        return provider.defaultMovement();
+        return provider().defaultMovement();
     }
 
     public static int exitCooldownTicks() {
-        return provider.exitCooldownTicks();
+        return provider().exitCooldownTicks();
     }
 
     public static double localTurnRadius() {
-        return provider.localTurnRadius();
+        return provider().localTurnRadius();
     }
 
     public static int baseMajorActions() {
-        return provider.baseMajorActions();
+        return provider().baseMajorActions();
     }
 
     public static int baseMinorActions() {
-        return provider.baseMinorActions();
+        return provider().baseMinorActions();
     }
 }

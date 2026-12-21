@@ -17,10 +17,10 @@ import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
 import com.mantodea.minecrpg.MineCrpg;
 import com.mantodea.minecrpg.client.ui.portrait.PortraitRenderService;
 import com.mantodea.minecrpg.client.ui.hud.HudInputTarget;
-import com.mantodea.minecrpg.engine.combat.CombatHudEntry;
+import com.mantodea.xteamy.ruleset.rules.combat.CombatHudEntry;
 import com.mantodea.minecrpg.engine.npc.NpcEntity;
-import com.mantodea.minecrpg.engine.combat.CombatHudSnapshot;
-import com.mantodea.minecrpg.engine.combat.CombatHudStore;
+import com.mantodea.xteamy.ruleset.rules.combat.CombatHudSnapshot;
+import com.mantodea.xteamy.ruleset.rules.combat.CombatHudStore;
 
 import dev.vfyjxf.taffy.style.AlignItems;
 import dev.vfyjxf.taffy.style.FlexDirection;

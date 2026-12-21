@@ -1,0 +1,51 @@
+package com.mantodea.xteamy.ruleset.rules.action;
+
+import com.mantodea.xteamy.ruleset.rules.action.DamageComponent;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import net.minecraft.resources.ResourceLocation;
+
+
+
+
+
+public final class BonusDamageProviders {
+    private static final Map<ResourceLocation, BonusDamageProvider> PROVIDERS = new HashMap<>();
+
+    private BonusDamageProviders() {}
+
+    public static void register(ResourceLocation id, BonusDamageProvider provider) {
+        if (id != null && provider != null)
+            PROVIDERS.put(id, provider);
+    }
+
+    public static List<DamageComponent> collect(List<String> providerIds, BonusDamageContext context) {
+        if (providerIds == null || providerIds.isEmpty())
+            return List.of();
+
+        var result = new ArrayList<DamageComponent>();
+
+        for (var raw : providerIds) {
+            var id = ResourceLocation.tryParse(raw);
+
+            if (id == null)
+                continue;
+
+            var provider = PROVIDERS.get(id);
+
+            if (provider == null)
+                continue;
+
+            var bonus = provider.bonusDamage(context);
+
+            if (bonus != null)
+                result.addAll(bonus);
+        }
+
+        return result;
+    }
+}

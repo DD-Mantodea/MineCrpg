@@ -24,9 +24,9 @@ import com.mantodea.minecrpg.client.input.HoverCursor;
 import com.mantodea.minecrpg.client.ui.portrait.PortraitRenderService;
 import com.mantodea.minecrpg.client.ui.texture.AngularSpriteTexture;
 import com.mantodea.minecrpg.engine.action.ActionNetwork;
-import com.mantodea.minecrpg.engine.action.ActionDefinitions;
-import com.mantodea.minecrpg.engine.combat.CombatHudSnapshot;
-import com.mantodea.minecrpg.engine.combat.CombatHudStore;
+import com.mantodea.xteamy.ruleset.rules.action.ActionDefinitions;
+import com.mantodea.xteamy.ruleset.rules.combat.CombatHudSnapshot;
+import com.mantodea.xteamy.ruleset.rules.combat.CombatHudStore;
 
 import dev.vfyjxf.taffy.style.TaffyPosition;
 import net.minecraft.client.DeltaTracker;

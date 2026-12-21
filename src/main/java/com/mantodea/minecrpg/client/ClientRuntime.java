@@ -13,14 +13,12 @@ import com.mantodea.minecrpg.client.navigation.ClientNavData;
 import com.mantodea.minecrpg.client.navigation.ClientNavDataBuilder;
 import com.mantodea.minecrpg.client.navigation.ClientPathState;
 import com.mantodea.minecrpg.client.navigation.ClientPathfindingHandler;
-import com.mantodea.minecrpg.client.navigation.NpcAttackController;
 import com.mantodea.minecrpg.client.render.ClientNavMeshRenderer;
 import com.mantodea.minecrpg.client.render.ClientPathRenderer;
 import com.mantodea.minecrpg.client.render.MouseTargetRenderer;
 import com.mantodea.minecrpg.client.render.TargetModeRenderer;
 import com.mantodea.minecrpg.client.session.ClientSessionState;
-import com.mantodea.minecrpg.engine.character.CharacterSyncStore;
-import com.mantodea.minecrpg.engine.combat.CombatHudStore;
+import com.mantodea.minecrpg.engine.turn.TurnClientStateStore;
 import com.mantodea.minecrpg.client.inventory.ManagedInventoryStore;
 import com.mantodea.minecrpg.navigation.derive.NavMeshDeriver;
 
@@ -62,10 +60,6 @@ public final class ClientRuntime {
 
         pathfindingHandler = new ClientPathfindingHandler(pathState, () -> navData);
 
-        var npcAttackController = new NpcAttackController(pathfindingHandler);
-
-        NeoForge.EVENT_BUS.addListener(npcAttackController::onClientTick);
-
         movementHandler = new ClientMovementHandler(pathState, sessionState);
 
         interactionHandler = new ClientInteractionHandler(pathfindingHandler);
@@ -92,6 +86,10 @@ public final class ClientRuntime {
     public void stopMovement() {
         pathfindingHandler.clear();
         movementHandler.clear();
+    }
+
+    public ClientPathfindingHandler getPathfindingHandler() {
+        return pathfindingHandler;
     }
 
     public CameraSystem getCameraSystem() {
@@ -136,12 +134,11 @@ public final class ClientRuntime {
 
         cameraSystem.onWorldLeave();
 
-        CombatHudStore.clear();
+        TurnClientStateStore.reset();
 
         NpcAnimationClient.clear();
 
 
-        CharacterSyncStore.clear();
 
         ManagedInventoryStore.clear();
 

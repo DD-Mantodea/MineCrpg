@@ -10,7 +10,6 @@ import com.mantodea.minecrpg.navigation.derive.NavMeshDeriver;
 import com.mantodea.minecrpg.navigation.graph.NavPath;
 import com.mantodea.minecrpg.navigation.graph.PathPoint;
 import com.mantodea.minecrpg.navigation.world.CollisionSource;
-import com.mantodea.minecrpg.navigation.world.VoxelBox;
 
 public final class PathSmoother {
     private static final double EPSILON = 1.0E-6;

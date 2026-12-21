@@ -13,8 +13,6 @@ public final class CharacterSync {
         if (!(event.getEntity() instanceof ServerPlayer player))
             return;
 
-        CharacterService.ensureFixed(player);
-        CharacterNetwork.sendSync(player);
 
         var inventory = ServerManagedInventoryStore.getOrCreate(player);
         ManagedInventoryNetwork.sendSync(player, inventory);

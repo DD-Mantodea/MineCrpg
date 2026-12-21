@@ -3,11 +3,10 @@ package com.mantodea.minecrpg.client.input;
 import java.util.Optional;
 import org.lwjgl.glfw.GLFW;
 import com.mantodea.minecrpg.camera.CameraSystem;
-import com.mantodea.minecrpg.engine.action.ActionNetwork;
 import com.mantodea.minecrpg.client.navigation.BlockTargetProjector;
 import com.mantodea.minecrpg.client.navigation.TurnMovementRules;
 import com.mantodea.minecrpg.client.navigation.ClientPathfindingHandler;
-import com.mantodea.minecrpg.client.navigation.NpcAttackController;
+import com.mantodea.minecrpg.client.action.ClientActionRouter;
 import com.mantodea.minecrpg.client.session.ClientSessionState;
 import com.mantodea.minecrpg.client.targeting.TargetMode;
 import com.mantodea.minecrpg.client.interaction.InteractableTarget;
@@ -452,14 +451,14 @@ public final class MouseTargetingHandler {
 
             if (TargetMode.isSingle()) {
                 if (currentInteractable != null && currentInteractable.npc() != null) {
-                    NpcAttackController.requestAttack(currentInteractable.npc());
+                    ClientActionRouter.requestAttack(currentInteractable.npc());
                     TargetMode.cancel();
                     pathfindingHandler.clear();
                 } else if (groundTarget != null) {
                     if (minecraft.player.distanceToSqr(groundTarget) <= TargetMode.range() * TargetMode.range()) {
-                        ActionNetwork.requestEmptyAttack();
+                        ClientActionRouter.requestEmptyAttack();
                     } else {
-                        NpcAttackController.requestGroundAttack(minecraft.level, groundTarget);
+                        ClientActionRouter.requestGroundAttack(minecraft.level, groundTarget);
                     }
 
                     TargetMode.cancel();

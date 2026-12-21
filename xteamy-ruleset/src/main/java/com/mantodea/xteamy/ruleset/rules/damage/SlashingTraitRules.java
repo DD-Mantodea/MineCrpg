@@ -1,6 +1,6 @@
 package com.mantodea.xteamy.ruleset.rules.damage;
 
-import com.mantodea.minecrpg.engine.action.BonusDamageProviders;
+import com.mantodea.xteamy.ruleset.rules.action.BonusDamageProviders;
 import com.mantodea.xteamy.ruleset.XTeamYRuleset;
 
 import net.minecraft.resources.ResourceLocation;

@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.mantodea.minecrpg.common.Localization;
-import com.mantodea.minecrpg.client.navigation.NpcAttackController;
+import com.mantodea.minecrpg.client.action.ClientActionRouter;
 import com.mantodea.minecrpg.client.ui.component.ContextMenuElement;
 import com.mantodea.minecrpg.client.ui.inventory.ItemContextMenuScreen;
 import com.mantodea.minecrpg.engine.npc.NpcEntity;
@@ -42,7 +42,7 @@ public final class WorldInteractables {
         var actions = List.of(
             new ContextMenuElement.Entry(
                 Localization.string("minecrpg.menu.attack"),
-                () -> NpcAttackController.requestAttack(entity)
+                () -> ClientActionRouter.requestAttack(entity)
             ),
             new ContextMenuElement.Entry(
                 Localization.string("minecrpg.menu.interact"),

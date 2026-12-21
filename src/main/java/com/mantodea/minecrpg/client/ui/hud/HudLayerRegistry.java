@@ -52,4 +52,16 @@ public final class HudLayerRegistry {
 
         return sortedLayers;
     }
+
+    public static synchronized List<HudInputTarget> inputTargets() {
+        var layers = layers();
+        var targets = new ArrayList<HudInputTarget>();
+
+        for (var index = layers.size() - 1; index >= 0; index--) {
+            if (layers.get(index) instanceof HudInputTarget target)
+                targets.add(target);
+        }
+
+        return targets;
+    }
 }

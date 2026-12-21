@@ -1,7 +1,6 @@
 package com.mantodea.minecrpg.engine.action;
 
-import com.mantodea.minecrpg.engine.combat.MinecraftCombatBridge;
-import com.mantodea.minecrpg.engine.combat.TurnModeService;
+import com.mantodea.minecrpg.engine.turn.TurnModeService;
 import com.mantodea.minecrpg.engine.npc.NpcEntity;
 
 import net.minecraft.resources.ResourceLocation;
@@ -39,9 +38,7 @@ public final class ActionNetwork {
     private static void handleEndTurn(TurnEndPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer player) {
-                if (MinecraftCombatBridge.isPlayerInCombat(player))
-                    MinecraftCombatBridge.endCombatTurn(player);
-                else
+                if (!ActionRequestRouter.endTurnOverride(player))
                     TurnModeService.endTurn(player);
             }
         });
@@ -54,7 +51,7 @@ public final class ActionNetwork {
     private static void handleTurnMode(TurnModePayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!payload.active() && context.player() instanceof ServerPlayer player
-                && MinecraftCombatBridge.isPlayerInCombat(player))
+                && ActionRequestRouter.isTurnLocked(player))
                 return;
 
             if (payload.active() && context.player() instanceof ServerPlayer player) {
@@ -90,28 +87,13 @@ public final class ActionNetwork {
         PacketDistributor.sendToServer(new ActionRequestPayload(actionId, targetEntityId, Math.max(0, pathId)));
     }
 
-    public static void requestEmptyAttack() {
-        request(ActionDefinitions.NORMAL_ATTACK_ID, -1, 0);
-    }
 
     private static void handleRequest(ActionRequestPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player))
                 return;
 
-            if (payload.targetEntityId() == -1) {
-                if (ActionDefinitions.NORMAL_ATTACK_ID.equals(payload.actionId()))
-                    MinecraftCombatBridge.executeEmptyAttack(player);
-                return;
-            }
-
-            var entity = player.level().getEntity(payload.targetEntityId());
-
-            if (!(entity instanceof NpcEntity npc) || !npc.isAlive())
-                return;
-
-            if (ActionDefinitions.NORMAL_ATTACK_ID.equals(payload.actionId()))
-                MinecraftCombatBridge.requestNormalAttack(player, npc, payload.pathId());
+            ActionRequestRouter.handle(player, payload.actionId(), payload.targetEntityId(), payload.pathId());
         });
     }
 }

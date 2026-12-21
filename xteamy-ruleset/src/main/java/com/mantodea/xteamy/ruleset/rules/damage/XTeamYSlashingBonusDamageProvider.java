@@ -2,9 +2,9 @@ package com.mantodea.xteamy.ruleset.rules.damage;
 
 import java.util.List;
 
-import com.mantodea.minecrpg.engine.action.BonusDamageContext;
-import com.mantodea.minecrpg.engine.action.BonusDamageProvider;
-import com.mantodea.minecrpg.engine.action.DamageComponent;
+import com.mantodea.xteamy.ruleset.rules.action.BonusDamageContext;
+import com.mantodea.xteamy.ruleset.rules.action.BonusDamageProvider;
+import com.mantodea.xteamy.ruleset.rules.action.DamageComponent;
 
 public final class XTeamYSlashingBonusDamageProvider implements BonusDamageProvider {
     @Override

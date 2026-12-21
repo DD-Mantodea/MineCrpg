@@ -1,7 +1,7 @@
 package com.mantodea.xteamy.ruleset.content.item;
 
-import com.mantodea.minecrpg.engine.action.ActionDefinitions;
-import com.mantodea.minecrpg.engine.action.ItemActionConfig;
+import com.mantodea.xteamy.ruleset.rules.action.ActionDefinitions;
+import com.mantodea.xteamy.ruleset.rules.action.ItemActionConfig;
 
 public final class ItemActionDefaults {
     private ItemActionDefaults() {}

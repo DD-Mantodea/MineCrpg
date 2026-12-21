@@ -65,8 +65,6 @@ public final class JsonContentLoader<T> {
 
             var contentPath = directoryPath.relativize(namespaceRelative);
 
-            var fileName = contentPath.getFileName().toString();
-
             var idPath = contentPath.toString().replace('\\', '/');
 
             idPath = idPath.substring(0, idPath.length() - ".json".length());

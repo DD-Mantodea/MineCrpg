@@ -8,6 +8,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import com.mantodea.minecrpg.engine.characterdata.CharacterDataSyncService;
+import com.mantodea.minecrpg.engine.derived.DerivedStatAccess;
+
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -63,6 +66,9 @@ public final class AttributeModifiers {
         else
             instance.addTransientModifier(modifier);
 
+        DerivedStatAccess.invalidate(entity);
+        CharacterDataSyncService.broadcastDerived(entity);
+
         synchronized (SOURCES) {
             SOURCES
                 .computeIfAbsent(entity.getUUID(), ignored -> new HashMap<>())
@@ -78,8 +84,11 @@ public final class AttributeModifiers {
         var instance = AttributeAccess.instance(entity, attributeId);
         var removed = instance.removeModifier(modifierId);
 
-        if (removed)
+        if (removed) {
             forget(entity.getUUID(), attributeId, modifierId);
+            DerivedStatAccess.invalidate(entity);
+            CharacterDataSyncService.broadcastDerived(entity);
+        }
 
         return removed;
     }
@@ -115,6 +124,11 @@ public final class AttributeModifiers {
                 if (bySource.isEmpty())
                     SOURCES.remove(entity.getUUID());
             }
+        }
+
+        if (removed > 0) {
+            DerivedStatAccess.invalidate(entity);
+            CharacterDataSyncService.broadcastDerived(entity);
         }
 
         return removed;

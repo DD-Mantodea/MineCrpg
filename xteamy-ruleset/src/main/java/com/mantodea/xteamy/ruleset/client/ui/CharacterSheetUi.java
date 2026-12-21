@@ -26,8 +26,11 @@ import com.mantodea.minecrpg.client.ui.hud.HudInteraction;
 import com.mantodea.minecrpg.client.ui.character.PlayerPreviewElement;
 import com.mantodea.minecrpg.client.ui.inventory.CharacterItemSlot;
 import com.mantodea.minecrpg.client.ui.inventory.ManagedInventoryElement;
-import com.mantodea.minecrpg.engine.character.CharacterRules;
-import com.mantodea.minecrpg.engine.character.CharacterSyncStore;
+import com.mantodea.minecrpg.engine.characterdata.CharacterDataManager;
+import com.mantodea.minecrpg.engine.characterdata.CharacterDataSyncStore;
+import com.mantodea.xteamy.ruleset.content.character.XTeamYCharacterFields;
+import com.mantodea.xteamy.ruleset.rules.character.XTeamYCharacterRules;
+import net.minecraft.client.Minecraft;
 
 import dev.vfyjxf.taffy.style.AlignContent;
 import dev.vfyjxf.taffy.style.AlignItems;
@@ -146,7 +149,7 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
 
         var instance = INSTANCE;
 
-        if (instance.open && instance.appliedRevision != CharacterSyncStore.revision())
+        if (instance.open && instance.appliedRevision != CharacterDataSyncStore.revision())
             instance.rebuild();
     }
 
@@ -409,7 +412,7 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
             var ui = UI.of(root);
             bindCharacterData(ui);
             bindEquipment(ui);
-            appliedRevision = CharacterSyncStore.revision();
+            appliedRevision = CharacterDataSyncStore.revision();
 
             this.root = root;
             this.panel = panel;
@@ -623,21 +626,34 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
     }
 
     private static void bindCharacterData(UI ui) {
-        var profile = CharacterSyncStore.get();
+        var player = Minecraft.getInstance().player;
 
-        if (profile == null)
+        if (player == null)
             return;
 
-        setLabel(ui, "character-race", profile.raceId == null
-            ? ""
-            : CharacterRules.raceName(profile.raceId));
-        setLabel(ui, "character-name", profile.name == null ? "" : profile.name);
-        setLabel(ui, "character-level", Localization.string("minecrpg.character.level", profile.level));
-        setLabel(ui, "attribute-body", Integer.toString(profile.body));
-        setLabel(ui, "attribute-agility", Integer.toString(profile.agility));
-        setLabel(ui, "attribute-mind", Integer.toString(profile.mind));
-        setLabel(ui, "attribute-will", Integer.toString(profile.will));
-        setLabel(ui, "defense-value", Integer.toString(profile.defense));
+        var race = CharacterDataManager.getText(player, XTeamYCharacterFields.RACE);
+        var raceName = XTeamYCharacterRules.raceNameFor(race);
+        setLabel(ui, "character-race", raceName == null ? race : raceName);
+        setLabel(ui, "character-name", CharacterDataManager.getText(player, XTeamYCharacterFields.NAME));
+        setLabel(ui, "character-level", Localization.string(
+            "minecrpg.character.level",
+            (int) CharacterDataManager.getNumber(player, XTeamYCharacterFields.LEVEL)
+        ));
+        setLabel(ui, "attribute-body", Integer.toString(
+            (int) CharacterDataManager.getAttribute(player, XTeamYCharacterFields.BODY)
+        ));
+        setLabel(ui, "attribute-agility", Integer.toString(
+            (int) CharacterDataManager.getAttribute(player, XTeamYCharacterFields.AGILITY)
+        ));
+        setLabel(ui, "attribute-mind", Integer.toString(
+            (int) CharacterDataManager.getAttribute(player, XTeamYCharacterFields.MIND)
+        ));
+        setLabel(ui, "attribute-will", Integer.toString(
+            (int) CharacterDataManager.getAttribute(player, XTeamYCharacterFields.WILL)
+        ));
+        setLabel(ui, "defense-value", Integer.toString(
+            (int) CharacterDataManager.getNumber(player, XTeamYCharacterFields.DEFENSE)
+        ));
     }
 
     private static void setLabel(UI ui, String elementId, String text) {
