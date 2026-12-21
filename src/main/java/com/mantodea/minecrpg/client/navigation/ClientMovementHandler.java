@@ -137,8 +137,7 @@ public final class ClientMovementHandler {
         }
 
         if (activePath.flying()) {
-            if (inputDriver.isStepHeightActive())
-                inputDriver.endWalk(player);
+            inputDriver.endWalk(player);
 
             if (flightFollower.follow(player, event.getInput(), activePath)) {
                 endMovement(player);

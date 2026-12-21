@@ -1,5 +1,12 @@
 package com.mantodea.minecrpg.client;
 
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+import com.mantodea.minecrpg.MineCrpg;
 import com.mantodea.minecrpg.camera.CameraSystem;
 import com.mantodea.minecrpg.client.animation.NpcAnimationClient;
 import com.mantodea.minecrpg.client.input.CameraInputHandler;
@@ -19,8 +26,10 @@ import com.mantodea.minecrpg.client.render.TargetModeRenderer;
 import com.mantodea.minecrpg.client.session.ClientSessionState;
 import com.mantodea.minecrpg.engine.turn.TurnClientStateStore;
 import com.mantodea.minecrpg.client.inventory.ManagedInventoryStore;
+import com.mantodea.minecrpg.navigation.NavMesh;
 import com.mantodea.minecrpg.navigation.derive.NavMeshBuilder;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.common.NeoForge;
@@ -43,6 +52,14 @@ public final class ClientRuntime {
     private final ClientMovementHandler movementHandler;
 
     private final ClientInteractionHandler interactionHandler;
+
+    private final ExecutorService navVisualExecutor = Executors.newSingleThreadExecutor(runnable -> {
+        var thread = new Thread(runnable, "MineCrpg-NavVisual");
+        thread.setDaemon(true);
+        return thread;
+    });
+
+    private Future<NavMesh> pendingBaseMesh;
 
     private ClientNavData navData;
 
@@ -110,10 +127,34 @@ public final class ClientRuntime {
     }
 
     public void startNavMeshBuild(ClientLevel level, BlockPos min, BlockPos max) {
+        cancelPendingBaseMesh();
+
         clientNavDataBuilder.start(level, min, max);
     }
 
     public boolean tickNavMeshBuild() {
+        if (pendingBaseMesh != null) {
+            if (!pendingBaseMesh.isDone())
+                return false;
+
+            var future = pendingBaseMesh;
+
+            pendingBaseMesh = null;
+
+            try {
+                var baseMesh = future.get();
+
+                clientNavMeshRenderer.setSurfaces(baseMesh.surfaces());
+            } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+            } catch (ExecutionException exception) {
+                MineCrpg.LOGGER.warn("[NavPerf] visual mesh build failed", exception.getCause());
+            } catch (CancellationException ignored) {
+            }
+
+            return true;
+        }
+
         if (!clientNavDataBuilder.isActive())
             return true;
 
@@ -123,15 +164,43 @@ public final class ClientRuntime {
             return false;
 
         navData = result.get();
-        var baseMesh = NavMeshBuilder.derive(navData.snapshot(), 0, 1);
 
-        clientNavMeshRenderer.setSurfaces(baseMesh.surfaces());
+        pathfindingHandler.prewarm(Minecraft.getInstance().level);
 
-        return true;
+        var snapshot = navData.snapshot();
+
+        var submittedAt = System.nanoTime();
+
+        pendingBaseMesh = navVisualExecutor.submit(() -> {
+            var startedAt = System.nanoTime();
+
+            var baseMesh = NavMeshBuilder.derive(snapshot, 0, 1);
+
+            MineCrpg.LOGGER.info(
+                "[NavPerf] visual mesh build={}ms submittedToStart={}ms",
+                (System.nanoTime() - startedAt) / 1_000_000.0,
+                (startedAt - submittedAt) / 1_000_000.0
+            );
+
+            return baseMesh;
+        });
+
+        return false;
     }
 
     public void cancelNavMeshBuild() {
         clientNavDataBuilder.cancel();
+
+        cancelPendingBaseMesh();
+    }
+
+    private void cancelPendingBaseMesh() {
+        if (pendingBaseMesh == null)
+            return;
+
+        pendingBaseMesh.cancel(true);
+
+        pendingBaseMesh = null;
     }
 
     public void onWorldLeave() {

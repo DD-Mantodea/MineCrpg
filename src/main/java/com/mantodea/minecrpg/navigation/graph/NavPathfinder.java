@@ -20,7 +20,7 @@ public final class NavPathfinder {
 
     private static final double CROSS_EPSILON = 1.0E-7;
 
-    private static final long SEARCH_TIMEOUT_NANOS = 1_000_000_000L;
+    private static final long SEARCH_TIMEOUT_NANOS = 250_000_000L;
 
     private static final Logger LOGGER = LoggerFactory.getLogger("MineCrpg.Nav");
 
@@ -57,9 +57,222 @@ public final class NavPathfinder {
             return Optional.empty();
         }
 
-        return Optional.ofNullable(
-            new Search(graph, start, startX, startZ, goal, goalX, goalZ, maxStepUp, maxStepDown, upCostPerVoxel, downCostPerVoxel).run()
+        var path = new Search(
+            graph,
+            start,
+            startX,
+            startZ,
+            goal,
+            goalX,
+            goalZ,
+            maxStepUp,
+            maxStepDown,
+            upCostPerVoxel,
+            downCostPerVoxel
+        ).run();
+
+        if (path != null)
+            return Optional.of(path);
+
+        var fallback = findPortalPath(
+            graph,
+            start,
+            startX,
+            startZ,
+            goal,
+            goalX,
+            goalZ,
+            maxStepUp,
+            maxStepDown,
+            upCostPerVoxel,
+            downCostPerVoxel
         );
+
+        if (fallback != null)
+            LOGGER.info(
+                "[NavPerf] fallback path start={} goal={} points={}",
+                start,
+                goal,
+                fallback.points().size()
+            );
+
+        return Optional.ofNullable(fallback);
+    }
+
+    private record PortalNode(
+        PatchRef patch,
+        double x,
+        double z,
+        double g,
+        double f,
+        PortalNode parent,
+        NavPortal portal,
+        boolean forward
+    ) {}
+
+    private static NavPath findPortalPath(
+        NavGraph graph,
+        PatchRef start,
+        double startX,
+        double startZ,
+        PatchRef goal,
+        double goalX,
+        double goalZ,
+        int maxStepUp,
+        int maxStepDown,
+        double upCostPerVoxel,
+        double downCostPerVoxel
+    ) {
+        if (start.equals(goal)) {
+            var y = graph.getVoxelY(start);
+
+            var points = new ArrayList<PathPoint>();
+
+            points.add(new PathPoint(startX, startZ, y));
+
+            points.add(new PathPoint(goalX, goalZ, y));
+
+            return new NavPath(points, distance(startX, startZ, goalX, goalZ));
+        }
+
+        var open = new PriorityQueue<PortalNode>(
+            Comparator.comparingDouble(PortalNode::f).thenComparingDouble(node -> -node.g())
+        );
+
+        var best = new HashMap<PatchRef, Double>();
+
+        open.add(new PortalNode(
+            start,
+            startX,
+            startZ,
+            0.0,
+            distance(startX, startZ, goalX, goalZ),
+            null,
+            null,
+            false
+        ));
+
+        best.put(start, 0.0);
+
+        PortalNode result = null;
+
+        while (!open.isEmpty()) {
+            var node = open.poll();
+
+            var known = best.get(node.patch());
+
+            if (known != null && node.g() > known + EPSILON)
+                continue;
+
+            if (node.patch().equals(goal)) {
+                result = node;
+
+                break;
+            }
+
+            for (var portalId : graph.portalIdsOf(node.patch())) {
+                var portal = graph.getPortal(portalId);
+
+                if (!canCross(portal, node.patch(), maxStepUp, maxStepDown))
+                    continue;
+
+                var forward = portal.from().equals(node.patch());
+
+                var next = forward ? portal.to() : portal.from();
+
+                var x = portal.midX();
+
+                var z = portal.midZ();
+
+                var g = node.g()
+                    + distance(node.x(), node.z(), x, z)
+                    + verticalCost(portal, node.patch(), upCostPerVoxel, downCostPerVoxel);
+
+                var previous = best.get(next);
+
+                if (previous != null && g >= previous - EPSILON)
+                    continue;
+
+                best.put(next, g);
+
+                open.add(new PortalNode(
+                    next,
+                    x,
+                    z,
+                    g,
+                    g + distance(x, z, goalX, goalZ),
+                    node,
+                    portal,
+                    forward
+                ));
+            }
+        }
+
+        if (result == null)
+            return null;
+
+        var chain = new ArrayList<PortalNode>();
+
+        for (var node = result; node != null; node = node.parent())
+            chain.add(node);
+
+        Collections.reverse(chain);
+
+        var points = new ArrayList<PathPoint>();
+
+        points.add(new PathPoint(startX, startZ, graph.getVoxelY(start)));
+
+        for (var index = 1; index < chain.size(); index++) {
+            var node = chain.get(index);
+
+            var portal = node.portal();
+
+            var fromY = node.forward() ? portal.fromVoxelY() : portal.toVoxelY();
+
+            var toY = node.forward() ? portal.toVoxelY() : portal.fromVoxelY();
+
+            addPoint(points, node.x(), node.z(), fromY);
+
+            addPoint(points, node.x(), node.z(), toY);
+        }
+
+        addPoint(points, goalX, goalZ, graph.getVoxelY(goal));
+
+        var length = 0.0;
+
+        for (var index = 1; index < points.size(); index++)
+            length += distance(
+                points.get(index - 1).x(),
+                points.get(index - 1).z(),
+                points.get(index).x(),
+                points.get(index).z()
+            );
+
+        return new NavPath(points, length);
+    }
+
+    private static void addPoint(ArrayList<PathPoint> points, double x, double z, int voxelY) {
+        if (!points.isEmpty()) {
+            var last = points.get(points.size() - 1);
+
+            if (last.voxelY() == voxelY && distance(last.x(), last.z(), x, z) <= EPSILON)
+                return;
+        }
+
+        points.add(new PathPoint(x, z, voxelY));
+    }
+
+    private static double verticalCost(
+        NavPortal portal,
+        PatchRef patch,
+        double upCostPerVoxel,
+        double downCostPerVoxel
+    ) {
+        var delta = portal.from().equals(patch)
+            ? portal.toVoxelY() - portal.fromVoxelY()
+            : portal.fromVoxelY() - portal.toVoxelY();
+
+        return delta > 0 ? delta * upCostPerVoxel : -delta * downCostPerVoxel;
     }
 
     private static double distance(double x1, double z1, double x2, double z2) {

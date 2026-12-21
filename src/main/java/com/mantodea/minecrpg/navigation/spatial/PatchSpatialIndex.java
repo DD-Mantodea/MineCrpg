@@ -1,7 +1,10 @@
 package com.mantodea.minecrpg.navigation.spatial;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Set;
 
 import com.mantodea.minecrpg.navigation.geometry.NavigationVoxel;
 import com.mantodea.minecrpg.navigation.geometry.VoxelRect;
@@ -35,16 +38,18 @@ public final class PatchSpatialIndex {
         return new PatchSpatialIndex(manager);
     }
 
-    public ArrayList<Entry> entries() {
-        return new ArrayList<>(entries);
+    public List<Entry> entries() {
+        return Collections.unmodifiableList(entries);
     }
 
-    public ArrayList<Cell> cells() {
-        return new ArrayList<>(cells.keySet());
+    public Set<Cell> cells() {
+        return Collections.unmodifiableSet(cells.keySet());
     }
 
-    public ArrayList<Entry> entriesInCell(int cellX, int cellZ) {
-        return new ArrayList<>(cells.getOrDefault(new Cell(cellX, cellZ), new ArrayList<>()));
+    public List<Entry> entriesInCell(int cellX, int cellZ) {
+        var entriesInCell = cells.get(new Cell(cellX, cellZ));
+
+        return entriesInCell == null ? List.of() : entriesInCell;
     }
 
     public static int cellX(int coordinate) {

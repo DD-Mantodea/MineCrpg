@@ -34,7 +34,7 @@ public record AgentProfile(
     }
 
     public static AgentProfile playerDefault() {
-        return new AgentProfile(0.3, 1.8, 0.6, 0.0, 1.0, 4.317, false, false, true);
+        return new AgentProfile(0.3, 1.8, 1.0, 0.0, 1.0, 4.317, false, false, true);
     }
 
     public int halfWidthVoxels() {

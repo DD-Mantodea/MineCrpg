@@ -9,8 +9,6 @@
     "AbstractClientPlayerMixin",
     "CameraMixin",
     "GameRendererMixin",
-    "SoundEngineMixin",
-    "ChannelMixin",
     "MouseHandlerMixin",
     "HumanoidModelMixin",
     "ItemEntityRendererMixin",

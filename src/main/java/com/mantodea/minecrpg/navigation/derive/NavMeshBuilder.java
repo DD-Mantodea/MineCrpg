@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.Objects;
 import java.util.TreeSet;
 
+import com.mantodea.minecrpg.MineCrpg;
 import com.mantodea.minecrpg.navigation.NavMesh;
 import com.mantodea.minecrpg.navigation.geometry.NavigationVoxel;
 import com.mantodea.minecrpg.navigation.geometry.VoxelRect;
@@ -40,26 +41,65 @@ public final class NavMeshBuilder {
         if (tileSize <= 0)
             throw new IllegalArgumentException("tileSize must be positive");
 
+        var startedAt = System.nanoTime();
+
         var patchesByY = new Deriver(source, halfWidthVoxels, heightVoxels, tileSize).derivePatches();
+
+        var patchesAt = System.nanoTime();
 
         var merged = SurfacePatchMerger.merge(patchesByY);
 
+        var mergedAt = System.nanoTime();
+
         var surfaces = SurfaceAssembler.build(merged);
+
+        var surfacesAt = System.nanoTime();
 
         var index = PatchSpatialIndex.build(surfaces);
 
+        var indexAt = System.nanoTime();
+
         var adjacency = SurfaceConnectionBuilder.build(surfaces, index);
+
+        var adjacencyAt = System.nanoTime();
 
         var graph = NavGraphBuilder.build(
             surfaces,
             adjacency,
-            (x, z, fromVoxelY, toVoxelY) ->
-                isWalkableCenter(source, fromVoxelY, x, z, halfWidthVoxels, heightVoxels)
-                    && isWalkableCenter(source, toVoxelY, x, z, halfWidthVoxels, heightVoxels),
+            (x, z, fromVoxelY, toVoxelY, fromPatch, toPatch) ->
+                canPassCorner(
+                    index,
+                    x,
+                    z,
+                    fromVoxelY,
+                    toVoxelY,
+                    fromPatch,
+                    toPatch,
+                    halfWidthVoxels
+                ),
             index
         );
 
+        var finishedAt = System.nanoTime();
+
+        MineCrpg.LOGGER.info(
+            "[NavPerf] mesh total={}ms patches={}ms merge={}ms surfaces={}ms index={}ms adjacency={}ms graph={}ms surfacesCount={} portals={}",
+            ms(finishedAt - startedAt),
+            ms(patchesAt - startedAt),
+            ms(mergedAt - patchesAt),
+            ms(surfacesAt - mergedAt),
+            ms(indexAt - surfacesAt),
+            ms(adjacencyAt - indexAt),
+            ms(finishedAt - adjacencyAt),
+            surfaces.getAllSurfaces().size(),
+            graph.getPortalCount()
+        );
+
         return new NavMesh(surfaces, adjacency, graph);
+    }
+
+    private static double ms(long nanos) {
+        return nanos / 1_000_000.0;
     }
 
     public static boolean isWalkableCenter(CollisionSource source, int level, double x, double z, int halfWidthVoxels, int heightVoxels) {
@@ -105,6 +145,61 @@ public final class NavMeshBuilder {
         }
 
         return true;
+    }
+
+    private static boolean canPassCorner(
+        PatchSpatialIndex index,
+        int cornerX,
+        int cornerZ,
+        int fromVoxelY,
+        int toVoxelY,
+        VoxelRect fromPatch,
+        VoxelRect toPatch,
+        int halfWidthVoxels
+    ) {
+        if (halfWidthVoxels == 0)
+            return true;
+
+        var fromX = cornerCell(fromPatch.minX(), fromPatch.maxX(), cornerX);
+
+        var fromZ = cornerCell(fromPatch.minZ(), fromPatch.maxZ(), cornerZ);
+
+        var toX = cornerCell(toPatch.minX(), toPatch.maxX(), cornerX);
+
+        var toZ = cornerCell(toPatch.minZ(), toPatch.maxZ(), cornerZ);
+
+        return isWalkableCell(index, fromX, toZ, fromVoxelY)
+            || isWalkableCell(index, fromX, toZ, toVoxelY)
+            || isWalkableCell(index, toX, fromZ, fromVoxelY)
+            || isWalkableCell(index, toX, fromZ, toVoxelY);
+    }
+
+    private static int cornerCell(int min, int max, int corner) {
+        if (max == corner)
+            return corner - 1;
+
+        if (min == corner)
+            return corner;
+
+        return corner;
+    }
+
+    private static boolean isWalkableCell(PatchSpatialIndex index, int x, int z, int voxelY) {
+        for (var entry : index.entriesInCell(
+            PatchSpatialIndex.cellX(x),
+            PatchSpatialIndex.cellZ(z)
+        )) {
+            if (entry.voxelY() != voxelY)
+                continue;
+
+            var bounds = entry.bounds();
+
+            if (x >= bounds.minX() && x < bounds.maxX()
+                && z >= bounds.minZ() && z < bounds.maxZ())
+                return true;
+        }
+
+        return false;
     }
 
     private static boolean containsPoint(VoxelBox box, double x, double z) {
@@ -199,7 +294,8 @@ public final class NavMeshBuilder {
             var levels = new TreeSet<Integer>();
 
             for (var box : boxes)
-                levels.add(box.maxY());
+                if (box.standableTop())
+                    levels.add(box.maxY());
 
             for (var level : levels)
                 deriveLayer(coreMinX, coreMaxX, coreMinZ, coreMaxZ, expandedMinX, expandedMinZ, level, boxes);
@@ -210,6 +306,9 @@ public final class NavMeshBuilder {
             int expandedMinX, int expandedMinZ,
             int level, ArrayList<VoxelBox> boxes
         ) {
+            if (!hasSupportNearCore(boxes, level, coreMinX, coreMaxX, coreMinZ, coreMaxZ))
+                return;
+
             var support = new boolean[expandedSize][expandedSize];
 
             var blocked = new boolean[expandedSize][expandedSize];
@@ -292,6 +391,34 @@ public final class NavMeshBuilder {
 
             for (var rect : VoxelRectExtractor.extract(walkable))
                 patches.add(new SurfacePatch(VoxelRect.fromWorldPos(coreMinX, coreMinZ, rect)));
+        }
+
+        private boolean hasSupportNearCore(
+            ArrayList<VoxelBox> boxes,
+            int level,
+            int coreMinX,
+            int coreMaxX,
+            int coreMinZ,
+            int coreMaxZ
+        ) {
+            var minX = coreMinX - halfWidth;
+
+            var maxX = coreMaxX + halfWidth;
+
+            var minZ = coreMinZ - halfWidth;
+
+            var maxZ = coreMaxZ + halfWidth;
+
+            for (var box : boxes) {
+                if (!box.standableTop() || box.maxY() != level)
+                    continue;
+
+                if (box.maxX() > minX && box.minX() < maxX
+                    && box.maxZ() > minZ && box.minZ() < maxZ)
+                    return true;
+            }
+
+            return false;
         }
 
         private static void markRect(boolean[][] grid, int minX, int maxX, int minZ, int maxZ) {

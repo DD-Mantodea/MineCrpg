@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Objects;
 
+import com.mantodea.minecrpg.MineCrpg;
 import com.mantodea.minecrpg.navigation.geometry.VoxelRect;
 import com.mantodea.minecrpg.navigation.surface.ContactRegion;
 import com.mantodea.minecrpg.navigation.surface.ContactType;
@@ -18,7 +19,7 @@ public final class NavGraphBuilder {
     private NavGraphBuilder() {}
 
     public static NavGraph build(SurfaceManager manager, SurfaceAdjacency adjacency) {
-        return build(manager, adjacency, (x, z, fromVoxelY, toVoxelY) -> true);
+        return build(manager, adjacency, (x, z, fromVoxelY, toVoxelY, fromPatch, toPatch) -> true);
     }
 
     public static NavGraph build(SurfaceManager manager, SurfaceAdjacency adjacency, CornerValidator cornerValidator) {
@@ -41,6 +42,8 @@ public final class NavGraphBuilder {
 
         Objects.requireNonNull(index, "index cannot be null");
 
+        var startedAt = System.nanoTime();
+
         var portals = new ArrayList<NavPortal>();
 
         var voxelYBySurface = new HashMap<Integer, Integer>();
@@ -53,14 +56,33 @@ public final class NavGraphBuilder {
             addInternalPortals(surface, portals);
         }
 
+        var internalAt = System.nanoTime();
+
         for (var surface : surfaces)
             for (var connection : adjacency.getConnections(surface.getId()))
                 if (connection.getFromSurfaceId() < connection.getToSurfaceId())
                     addCrossPortals(connection, portals);
 
+        var crossAt = System.nanoTime();
+
         addCornerPortals(index, cornerValidator, portals);
 
+        var finishedAt = System.nanoTime();
+
+        MineCrpg.LOGGER.info(
+            "[NavPerf] graph internal={}ms cross={}ms corner={}ms total={}ms portals={}",
+            ms(internalAt - startedAt),
+            ms(crossAt - internalAt),
+            ms(finishedAt - crossAt),
+            ms(finishedAt - startedAt),
+            portals.size()
+        );
+
         return new NavGraph(portals, voxelYBySurface);
+    }
+
+    private static double ms(long nanos) {
+        return nanos / 1_000_000.0;
     }
 
     private static void addCornerPortals(PatchSpatialIndex index, CornerValidator validator, ArrayList<NavPortal> portals) {
@@ -89,7 +111,7 @@ public final class NavGraphBuilder {
                         if (!touchesOnlyAt(a.bounds(), b.bounds(), cornerX, cornerZ))
                             continue;
 
-                        if (!validator.canPass(cornerX, cornerZ, a.voxelY(), b.voxelY()))
+                        if (!validator.canPass(cornerX, cornerZ, a.voxelY(), b.voxelY(), a.bounds(), b.bounds()))
                             continue;
 
                         portals.add(new NavPortal(

@@ -167,6 +167,8 @@ public final class NavQuery {
         NavQueryOptions options,
         long[] stageNs
     ) {
+        var queryStartedAt = System.nanoTime();
+
         var nodes = new ArrayList<NavPoint>();
 
         nodes.add(start);
@@ -235,8 +237,11 @@ public final class NavQuery {
 
         LOGGER.debug("Nav walk search done: reachable={}", !Double.isInfinite(distances[1]));
 
-        if (Double.isInfinite(distances[1]))
+        if (Double.isInfinite(distances[1])) {
+            logWalkPerf("unreachable", queryStartedAt, stageNs, nodeCount);
+
             return Optional.empty();
+        }
 
         var route = new ArrayList<Integer>();
 
@@ -277,8 +282,11 @@ public final class NavQuery {
 
             var basePath = basePath(cache, mesh, profile, nodes.get(from), nodes.get(to), maxStepUp, maxStepDown, options);
 
-            if (basePath.isEmpty())
+            if (basePath.isEmpty()) {
+                logWalkPerf("missing-route", queryStartedAt, stageNs, nodeCount);
+
                 return Optional.empty();
+            }
 
             LOGGER.debug("Nav walk smooth call: basePoints={}", basePath.get().points().size());
 
@@ -298,10 +306,27 @@ public final class NavQuery {
 
         var actionPoints = distances[1] * options.actionCostPerBlock();
 
-        if (actionPoints > options.maxActionPoints())
+        if (actionPoints > options.maxActionPoints()) {
+            logWalkPerf("cost-limit", queryStartedAt, stageNs, nodeCount);
+
             return Optional.empty();
+        }
+
+        logWalkPerf("ok", queryStartedAt, stageNs, nodeCount);
 
         return Optional.of(new Path3D(points, length, actionPoints, events, false));
+    }
+
+    private static void logWalkPerf(String outcome, long startedAt, long[] stageNs, int nodes) {
+        LOGGER.info(
+            "[NavPerf] walk outcome={} nodes={} derive={}ms search={}ms smooth={}ms total={}ms",
+            outcome,
+            nodes,
+            stageNs[0] / 1_000_000.0,
+            stageNs[1] / 1_000_000.0,
+            stageNs[2] / 1_000_000.0,
+            (System.nanoTime() - startedAt) / 1_000_000.0
+        );
     }
 
     private static ArrayList<CollisionSource> querySources(CollisionSource world, NavPoint start, NavPoint goal, ArrayList<NavConnector> connectors) {

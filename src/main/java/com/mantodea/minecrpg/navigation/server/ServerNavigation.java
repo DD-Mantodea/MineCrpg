@@ -2,6 +2,7 @@ package com.mantodea.minecrpg.navigation.server;
 
 import java.util.Optional;
 
+import com.mantodea.minecrpg.MineCrpg;
 import com.mantodea.minecrpg.navigation.agent.AgentProfile;
 import com.mantodea.minecrpg.navigation.geometry.NavPoint;
 import com.mantodea.minecrpg.navigation.query.NavQuery;
@@ -32,6 +33,8 @@ public final class ServerNavigation {
         if (level == null || startEntity == null || targetEntity == null || profile == null)
             return Optional.empty();
 
+        var startedAt = System.nanoTime();
+
         var startPos = startEntity.blockPosition();
         var targetPos = targetEntity.blockPosition();
 
@@ -43,14 +46,20 @@ public final class ServerNavigation {
         var maxY = Math.min(level.getMaxBuildHeight() - 1, Math.max(startPos.getY(), targetPos.getY()) + VERTICAL_UP);
 
         var data = ServerNavDataReader.read(level, new BlockPos(minX, minY, minZ), new BlockPos(maxX, maxY, maxZ));
+
+        var readAt = System.nanoTime();
+
         var objects = SpecialNavigationRegistry.buildObjects(
             new SpecialPathBuildContext(data.snapshot(), profile),
             data.specialPathBlocks()
         );
+
+        var objectsAt = System.nanoTime();
+
         var start = new NavPoint(startEntity.getX() * 16.0, startEntity.getY() * 16.0, startEntity.getZ() * 16.0);
         var goal = new NavPoint(targetEntity.getX() * 16.0, targetEntity.getY() * 16.0, targetEntity.getZ() * 16.0);
 
-        return NavQuery.findWalkPath(
+        var path = NavQuery.findWalkPath(
             data.snapshot(),
             profile,
             objects,
@@ -58,5 +67,18 @@ public final class ServerNavigation {
             goal,
             NavQueryOptions.DEFAULT
         );
+
+        var queryAt = System.nanoTime();
+
+        MineCrpg.LOGGER.info(
+            "[NavPerf] server read={}ms objects={}ms query={}ms total={}ms points={}",
+            (readAt - startedAt) / 1_000_000.0,
+            (objectsAt - readAt) / 1_000_000.0,
+            (queryAt - objectsAt) / 1_000_000.0,
+            (queryAt - startedAt) / 1_000_000.0,
+            path.map(value -> value.points().size()).orElse(0)
+        );
+
+        return path;
     }
 }

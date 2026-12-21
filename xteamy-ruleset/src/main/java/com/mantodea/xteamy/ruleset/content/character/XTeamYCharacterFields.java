@@ -12,6 +12,7 @@ import com.mantodea.xteamy.ruleset.XTeamYRuleset;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -109,6 +110,11 @@ public final class XTeamYCharacterFields {
             CharacterDataAccess.set(player, NAME, player.getGameProfile().getName());
         if (!CharacterDataAccess.has(player, DEFENSE))
             CharacterDataAccess.set(player, DEFENSE, 18.0);
+
+        var stepHeight = player.getAttribute(Attributes.STEP_HEIGHT);
+
+        if (stepHeight != null && stepHeight.getBaseValue() < 1.0)
+            stepHeight.setBaseValue(1.0);
     }
 
     private static ResourceLocation id(String path) {

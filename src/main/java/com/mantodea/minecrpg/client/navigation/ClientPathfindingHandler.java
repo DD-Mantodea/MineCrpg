@@ -54,9 +54,11 @@ public final class ClientPathfindingHandler {
 
     private ClientNavData cachedNavData;
 
-    private AgentProfile cachedProfile;
+    private int cachedHalfWidth = -1;
 
-    private long cachedObjectSignature = Long.MIN_VALUE;
+    private int cachedHeight = -1;
+
+    private long cachedOverlaySignature = Long.MIN_VALUE;
 
     private NavMesh cachedMesh;
 
@@ -73,6 +75,33 @@ public final class ClientPathfindingHandler {
 
     public boolean isFollowingPath() {
         return pathState.getPath().isPresent();
+    }
+
+    public void prewarm(ClientLevel level) {
+        var minecraft = Minecraft.getInstance();
+        var player = minecraft.player;
+        var data = navData.get();
+
+        if (level == null || player == null || data == null || minecraft.level != level)
+            return;
+
+        var profile = ClientPlayerNavProfile.build(player);
+        var querySource = ClientNavWorldAdapter.createQuerySource(level, data);
+        var objects = ClientNavWorldAdapter.createSpecialPathObjects(querySource, profile, data);
+
+        var submittedAt = System.nanoTime();
+
+        executor.submit(() -> {
+            var startedAt = System.nanoTime();
+
+            meshFor(data, querySource, profile, objects);
+
+            MineCrpg.LOGGER.info(
+                "[NavPerf] prewarm queue={}ms mesh={}ms",
+                (startedAt - submittedAt) / 1_000_000.0,
+                (System.nanoTime() - startedAt) / 1_000_000.0
+            );
+        });
     }
 
     public void onTargetClicked(ClientLevel level, BlockHitResult target) {
@@ -130,6 +159,8 @@ public final class ClientPathfindingHandler {
         if (player == null || minecraft.level != level)
             return;
 
+        var prepStartedAt = System.nanoTime();
+
         var data = navData.get();
 
         if (data == null)
@@ -147,21 +178,50 @@ public final class ClientPathfindingHandler {
             : new NavPoint(hit.x * 16.0, hit.y * 16.0, hit.z * 16.0);
 
         pendingPreview = preview;
+
+        var submittedAt = System.nanoTime();
+
+        var prepMs = (submittedAt - prepStartedAt) / 1_000_000.0;
+
         pending = executor.submit(() -> {
+            var taskStartedAt = System.nanoTime();
+
+            var meshStartedAt = System.nanoTime();
+
+            var mesh = flying ? null : meshFor(data, querySource, profile, objects);
+
+            var meshMs = (System.nanoTime() - meshStartedAt) / 1_000_000.0;
+
+            var queryStartedAt = System.nanoTime();
+
             Optional<Path3D> result = flying
                 ? NavQuery.findFlightPath(querySource, profile, objects, start, goal, options)
-                : NavQuery.findWalkPath(querySource, profile, objects, start, goal, options,
-                    meshFor(data, querySource, profile, objects));
+                : NavQuery.findWalkPath(querySource, profile, objects, start, goal, options, mesh);
+
+            var queryMs = (System.nanoTime() - queryStartedAt) / 1_000_000.0;
+
+            var finishedAt = System.nanoTime();
+
+            MineCrpg.LOGGER.info(
+                "[NavPerf] client preview={} prep={}ms queue={}ms mesh={}ms query={}ms task={}ms points={}",
+                preview,
+                prepMs,
+                (taskStartedAt - submittedAt) / 1_000_000.0,
+                meshMs,
+                queryMs,
+                (finishedAt - taskStartedAt) / 1_000_000.0,
+                result.map(path -> path.points().size()).orElse(0)
+            );
 
             return result;
         });
     }
 
-    private static long objectSignature(ArrayList<NavObject> objects) {
+    private static long overlaySignature(ArrayList<VoxelBox> boxes) {
         long signature = 1L;
 
-        for (var object : objects)
-            signature = 31L * signature + object.id() * 31L + object.version();
+        for (var box : boxes)
+            signature = 31L * signature + box.hashCode();
 
         return signature;
     }
@@ -172,27 +232,52 @@ public final class ClientPathfindingHandler {
         AgentProfile profile,
         ArrayList<NavObject> objects
     ) {
-        var objectSignature = objectSignature(objects);
+        var halfWidth = profile.halfWidthVoxels();
 
-        if (cachedMesh != null && cachedNavData == data
-            && cachedProfile != null && cachedProfile.equals(profile)
-            && cachedObjectSignature == objectSignature) {
-            return cachedMesh;
-        }
+        var height = profile.heightVoxels();
 
         var extraBoxes = new ArrayList<VoxelBox>();
 
         for (var object : objects)
             extraBoxes.addAll(object.boxes(profile));
 
+        var boxesSignature = overlaySignature(extraBoxes);
+
+        if (cachedMesh != null && cachedNavData == data
+            && cachedHalfWidth == halfWidth && cachedHeight == height
+            && cachedOverlaySignature == boxesSignature) {
+            MineCrpg.LOGGER.info("[NavPerf] mesh cache=hit");
+
+            return cachedMesh;
+        }
+
+        var startedAt = System.nanoTime();
+
+        var dataChanged = cachedNavData != data;
+
+        var dimensionsChanged = cachedHalfWidth != halfWidth || cachedHeight != height;
+
+        var overlayChanged = cachedOverlaySignature != boxesSignature;
+
         cachedMesh = NavMeshBuilder.derive(
             new OverlayCollision(source, extraBoxes),
-            profile.halfWidthVoxels(),
-            profile.heightVoxels()
+            halfWidth,
+            height
         );
         cachedNavData = data;
-        cachedProfile = profile;
-        cachedObjectSignature = objectSignature;
+        cachedHalfWidth = halfWidth;
+        cachedHeight = height;
+        cachedOverlaySignature = boxesSignature;
+
+        MineCrpg.LOGGER.info(
+            "[NavPerf] mesh cache=miss rebuild={}ms dataChanged={} dimensionsChanged={} overlayChanged={} halfWidth={} height={}",
+            (System.nanoTime() - startedAt) / 1_000_000.0,
+            dataChanged,
+            dimensionsChanged,
+            overlayChanged,
+            halfWidth,
+            height
+        );
 
         return cachedMesh;
     }

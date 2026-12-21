@@ -2,50 +2,20 @@ package com.mantodea.minecrpg.client.navigation;
 
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 
 public final class ClientMovementInputDriver {
-    private Double originalStepHeight;
-
     private float lastYaw;
 
     private boolean hasLastYaw;
 
     public void beginWalk(LocalPlayer player) {
-        if (originalStepHeight != null)
-            return;
-
         player.setSprinting(true);
-
-        var attribute = player.getAttribute(Attributes.STEP_HEIGHT);
-
-        if (attribute == null)
-            return;
-
-        originalStepHeight = attribute.getBaseValue();
-
-        if (originalStepHeight < 1.0)
-            attribute.setBaseValue(1.0);
-    }
-
-    public boolean isStepHeightActive() {
-        return originalStepHeight != null;
     }
 
     public void endWalk(LocalPlayer player) {
         player.setSprinting(false);
 
         hasLastYaw = false;
-
-        if (originalStepHeight == null)
-            return;
-
-        var attribute = player.getAttribute(Attributes.STEP_HEIGHT);
-
-        if (attribute != null)
-            attribute.setBaseValue(originalStepHeight);
-
-        originalStepHeight = null;
     }
 
     public void driveWalk(LocalPlayer player, Input input) {
