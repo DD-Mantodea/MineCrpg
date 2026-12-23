@@ -6,7 +6,7 @@ import java.util.HashMap;
 import java.util.Objects;
 
 import com.mantodea.minecrpg.MineCrpg;
-import com.mantodea.minecrpg.navigation.geometry.VoxelRect;
+import static com.mantodea.minecrpg.navigation.geometry.NavigationGeometry.VoxelRect;
 import com.mantodea.minecrpg.navigation.surface.ContactRegion;
 import com.mantodea.minecrpg.navigation.surface.ContactType;
 import com.mantodea.minecrpg.navigation.surface.Surface;
@@ -17,10 +17,6 @@ import com.mantodea.minecrpg.navigation.spatial.PatchSpatialIndex;
 
 public final class NavGraphBuilder {
     private NavGraphBuilder() {}
-
-    public static NavGraph build(SurfaceManager manager, SurfaceAdjacency adjacency) {
-        return build(manager, adjacency, (x, z, fromVoxelY, toVoxelY, fromPatch, toPatch) -> true);
-    }
 
     public static NavGraph build(SurfaceManager manager, SurfaceAdjacency adjacency, CornerValidator cornerValidator) {
         Objects.requireNonNull(manager, "manager must be non-null");
@@ -254,3 +250,4 @@ public final class NavGraphBuilder {
         private final ArrayList<Edge> maxEdges = new ArrayList<>();
     }
 }
+

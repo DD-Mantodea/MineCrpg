@@ -8,6 +8,7 @@ import java.util.Objects;
 
 import com.mantodea.minecrpg.engine.action.ActionHandler;
 import com.mantodea.minecrpg.engine.action.ActionRegistry;
+import com.mantodea.minecrpg.engine.action.ActionTargeting;
 
 import net.minecraft.resources.ResourceLocation;
 
@@ -58,6 +59,7 @@ public final class XTeamYActionRegistry extends ActionRegistry<XTeamYActionDefin
         var range = Double.NaN;
         List<DamageComponent> damage = null;
         Integer hitTick = null;
+        ActionTargeting targeting = null;
 
         for (var index = chain.size() - 1; index >= 0; index--) {
             var definition = chain.get(index);
@@ -79,6 +81,9 @@ public final class XTeamYActionRegistry extends ActionRegistry<XTeamYActionDefin
 
             if (definition.hitTick() != null)
                 hitTick = definition.hitTick();
+
+            if (definition.targeting() != null)
+                targeting = definition.targeting();
         }
 
         var leaf = chain.get(0);
@@ -94,7 +99,8 @@ public final class XTeamYActionRegistry extends ActionRegistry<XTeamYActionDefin
             leaf.majorCost(),
             leaf.minorCost(),
             leaf.resourceCosts(),
-            hitTick == null ? 0 : Math.max(0, hitTick)
+            hitTick == null ? 0 : Math.max(0, hitTick),
+            targeting == null ? ActionTargeting.singleMelee() : targeting
         );
 
         if (resolved.majorCost() < 0 || resolved.minorCost() < 0)
@@ -106,6 +112,10 @@ public final class XTeamYActionRegistry extends ActionRegistry<XTeamYActionDefin
 
     public boolean contains(ResourceLocation id) {
         return id != null && actions.containsKey(id);
+    }
+
+    public List<ResourceLocation> actionIds() {
+        return List.copyOf(actions.keySet());
     }
 
     public int size() {

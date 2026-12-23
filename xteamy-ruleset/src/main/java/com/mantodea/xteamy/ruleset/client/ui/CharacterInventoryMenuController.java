@@ -17,6 +17,7 @@ public final class CharacterInventoryMenuController {
         var entries = List.of(
             new ContextMenuElement.Entry(
                 Localization.string("minecrpg.menu.drop"),
+                Localization.string("minecrpg.hover.menu_drop"),
                 () -> ManagedInventoryNetwork.requestDrop(slot)
             )
         );

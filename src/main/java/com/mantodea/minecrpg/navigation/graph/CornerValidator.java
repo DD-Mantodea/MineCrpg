@@ -1,6 +1,6 @@
 package com.mantodea.minecrpg.navigation.graph;
 
-import com.mantodea.minecrpg.navigation.geometry.VoxelRect;
+import static com.mantodea.minecrpg.navigation.geometry.NavigationGeometry.VoxelRect;
 
 @FunctionalInterface
 public interface CornerValidator {
@@ -13,3 +13,4 @@ public interface CornerValidator {
         VoxelRect toPatch
     );
 }
+

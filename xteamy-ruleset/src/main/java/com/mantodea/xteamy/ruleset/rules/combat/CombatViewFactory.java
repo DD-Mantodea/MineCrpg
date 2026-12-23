@@ -2,13 +2,13 @@ package com.mantodea.xteamy.ruleset.rules.combat;
 
 import java.util.ArrayList;
 
-import com.mantodea.xteamy.ruleset.rules.combat.CombatSession;
+import com.mantodea.xteamy.ruleset.rules.combat.XTeamYCombatSession;
 import java.util.Objects;
 
 public final class CombatViewFactory {
     private CombatViewFactory() {}
 
-    public static CombatView snapshot(CombatSession session) {
+    public static CombatView snapshot(XTeamYCombatSession session) {
         Objects.requireNonNull(session, "session cannot be null");
 
         var viewOrder = new ArrayList<CombatantView>();
@@ -29,7 +29,7 @@ public final class CombatViewFactory {
 
         var group = new ArrayList<String>();
 
-        for (var participant : session.currentGroup())
+        for (var participant : session.currentParticipants())
             group.add(participant.id());
 
         return new CombatView(session.id(), session.round(), session.isActive(), group, viewOrder);

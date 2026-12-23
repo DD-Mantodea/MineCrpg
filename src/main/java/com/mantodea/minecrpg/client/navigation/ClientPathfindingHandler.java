@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import com.mantodea.minecrpg.navigation.NavMesh;
 import com.mantodea.minecrpg.navigation.agent.AgentProfile;
 import com.mantodea.minecrpg.navigation.derive.NavMeshBuilder;
-import com.mantodea.minecrpg.navigation.geometry.NavPoint;
+import static com.mantodea.minecrpg.navigation.geometry.NavigationGeometry.NavPoint;
 import com.mantodea.minecrpg.navigation.object.NavObject;
 import com.mantodea.minecrpg.navigation.query.NavQuery;
 import com.mantodea.minecrpg.navigation.query.NavQueryOptions;
@@ -60,6 +60,12 @@ public final class ClientPathfindingHandler {
 
     private long cachedOverlaySignature = Long.MIN_VALUE;
 
+    private int cachedDynamicSignature = Integer.MIN_VALUE;
+
+    private int lastDynamicSignature = Integer.MIN_VALUE;
+
+    private long navigationRevision;
+
     private NavMesh cachedMesh;
 
     public ClientPathfindingHandler(ClientPathState pathState, Supplier<ClientNavData> navData) {
@@ -71,6 +77,38 @@ public final class ClientPathfindingHandler {
     @SubscribeEvent
     public void onClientTick(ClientTickEvent.Post event) {
         pollCompleted();
+        refreshDynamicNavigation();
+    }
+
+    private void refreshDynamicNavigation() {
+        var minecraft = Minecraft.getInstance();
+        var level = minecraft.level;
+        var data = navData.get();
+
+        if (level == null || data == null)
+            return;
+
+        var signature = ClientNavWorldAdapter.dynamicBlockSignature(level, data);
+
+        if (lastDynamicSignature == Integer.MIN_VALUE) {
+            lastDynamicSignature = signature;
+            return;
+        }
+
+        if (lastDynamicSignature == signature)
+            return;
+
+        lastDynamicSignature = signature;
+        navigationRevision++;
+
+        if (pendingPreview)
+            cancelPending();
+
+        pathState.clearPreview();
+    }
+
+    public long navigationRevision() {
+        return navigationRevision;
     }
 
     public boolean isFollowingPath() {
@@ -88,13 +126,14 @@ public final class ClientPathfindingHandler {
         var profile = ClientPlayerNavProfile.build(player);
         var querySource = ClientNavWorldAdapter.createQuerySource(level, data);
         var objects = ClientNavWorldAdapter.createSpecialPathObjects(querySource, profile, data);
+        var dynamicSignature = querySource.currentBoxesSignature();
 
         var submittedAt = System.nanoTime();
 
         executor.submit(() -> {
             var startedAt = System.nanoTime();
 
-            meshFor(data, querySource, profile, objects);
+            meshFor(data, querySource, profile, objects, dynamicSignature);
 
             MineCrpg.LOGGER.info(
                 "[NavPerf] prewarm queue={}ms mesh={}ms",
@@ -171,6 +210,7 @@ public final class ClientPathfindingHandler {
         var hit = target.getLocation();
         var querySource = ClientNavWorldAdapter.createQuerySource(level, data);
         var objects = ClientNavWorldAdapter.createSpecialPathObjects(querySource, profile, data);
+        var dynamicSignature = querySource.currentBoxesSignature();
         var options = NavQueryOptions.DEFAULT;
         var flying = player.getAbilities().flying || player.isSpectator();
         var goal = flying
@@ -188,7 +228,7 @@ public final class ClientPathfindingHandler {
 
             var meshStartedAt = System.nanoTime();
 
-            var mesh = flying ? null : meshFor(data, querySource, profile, objects);
+            var mesh = flying ? null : meshFor(data, querySource, profile, objects, dynamicSignature);
 
             var meshMs = (System.nanoTime() - meshStartedAt) / 1_000_000.0;
 
@@ -230,7 +270,8 @@ public final class ClientPathfindingHandler {
         ClientNavData data,
         CollisionSource source,
         AgentProfile profile,
-        ArrayList<NavObject> objects
+        ArrayList<NavObject> objects,
+        int dynamicSignature
     ) {
         var halfWidth = profile.halfWidthVoxels();
 
@@ -245,7 +286,8 @@ public final class ClientPathfindingHandler {
 
         if (cachedMesh != null && cachedNavData == data
             && cachedHalfWidth == halfWidth && cachedHeight == height
-            && cachedOverlaySignature == boxesSignature) {
+            && cachedOverlaySignature == boxesSignature
+            && cachedDynamicSignature == dynamicSignature) {
             MineCrpg.LOGGER.info("[NavPerf] mesh cache=hit");
 
             return cachedMesh;
@@ -259,6 +301,8 @@ public final class ClientPathfindingHandler {
 
         var overlayChanged = cachedOverlaySignature != boxesSignature;
 
+        var dynamicChanged = cachedDynamicSignature != dynamicSignature;
+
         cachedMesh = NavMeshBuilder.derive(
             new OverlayCollision(source, extraBoxes),
             halfWidth,
@@ -268,13 +312,15 @@ public final class ClientPathfindingHandler {
         cachedHalfWidth = halfWidth;
         cachedHeight = height;
         cachedOverlaySignature = boxesSignature;
+        cachedDynamicSignature = dynamicSignature;
 
         MineCrpg.LOGGER.info(
-            "[NavPerf] mesh cache=miss rebuild={}ms dataChanged={} dimensionsChanged={} overlayChanged={} halfWidth={} height={}",
+            "[NavPerf] mesh cache=miss rebuild={}ms dataChanged={} dimensionsChanged={} overlayChanged={} dynamicChanged={} halfWidth={} height={}",
             (System.nanoTime() - startedAt) / 1_000_000.0,
             dataChanged,
             dimensionsChanged,
             overlayChanged,
+            dynamicChanged,
             halfWidth,
             height
         );
@@ -355,3 +401,4 @@ public final class ClientPathfindingHandler {
         queuedPreviewLevel = null;
     }
 }
+

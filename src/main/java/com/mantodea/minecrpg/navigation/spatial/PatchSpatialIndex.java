@@ -6,8 +6,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Set;
 
-import com.mantodea.minecrpg.navigation.geometry.NavigationVoxel;
-import com.mantodea.minecrpg.navigation.geometry.VoxelRect;
+import static com.mantodea.minecrpg.navigation.geometry.NavigationGeometry.NavigationVoxel;
+import static com.mantodea.minecrpg.navigation.geometry.NavigationGeometry.VoxelRect;
 import com.mantodea.minecrpg.navigation.surface.Surface;
 import com.mantodea.minecrpg.navigation.surface.SurfaceManager;
 
@@ -64,3 +64,4 @@ public final class PatchSpatialIndex {
 
     public record Cell(int x, int z) {}
 }
+

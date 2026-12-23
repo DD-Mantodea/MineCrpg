@@ -8,12 +8,18 @@
   "minecrpg.hover.exit_turn_mode": "Exit Turn-Based Mode",
   "minecrpg.hover.exit_turn_disabled": "Cannot exit during the world turn",
   "minecrpg.hover.escape_battle": "Flee Combat",
-  "minecrpg.hover.follow_player": "Click to follow character",
+  "minecrpg.hover.follow_player": "Double-click to follow character",
   "minecrpg.hover.close_character": "Close Character Sheet",
   "minecrpg.menu.pickup": "Pick Up",
   "minecrpg.menu.attack": "Attack",
   "minecrpg.menu.interact": "Interact",
   "minecrpg.menu.drop": "Drop",
+  "minecrpg.menu.world_actions": "World Actions",
+  "minecrpg.hover.menu_pickup": "Pick up this item",
+  "minecrpg.hover.menu_attack": "Choose an attack target",
+  "minecrpg.hover.menu_interact": "Interact with this target",
+  "minecrpg.hover.menu_drop": "Drop this item",
+  "minecrpg.character.default_name": "Player",
   "minecrpg.character.level": "Level %s",
   "minecrpg.character.status": "Status",
   "minecrpg.character.resistances": "Resistances",
@@ -32,5 +38,6 @@
   "minecrpg.combat.not_enough_actions": "Not enough actions",
   "minecrpg.combat.attack_failed": "Basic attack failed: %s",
   "minecrpg.combat.attack_hit": "Basic attack hit for %s damage",
-  "minecrpg.combat.attack_miss": "Basic attack missed"
+  "minecrpg.combat.attack_miss": "Basic attack missed",
+  "minecrpg.combat.started": "Combat started: %s"
 }

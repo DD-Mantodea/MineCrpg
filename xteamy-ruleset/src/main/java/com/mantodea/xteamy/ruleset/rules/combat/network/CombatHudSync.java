@@ -12,7 +12,7 @@ import com.mantodea.minecrpg.engine.npc.NpcEntity;
 import com.mantodea.minecrpg.engine.turn.TurnRules;
 import com.mantodea.xteamy.ruleset.rules.combat.CombatHudEntry;
 import com.mantodea.xteamy.ruleset.rules.combat.CombatHudSnapshot;
-import com.mantodea.xteamy.ruleset.rules.combat.CombatTurnService;
+import com.mantodea.minecrpg.engine.combat.CombatTurnService;
 import com.mantodea.xteamy.ruleset.rules.combat.CombatViewFactory;
 import com.mantodea.xteamy.ruleset.rules.combat.XTeamYCombatController;
 

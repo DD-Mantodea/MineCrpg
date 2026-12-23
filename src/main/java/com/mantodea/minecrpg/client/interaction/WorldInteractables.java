@@ -28,6 +28,7 @@ public final class WorldInteractables {
             () -> ManagedInventoryNetwork.requestPickup(entity.getId()),
             List.of(new ContextMenuElement.Entry(
                 Localization.string("minecrpg.menu.pickup"),
+                Localization.string("minecrpg.hover.menu_pickup"),
                 () -> ManagedInventoryNetwork.requestPickup(entity.getId())
             )),
             entity,
@@ -42,10 +43,12 @@ public final class WorldInteractables {
         var actions = List.of(
             new ContextMenuElement.Entry(
                 Localization.string("minecrpg.menu.attack"),
+                Localization.string("minecrpg.hover.menu_attack"),
                 () -> ClientActionRouter.requestAttack(entity)
             ),
             new ContextMenuElement.Entry(
                 Localization.string("minecrpg.menu.interact"),
+                Localization.string("minecrpg.hover.menu_interact"),
                 defaultInteraction
             )
         );
@@ -73,6 +76,7 @@ public final class WorldInteractables {
             primaryAction,
             List.of(new ContextMenuElement.Entry(
                 Localization.string("minecrpg.menu.interact"),
+                Localization.string("minecrpg.hover.menu_interact"),
                 primaryAction
             )),
             null,

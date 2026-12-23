@@ -14,9 +14,11 @@ import com.mantodea.minecrpg.navigation.world.CollisionSource;
 public final class PathSmoother {
     private static final double EPSILON = 1.0E-6;
 
-    private static final int CURVE_SAMPLES = 6;
+    private static final int CURVE_SAMPLES = 3;
 
-    private static final int MAX_CURVE_SAMPLES = 1024;
+    private static final int MAX_CURVE_SAMPLES = 16;
+
+    private static final double MIN_CURVE_LENGTH = 32.0;
 
     private static final Logger LOGGER = LoggerFactory.getLogger("MineCrpg.Nav");
 
@@ -119,6 +121,12 @@ public final class PathSmoother {
             if (Math.abs(cross) <= EPSILON) {
                 if (dot < 0.0)
                     addPoint(result, current);
+
+                continue;
+            }
+
+            if (Math.min(lengthA, lengthB) < MIN_CURVE_LENGTH) {
+                addPoint(result, current);
 
                 continue;
             }
@@ -295,11 +303,11 @@ public final class PathSmoother {
 
                 var control2Z = current.z() - outZ * k;
 
-                var samples = Math.min(MAX_CURVE_SAMPLES, Math.max(6, (int) Math.ceil(
+                var samples = Math.min(MAX_CURVE_SAMPLES, Math.max(6, (int) Math.ceil((
                     Math.hypot(startX - control1X, startZ - control1Z)
                         + Math.hypot(control1X - control2X, control1Z - control2Z)
                         + Math.hypot(control2X - endX, control2Z - endZ)
-                )));
+                ) / 8.0)));
 
                 var minX = (int) Math.floor(Math.min(Math.min(startX, control1X), Math.min(control2X, endX)) - halfWidth - 1);
 
@@ -372,7 +380,7 @@ public final class PathSmoother {
 
         var second = Math.hypot(endX - controlX, endZ - controlZ);
 
-        return Math.min(MAX_CURVE_SAMPLES, Math.max(CURVE_SAMPLES, (int) Math.ceil(first + second)));
+        return Math.min(MAX_CURVE_SAMPLES, Math.max(CURVE_SAMPLES, (int) Math.ceil((first + second) / 8.0)));
     }
 
     private static void addPoint(ArrayList<PathPoint> points, PathPoint point) {

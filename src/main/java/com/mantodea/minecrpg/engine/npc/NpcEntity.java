@@ -1,9 +1,15 @@
 package com.mantodea.minecrpg.engine.npc;
 
 import com.mantodea.minecrpg.common.Localization;
+import com.mantodea.minecrpg.engine.ai.NpcAiRegistry;
+import com.mantodea.minecrpg.engine.ai.NpcAiScheduler;
+import com.mantodea.minecrpg.engine.ai.NpcMind;
+import com.mantodea.minecrpg.engine.ai.combat.NpcCombatAi;
+import com.mantodea.minecrpg.engine.ai.combat.script.LuaAiStateStore;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -13,6 +19,10 @@ import net.minecraft.world.level.Level;
 
 public final class NpcEntity extends PathfinderMob {
     private ResourceLocation npcTypeId;
+
+    private NpcMind aiMind;
+
+    private NpcCombatAi combatAi;
 
     public NpcEntity(EntityType<? extends NpcEntity> entityType, Level level) {
         super(entityType, level);
@@ -28,13 +38,36 @@ public final class NpcEntity extends PathfinderMob {
     }
 
     public void setNpcTypeId(ResourceLocation id) {
-        if (id != null)
+        if (id != null) {
             this.npcTypeId = id;
+            this.aiMind = null;
+            this.combatAi = null;
+        }
     }
 
     public void setNpcType(NpcType npcType) {
-        if (npcType != null)
+        if (npcType != null) {
             this.npcTypeId = npcType.id();
+            this.aiMind = null;
+            this.combatAi = null;
+        }
+    }
+
+    public NpcMind getAiMind() {
+        if (aiMind == null) {
+            var profileId = getNpcType().aiProfileId();
+
+            aiMind = new NpcMind(this, profileId == null ? null : NpcAiRegistry.get(profileId));
+        }
+
+        return aiMind;
+    }
+
+    public NpcCombatAi getCombatAi() {
+        if (combatAi == null)
+            combatAi = new NpcCombatAi(this);
+
+        return combatAi;
     }
 
     public String combatDisplayName(boolean dying) {
@@ -49,6 +82,8 @@ public final class NpcEntity extends PathfinderMob {
         super.addAdditionalSaveData(tag);
         if (npcTypeId != null)
             tag.putString("NpcType", npcTypeId.toString());
+
+        LuaAiStateStore.write(getUUID(), tag);
     }
 
     @Override
@@ -61,6 +96,8 @@ public final class NpcEntity extends PathfinderMob {
             if (id != null)
                 npcTypeId = id;
         }
+
+        LuaAiStateStore.read(getUUID(), tag);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -76,6 +113,8 @@ public final class NpcEntity extends PathfinderMob {
 
     @Override
     protected void customServerAiStep() {
+        if (level() instanceof ServerLevel serverLevel)
+            NpcAiScheduler.tick(serverLevel, this);
     }
 
     @Override

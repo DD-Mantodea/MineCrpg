@@ -4,7 +4,7 @@ import java.util.Map;
 import java.util.random.RandomGenerator;
 
 import com.mantodea.minecrpg.rules.dice.DiceExpressionRegistry;
-import com.mantodea.minecrpg.rules.dice.RollContext;
+import static com.mantodea.minecrpg.rules.dice.DiceExpression.RollContext;
 
 import net.minecraft.util.RandomSource;
 

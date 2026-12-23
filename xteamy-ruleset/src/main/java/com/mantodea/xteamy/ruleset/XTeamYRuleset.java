@@ -12,7 +12,6 @@ import com.mantodea.minecrpg.engine.action.ActionRequestRouter;
 import com.mantodea.xteamy.ruleset.rules.combat.network.CombatHudNetwork;
 import com.mantodea.xteamy.ruleset.rules.combat.network.CombatHudSync;
 import com.mantodea.xteamy.ruleset.rules.combat.network.CombatPathNetwork;
-import com.mantodea.xteamy.ruleset.rules.combat.CombatTurnService;
 import com.mantodea.xteamy.ruleset.rules.combat.XTeamYCombatActionHandler;
 import com.mantodea.xteamy.ruleset.rules.damage.SlashingTraitRules;
 import com.mantodea.xteamy.ruleset.rules.interaction.XTeamYDoorRegistration;
@@ -40,7 +39,6 @@ public final class XTeamYRuleset {
         XTeamYWorldTimePolicy.register();
         XTeamYDoorRegistration.register(modEventBus);
         XTeamYLadderRegistration.register(modEventBus);
-        CombatTurnService.register();
         ActionRequestRouter.register(new XTeamYCombatActionHandler());
         modEventBus.addListener(CombatHudNetwork::register);
         modEventBus.addListener(CombatPathNetwork::register);

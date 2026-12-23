@@ -1,5 +1,9 @@
 package com.mantodea.minecrpg.rules.dice;
 
+import static com.mantodea.minecrpg.rules.dice.DiceExpression.DiceGroup;
+import static com.mantodea.minecrpg.rules.dice.DiceExpression.DiceResult;
+import static com.mantodea.minecrpg.rules.dice.DiceExpression.RollContext;
+
 import java.util.ArrayList;
 
 final class StandardDiceExpression implements DiceExpression {

@@ -61,6 +61,7 @@ public final class WorldContextMenuHud implements ModularHudLayer, HudInputTarge
         var y = Mth.clamp((float) mouseY, 4.0F, Math.max(4.0F, window.getGuiScaledHeight() - menuHeight - 4.0F));
 
         menu.showAt(x, y, entries);
+        menu.startAnimation();
         root.setDisplay(true);
         open = true;
     }
@@ -117,6 +118,11 @@ public final class WorldContextMenuHud implements ModularHudLayer, HudInputTarge
     @Override
     public boolean isMouseOver(double guiX, double guiY) {
         return open;
+    }
+
+    @Override
+    public HoverHint hoverHint(double guiX, double guiY) {
+        return menu.hoverHintAt((float) guiX, (float) guiY);
     }
 
     @Override

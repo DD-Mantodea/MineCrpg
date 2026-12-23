@@ -7,7 +7,13 @@ import com.mantodea.minecrpg.animation.AnimationService;
 import com.mantodea.minecrpg.animation.AnimationType;
 import com.mantodea.minecrpg.animation.PickupAnimationBackend;
 import com.mantodea.minecrpg.engine.action.ActionNetwork;
+import com.mantodea.minecrpg.engine.ai.NpcAiCommand;
+import com.mantodea.minecrpg.engine.ai.NpcAiTestProfiles;
+import com.mantodea.minecrpg.engine.ai.combat.NpcCombatAiDriver;
+import com.mantodea.minecrpg.engine.ai.combat.script.LuaAiScriptHost;
+import com.mantodea.minecrpg.engine.ai.combat.script.LuaAiStateStore;
 import com.mantodea.minecrpg.engine.attribute.AttributeRegistry;
+import com.mantodea.minecrpg.engine.combat.CombatTurnService;
 import com.mantodea.minecrpg.engine.characterdata.CharacterDataSyncNetwork;
 import com.mantodea.minecrpg.engine.characterdata.CharacterDataSyncService;
 import com.mantodea.minecrpg.inventory.InventoryLoginSync;
@@ -47,6 +53,8 @@ public class MineCrpg {
 
         NpcEntities.register(modEventBus);
         NpcTypes.register(modEventBus);
+        CombatTurnService.register();
+        NpcAiTestProfiles.register();
 
 
         modEventBus.addListener(CharacterDataSyncNetwork::register);
@@ -75,6 +83,10 @@ public class MineCrpg {
         NeoForge.EVENT_BUS.addListener(WorldTimeControl::onServerTick);
 
         NeoForge.EVENT_BUS.addListener(ServerDelayedTasks::onServerTick);
+        NeoForge.EVENT_BUS.addListener(NpcAiCommand::onRegisterCommands);
+        NeoForge.EVENT_BUS.addListener(NpcCombatAiDriver::onServerTick);
+        NeoForge.EVENT_BUS.addListener(LuaAiScriptHost::onServerStarting);
+        NeoForge.EVENT_BUS.addListener(LuaAiScriptHost::onServerStopping);
     }
 
     private static void onServerStopping(ServerStoppingEvent event) {
@@ -84,5 +96,6 @@ public class MineCrpg {
         WorldTimeControl.clearAll();
         ServerManagedInventoryStore.clear();
         ServerDelayedTasks.clearAll();
+        LuaAiStateStore.clearAll();
     }
 }

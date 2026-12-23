@@ -12,8 +12,6 @@ public final class ClientPathState {
 
     private Path3D path;
 
-    private boolean serverIssued;
-
     private long revision;
 
     private ArrayList<Vec3> points = new ArrayList<>();
@@ -66,18 +64,12 @@ public final class ClientPathState {
         return result;
     }
 
-    public boolean isServerIssued() {
-        return serverIssued;
-    }
-
     public void applyServerPath(Path3D path) {
         apply(path);
-        serverIssued = true;
     }
 
     public void apply(Path3D path) {
         this.path = path;
-        serverIssued = false;
 
         revision++;
 
@@ -91,7 +83,6 @@ public final class ClientPathState {
 
     public void clearPath() {
         path = null;
-        serverIssued = false;
 
         revision++;
 

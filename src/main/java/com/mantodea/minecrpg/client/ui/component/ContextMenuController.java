@@ -37,6 +37,7 @@ public final class ContextMenuController {
             y = Math.max(4, Math.min(y, parentHeight - menuHeight - 4));
 
         menu.showAt(x, y, entries);
+        menu.startAnimation();
     }
 
     public static void openAtMouse(

@@ -2,7 +2,7 @@ package com.mantodea.minecrpg.client.navigation;
 
 import java.util.ArrayList;
 
-import com.mantodea.minecrpg.navigation.geometry.NavPoint;
+import static com.mantodea.minecrpg.navigation.geometry.NavigationGeometry.NavPoint;
 import com.mantodea.minecrpg.navigation.query.Path3D;
 
 
@@ -89,3 +89,4 @@ public final class PathCost {
         return new Path3D(result, total, total * costPerBlock, new ArrayList<>(), path.flying());
     }
 }
+

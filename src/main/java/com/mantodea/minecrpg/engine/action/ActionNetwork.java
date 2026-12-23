@@ -1,5 +1,9 @@
 package com.mantodea.minecrpg.engine.action;
 
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicLong;
+
+import com.mantodea.minecrpg.engine.turn.ServerMovementTracker;
 import com.mantodea.minecrpg.engine.turn.TurnModeService;
 import com.mantodea.minecrpg.engine.npc.NpcEntity;
 
@@ -10,6 +14,9 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public final class ActionNetwork {
+    private static final AtomicLong NEXT_REQUEST_ID =
+        new AtomicLong(ThreadLocalRandom.current().nextLong(1L, Long.MAX_VALUE));
+
     private ActionNetwork() {}
 
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -65,8 +72,13 @@ public final class ActionNetwork {
 
     private static void handleSpendMovement(TurnMovementPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (context.player() instanceof ServerPlayer player && payload.cost() > 0.0)
-                TurnModeService.spendMovement(player.getUUID(), payload.cost());
+            if (!(context.player() instanceof ServerPlayer player))
+                return;
+
+            var actualDistance = ServerMovementTracker.consumeDistance(player);
+
+            if (actualDistance > 0.0)
+                TurnModeService.spendMovement(player.getUUID(), actualDistance);
         });
     }
 
@@ -84,7 +96,12 @@ public final class ActionNetwork {
     }
 
     public static void request(ResourceLocation actionId, int targetEntityId, int pathId) {
-        PacketDistributor.sendToServer(new ActionRequestPayload(actionId, targetEntityId, Math.max(0, pathId)));
+        PacketDistributor.sendToServer(new ActionRequestPayload(
+            actionId,
+            targetEntityId,
+            Math.max(0, pathId),
+            NEXT_REQUEST_ID.incrementAndGet()
+        ));
     }
 
 
@@ -93,7 +110,13 @@ public final class ActionNetwork {
             if (!(context.player() instanceof ServerPlayer player))
                 return;
 
-            ActionRequestRouter.handle(player, payload.actionId(), payload.targetEntityId(), payload.pathId());
+            ActionRequestRouter.handle(
+                player,
+                payload.actionId(),
+                payload.targetEntityId(),
+                payload.pathId(),
+                payload.requestId()
+            );
         });
     }
 }

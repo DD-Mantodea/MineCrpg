@@ -271,11 +271,18 @@ public final class MouseTargetingHandler {
         CursorShapeController.setHand(currentInteractable != null);
     }
 
+    private static String previewKey(String prefix, Vec3 target) {
+        return prefix
+            + "@" + Double.doubleToLongBits(target.x)
+            + "," + Double.doubleToLongBits(target.y)
+            + "," + Double.doubleToLongBits(target.z);
+    }
+
     private void updateTargetMode(Minecraft minecraft, ClientLevel level) {
         if (!TargetMode.isActive()) {
             if (TurnMovementRules.isTurnModeActive() && TurnMovementRules.isLocalPlayerTurn()
                 && !pathfindingHandler.isFollowingPath() && groundTarget != null) {
-                var key = "turn-ground@" + Math.round(groundTarget.x * 4.0) + "," + Math.round(groundTarget.z * 4.0);
+                var key = previewKey("turn-ground", groundTarget) + "@" + pathfindingHandler.navigationRevision();
 
                 if (!key.equals(lastPreviewKey)) {
                     lastPreviewKey = key;
@@ -321,7 +328,7 @@ public final class MouseTargetingHandler {
 
             if (pathTarget != null && player.distanceToSqr(pathTarget) > TargetMode.range() * TargetMode.range()) {
                 var prefix = npc != null ? "npc:" + npc.getId() : "ground";
-                var key = prefix + "@" + Math.round(pathTarget.x * 4.0) + "," + Math.round(pathTarget.z * 4.0);
+                var key = previewKey(prefix, pathTarget) + "@" + pathfindingHandler.navigationRevision();
 
                 if (!key.equals(lastPreviewKey)) {
                     lastPreviewKey = key;

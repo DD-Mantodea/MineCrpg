@@ -1,6 +1,6 @@
 package com.mantodea.minecrpg.navigation.agent;
 
-import com.mantodea.minecrpg.navigation.geometry.NavigationVoxel;
+import static com.mantodea.minecrpg.navigation.geometry.NavigationGeometry.NavigationVoxel;
 
 public record AgentProfile(
     double halfWidth,
@@ -57,3 +57,4 @@ public record AgentProfile(
         return (int) Math.floor(maxFallHeight * NavigationVoxel.SIZE);
     }
 }
+

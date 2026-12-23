@@ -6,9 +6,14 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.PriorityQueue;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,9 +25,52 @@ public final class NavPathfinder {
 
     private static final double CROSS_EPSILON = 1.0E-7;
 
-    private static final long SEARCH_TIMEOUT_NANOS = 250_000_000L;
+    private static final int MAX_SEARCH_EXPANSIONS = 20_000;
+
+    private static final int MAX_ROUTE_CACHE = 256;
+
+    private static final int MAX_PATH_CACHE = 256;
+
+    private static final Object CACHE_LOCK = new Object();
+
+    private static final Map<NavGraph, LinkedHashMap<ClusterRouteKey, List<Integer>>> CLUSTER_ROUTE_CACHE =
+        new WeakHashMap<>();
+
+    private static final Map<NavGraph, LinkedHashMap<PathKey, Optional<NavPath>>> PATH_CACHE =
+        new WeakHashMap<>();
 
     private static final Logger LOGGER = LoggerFactory.getLogger("MineCrpg.Nav");
+
+    private record ClusterRouteKey(
+        int startSurface,
+        int goalSurface,
+        int maxStepUp,
+        int maxStepDown,
+        long upCostBits,
+        long downCostBits
+    ) {}
+
+    private record ClusterNode(
+        int surfaceId,
+        double x,
+        double z,
+        double g,
+        double f,
+        ClusterNode parent
+    ) {}
+
+    private record PathKey(
+        PatchRef start,
+        double startX,
+        double startZ,
+        PatchRef goal,
+        double goalX,
+        double goalZ,
+        int maxStepUp,
+        int maxStepDown,
+        double upCostPerVoxel,
+        double downCostPerVoxel
+    ) {}
 
     private NavPathfinder() {}
 
@@ -51,31 +99,7 @@ public final class NavPathfinder {
         if (upCostPerVoxel < 0.0 || downCostPerVoxel < 0.0)
             throw new IllegalArgumentException("vertical cost must be non-negative");
 
-        if (!reachable(graph, start, goal, maxStepUp, maxStepDown)) {
-            LOGGER.debug("Nav pathfinder unreachable: start={} goal={}", start, goal);
-
-            return Optional.empty();
-        }
-
-        var path = new Search(
-            graph,
-            start,
-            startX,
-            startZ,
-            goal,
-            goalX,
-            goalZ,
-            maxStepUp,
-            maxStepDown,
-            upCostPerVoxel,
-            downCostPerVoxel
-        ).run();
-
-        if (path != null)
-            return Optional.of(path);
-
-        var fallback = findPortalPath(
-            graph,
+        var pathKey = new PathKey(
             start,
             startX,
             startZ,
@@ -88,15 +112,231 @@ public final class NavPathfinder {
             downCostPerVoxel
         );
 
-        if (fallback != null)
-            LOGGER.info(
-                "[NavPerf] fallback path start={} goal={} points={}",
+        var cached = cachedPath(graph, pathKey);
+
+        if (cached != null)
+            return cached;
+
+        var routeKey = new ClusterRouteKey(
+            start.surfaceId(),
+            goal.surfaceId(),
+            maxStepUp,
+            maxStepDown,
+            Double.doubleToLongBits(upCostPerVoxel),
+            Double.doubleToLongBits(downCostPerVoxel)
+        );
+
+        var clusterRoute = cachedClusterRoute(graph, routeKey);
+
+        if (clusterRoute == null) {
+            clusterRoute = findClusterRoute(
+                graph,
                 start,
+                startX,
+                startZ,
                 goal,
-                fallback.points().size()
+                goalX,
+                goalZ,
+                maxStepUp,
+                maxStepDown,
+                upCostPerVoxel,
+                downCostPerVoxel
             );
 
-        return Optional.ofNullable(fallback);
+            if (clusterRoute == null) {
+                var missing = Optional.<NavPath>empty();
+
+                storePath(graph, pathKey, missing);
+
+                return missing;
+            }
+
+            storeClusterRoute(graph, routeKey, clusterRoute);
+        }
+
+        var allowed = graph.patchesInSurfaces(clusterRoute);
+
+        allowed.add(start);
+
+        allowed.add(goal);
+
+        var path = new Search(
+            graph,
+            start,
+            startX,
+            startZ,
+            goal,
+            goalX,
+            goalZ,
+            maxStepUp,
+            maxStepDown,
+            upCostPerVoxel,
+            downCostPerVoxel,
+            allowed
+        ).run();
+
+        if (path == null)
+            path = findPortalPath(
+                graph,
+                start,
+                startX,
+                startZ,
+                goal,
+                goalX,
+                goalZ,
+                maxStepUp,
+                maxStepDown,
+                upCostPerVoxel,
+                downCostPerVoxel
+            );
+
+        var result = Optional.ofNullable(path);
+
+        storePath(graph, pathKey, result);
+
+        return result;
+    }
+
+    private static List<Integer> findClusterRoute(
+        NavGraph graph,
+        PatchRef start,
+        double startX,
+        double startZ,
+        PatchRef goal,
+        double goalX,
+        double goalZ,
+        int maxStepUp,
+        int maxStepDown,
+        double upCostPerVoxel,
+        double downCostPerVoxel
+    ) {
+        if (start.surfaceId() == goal.surfaceId())
+            return List.of(start.surfaceId());
+
+        var open = new PriorityQueue<ClusterNode>(
+            Comparator.comparingDouble(ClusterNode::f).thenComparingDouble(node -> -node.g())
+        );
+
+        var best = new HashMap<Integer, Double>();
+
+        open.add(new ClusterNode(
+            start.surfaceId(),
+            startX,
+            startZ,
+            0.0,
+            distance(startX, startZ, goalX, goalZ),
+            null
+        ));
+
+        best.put(start.surfaceId(), 0.0);
+
+        ClusterNode result = null;
+
+        while (!open.isEmpty()) {
+            var node = open.poll();
+
+            var known = best.get(node.surfaceId());
+
+            if (known != null && node.g() > known + EPSILON)
+                continue;
+
+            if (node.surfaceId() == goal.surfaceId()) {
+                result = node;
+
+                break;
+            }
+
+            for (var portalId : graph.crossSurfacePortals(node.surfaceId())) {
+                var portal = graph.getPortal(portalId);
+
+                var fromCurrentSide = portal.from().surfaceId() == node.surfaceId();
+
+                var currentPatch = fromCurrentSide ? portal.from() : portal.to();
+
+                if (!canCross(portal, currentPatch, maxStepUp, maxStepDown))
+                    continue;
+
+                var nextSurface = fromCurrentSide ? portal.to().surfaceId() : portal.from().surfaceId();
+
+                var x = portal.midX();
+
+                var z = portal.midZ();
+
+                var g = node.g()
+                    + distance(node.x(), node.z(), x, z)
+                    + verticalCost(portal, currentPatch, upCostPerVoxel, downCostPerVoxel);
+
+                var previous = best.get(nextSurface);
+
+                if (previous != null && g >= previous - EPSILON)
+                    continue;
+
+                best.put(nextSurface, g);
+
+                open.add(new ClusterNode(
+                    nextSurface,
+                    x,
+                    z,
+                    g,
+                    g + distance(x, z, goalX, goalZ),
+                    node
+                ));
+            }
+        }
+
+        if (result == null)
+            return null;
+
+        var route = new ArrayList<Integer>();
+
+        for (var node = result; node != null; node = node.parent())
+            route.add(node.surfaceId());
+
+        Collections.reverse(route);
+
+        return List.copyOf(route);
+    }
+
+    private static Optional<NavPath> cachedPath(NavGraph graph, PathKey key) {
+        synchronized (CACHE_LOCK) {
+            var cache = PATH_CACHE.get(graph);
+
+            return cache == null ? null : cache.get(key);
+        }
+    }
+
+    private static void storePath(NavGraph graph, PathKey key, Optional<NavPath> path) {
+        synchronized (CACHE_LOCK) {
+            var cache = PATH_CACHE.computeIfAbsent(graph, ignored -> new LinkedHashMap<>(64, 0.75F, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<PathKey, Optional<NavPath>> eldest) {
+                    return size() > MAX_PATH_CACHE;
+                }
+            });
+
+            cache.put(key, path);
+        }
+    }
+
+    private static List<Integer> cachedClusterRoute(NavGraph graph, ClusterRouteKey key) {
+        synchronized (CACHE_LOCK) {
+            var cache = CLUSTER_ROUTE_CACHE.get(graph);
+
+            return cache == null ? null : cache.get(key);
+        }
+    }
+
+    private static void storeClusterRoute(NavGraph graph, ClusterRouteKey key, List<Integer> route) {
+        synchronized (CACHE_LOCK) {
+            var cache = CLUSTER_ROUTE_CACHE.computeIfAbsent(graph, ignored -> new LinkedHashMap<>(64, 0.75F, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<ClusterRouteKey, List<Integer>> eldest) {
+                    return size() > MAX_ROUTE_CACHE;
+                }
+            });
+
+            cache.put(key, route);
+        }
     }
 
     private record PortalNode(
@@ -442,13 +682,28 @@ public final class NavPathfinder {
 
         private final double downCostPerVoxel;
 
+        private final Set<PatchRef> allowedPatches;
+
         private final PriorityQueue<Node> open = new PriorityQueue<>(
             Comparator.comparingDouble((Node n) -> n.f).thenComparingDouble(n -> -n.g)
         );
 
         private final HashMap<RootKey, Double> bestRootCost = new HashMap<>();
 
-        private Search(NavGraph graph, PatchRef start, double startX, double startZ, PatchRef goal, double goalX, double goalZ, int maxStepUp, int maxStepDown, double upCostPerVoxel, double downCostPerVoxel) {
+        private Search(
+            NavGraph graph,
+            PatchRef start,
+            double startX,
+            double startZ,
+            PatchRef goal,
+            double goalX,
+            double goalZ,
+            int maxStepUp,
+            int maxStepDown,
+            double upCostPerVoxel,
+            double downCostPerVoxel,
+            Set<PatchRef> allowedPatches
+        ) {
             this.graph = graph;
             this.start = start;
             this.startX = startX;
@@ -460,6 +715,7 @@ public final class NavPathfinder {
             this.maxStepDown = maxStepDown;
             this.upCostPerVoxel = upCostPerVoxel;
             this.downCostPerVoxel = downCostPerVoxel;
+            this.allowedPatches = allowedPatches;
         }
 
         private NavPath run() {
@@ -477,16 +733,11 @@ public final class NavPathfinder {
 
             open.add(Node.root(null, startX, startZ, 0.0, distance(startX, startZ, goalX, goalZ), start, -1, false, -1));
 
-            var searchStart = System.nanoTime();
-
             var iterations = 0;
 
             while (!open.isEmpty()) {
-                if ((++iterations & 1023) == 0 && System.nanoTime() - searchStart > SEARCH_TIMEOUT_NANOS) {
-                    LOGGER.debug("Nav pathfinder timeout: open={} startX={} startZ={} goalX={} goalZ={}", open.size(), startX, startZ, goalX, goalZ);
-
+                if (iterations++ >= MAX_SEARCH_EXPANSIONS)
                     return null;
-                }
 
                 var node = open.poll();
 
@@ -526,6 +777,9 @@ public final class NavPathfinder {
                 var forward = portal.from().equals(patch);
 
                 var next = forward ? portal.to() : portal.from();
+
+                if (!allowedPatches.contains(next))
+                    continue;
 
                 var region = portal.region();
 
@@ -617,6 +871,9 @@ public final class NavPathfinder {
                 var forward = other.from().equals(patch);
 
                 var next = forward ? other.to() : other.from();
+
+                if (!allowedPatches.contains(next))
+                    continue;
 
                 var region = other.region();
 

@@ -1,5 +1,7 @@
 package com.mantodea.xteamy.ruleset.client;
 
+import com.mantodea.minecrpg.client.navigation.TurnMovementRules;
+import com.mantodea.minecrpg.client.targeting.TargetMode;
 import com.mantodea.xteamy.ruleset.XTeamYRuleset;
 import com.mantodea.xteamy.ruleset.client.ui.CharacterSheetUi;
 
@@ -14,6 +16,9 @@ public final class XTeamYClientGameEvents {
 
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
+        if (TargetMode.isActive() && !TurnMovementRules.isLocalPlayerTurn())
+            TargetMode.cancel();
+
         CharacterSheetUi.onClientTick(event);
     }
 

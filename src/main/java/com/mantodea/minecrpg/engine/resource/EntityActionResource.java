@@ -43,4 +43,12 @@ public final class EntityActionResource implements ActionResource {
 
         return true;
     }
+
+    @Override
+    public void restore(double amount) {
+        if (!Double.isFinite(amount) || amount < 0.0)
+            throw new IllegalArgumentException("amount must be finite and non-negative");
+
+        ResourceAccess.restore(entity, id, amount);
+    }
 }

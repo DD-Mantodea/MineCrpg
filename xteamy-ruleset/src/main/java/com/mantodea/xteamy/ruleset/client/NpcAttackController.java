@@ -9,7 +9,7 @@ import com.mantodea.xteamy.ruleset.rules.action.XTeamYActionDefinitions;
 import com.mantodea.minecrpg.engine.action.ActionNetwork;
 import com.mantodea.xteamy.ruleset.rules.action.NormalAttackHandler;
 import com.mantodea.minecrpg.engine.npc.NpcEntity;
-import com.mantodea.minecrpg.navigation.geometry.NavPoint;
+import static com.mantodea.minecrpg.navigation.geometry.NavigationGeometry.NavPoint;
 import com.mantodea.minecrpg.navigation.query.Path3D;
 
 import net.minecraft.client.Minecraft;
@@ -143,3 +143,4 @@ public final class NpcAttackController {
         pathfinding.clear();
     }
 }
+

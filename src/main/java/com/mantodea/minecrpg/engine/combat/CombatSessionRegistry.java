@@ -6,7 +6,9 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Objects;
 
-public final class CombatSessionRegistry<S extends CombatLifecycle<?>> {
+import com.mantodea.minecrpg.engine.turn.TurnSession;
+
+public final class CombatSessionRegistry<S extends TurnSession<?>> {
     private final LinkedHashMap<String, S> sessions = new LinkedHashMap<>();
 
     private final HashMap<String, String> participantSessions = new HashMap<>();
@@ -39,7 +41,10 @@ public final class CombatSessionRegistry<S extends CombatLifecycle<?>> {
         for (var participantId : participantIds)
             participantSessions.put(participantId, sessionId);
 
-        session.addFinishListener(() -> remove(sessionId));
+        session.addFinishListener(() -> {
+            if (sessions.get(sessionId) == session)
+                remove(sessionId);
+        });
     }
 
     public S get(String sessionId) {

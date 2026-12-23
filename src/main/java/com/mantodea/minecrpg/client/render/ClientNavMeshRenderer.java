@@ -1,6 +1,6 @@
 package com.mantodea.minecrpg.client.render;
 
-import com.mantodea.minecrpg.navigation.geometry.NavigationVoxel;
+import static com.mantodea.minecrpg.navigation.geometry.NavigationGeometry.NavigationVoxel;
 import com.mantodea.minecrpg.navigation.surface.Surface;
 import com.mantodea.minecrpg.navigation.surface.SurfaceManager;
 import com.mantodea.minecrpg.navigation.surface.SurfacePatch;
@@ -128,3 +128,4 @@ public final class ClientNavMeshRenderer {
         return Mth.hsvToRgb(hue, 0.8f, 1.0f);
     }
 }
+

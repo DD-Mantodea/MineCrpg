@@ -23,7 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
 public final class TurnModeService {
     private static final AtomicInteger NEXT_ID = new AtomicInteger();
 
-    private static final ConcurrentHashMap<String, TurnSession> LOCAL_SESSIONS =
+    private static final ConcurrentHashMap<String, TurnSession<?>> LOCAL_SESSIONS =
         new ConcurrentHashMap<>();
 
     private static final ConcurrentHashMap<UUID, String> PLAYER_LOCAL_SESSIONS =
@@ -39,6 +39,7 @@ public final class TurnModeService {
         LOCAL_SESSIONS.clear();
         PLAYER_LOCAL_SESSIONS.clear();
         PLAYER_COOLDOWN_END_TICKS.clear();
+        ServerMovementTracker.clearAll();
         TurnSessionStore.reset();
     }
 
@@ -51,7 +52,7 @@ public final class TurnModeService {
     }
 
 
-    public static TurnSession sessionFor(ServerPlayer player) {
+    public static TurnSession<?> sessionFor(ServerPlayer player) {
         return player == null ? null : sessionForPlayer(player.getUUID());
     }
 
@@ -93,7 +94,7 @@ public final class TurnModeService {
 
         groups.add(new TurnGroup("world", TurnGroupMode.WORLD, List.of(worldId)));
 
-        var session = new TurnSession(
+        var session = new TurnSession<TurnParticipantState>(
             "local-" + NEXT_ID.incrementAndGet(),
             groups,
             participants
@@ -106,6 +107,7 @@ public final class TurnModeService {
             var uuid = UUID.fromString(id);
             PLAYER_LOCAL_SESSIONS.put(uuid, session.id());
             PLAYER_COOLDOWN_END_TICKS.remove(uuid);
+            ServerMovementTracker.clear(uuid);
         }
     }
 
@@ -131,6 +133,7 @@ public final class TurnModeService {
                 var uuid = UUID.fromString(participantId);
                 PLAYER_LOCAL_SESSIONS.remove(uuid, sessionId);
                 PLAYER_COOLDOWN_END_TICKS.put(uuid, endTick);
+                ServerMovementTracker.clear(uuid);
             } catch (IllegalArgumentException ignored) {
             }
         }
@@ -179,7 +182,7 @@ public final class TurnModeService {
         return ended;
     }
 
-    private static void scheduleWorldTurnEnd(MinecraftServer server, TurnSession currentSession) {
+    private static void scheduleWorldTurnEnd(MinecraftServer server, TurnSession<?> currentSession) {
         ServerDelayedTasks.schedule(server, 20, () -> {
             if (LOCAL_SESSIONS.containsValue(currentSession) && currentSession.isWorldTurn()) {
                 for (var participantId : currentSession.currentParticipantIds())
@@ -249,7 +252,7 @@ public final class TurnModeService {
 
 
     public static boolean spendMovement(UUID id, double cost) {
-        if (cost < 0.0)
+        if (!Double.isFinite(cost) || cost < 0.0)
             return false;
 
         var session = sessionForPlayer(id);
@@ -261,7 +264,7 @@ public final class TurnModeService {
         return state.isPresent() && state.get().spendMovement(cost);
     }
 
-    private static TurnSession sessionForPlayer(UUID id) {
+    private static TurnSession<?> sessionForPlayer(UUID id) {
         var provided = TurnSessionStore.forPlayer(id);
 
         if (provided != null)
@@ -279,7 +282,7 @@ public final class TurnModeService {
         return null;
     }
 
-    private static TurnSession sessionForCharacterId(String characterId) {
+    private static TurnSession<?> sessionForCharacterId(String characterId) {
         if (characterId == null)
             return null;
 

@@ -4,7 +4,7 @@ import java.util.Optional;
 
 import com.mantodea.minecrpg.MineCrpg;
 import com.mantodea.minecrpg.navigation.agent.AgentProfile;
-import com.mantodea.minecrpg.navigation.geometry.NavPoint;
+import static com.mantodea.minecrpg.navigation.geometry.NavigationGeometry.NavPoint;
 import com.mantodea.minecrpg.navigation.query.NavQuery;
 import com.mantodea.minecrpg.navigation.query.NavQueryOptions;
 import com.mantodea.minecrpg.navigation.query.Path3D;
@@ -82,3 +82,4 @@ public final class ServerNavigation {
         return path;
     }
 }
+

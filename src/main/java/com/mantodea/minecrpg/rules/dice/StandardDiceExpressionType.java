@@ -1,5 +1,7 @@
 package com.mantodea.minecrpg.rules.dice;
 
+import static com.mantodea.minecrpg.rules.dice.DiceExpression.DiceExpressionType;
+
 import java.util.Optional;
 import java.util.regex.Pattern;
 

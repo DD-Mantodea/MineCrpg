@@ -17,12 +17,12 @@ public final class TurnSessionStore {
         provider = value;
     }
 
-    public static TurnSession forPlayer(UUID playerId) {
+    public static TurnSession<?> forPlayer(UUID playerId) {
         var value = provider;
         return value == null ? null : value.forPlayer(playerId);
     }
 
-    public static TurnSession forCharacter(String characterId) {
+    public static TurnSession<?> forCharacter(String characterId) {
         var value = provider;
         return value == null ? null : value.forCharacter(characterId);
     }
@@ -32,7 +32,7 @@ public final class TurnSessionStore {
         return value != null && value.isActive();
     }
 
-    public static List<TurnSession> sessions() {
+    public static List<TurnSession<?>> sessions() {
         var value = provider;
         return value == null ? List.of() : value.sessions();
     }

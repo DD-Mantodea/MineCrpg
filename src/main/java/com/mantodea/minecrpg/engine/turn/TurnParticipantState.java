@@ -6,7 +6,7 @@ import com.mantodea.minecrpg.engine.runtime.ActionCounts;
 
 
 
-public final class TurnParticipantState {
+public class TurnParticipantState {
     private static final double MOVEMENT_EPSILON = 0.25;
 
     private final String characterId;
@@ -77,7 +77,7 @@ public final class TurnParticipantState {
     }
 
     public boolean spendMovement(double cost) {
-        if (cost < 0.0)
+        if (!Double.isFinite(cost) || cost < 0.0)
             return false;
 
         if (movementRemaining + 1.0E-6 < cost) {

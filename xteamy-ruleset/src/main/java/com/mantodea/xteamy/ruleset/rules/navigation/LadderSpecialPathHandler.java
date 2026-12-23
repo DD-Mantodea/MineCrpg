@@ -11,8 +11,8 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 
 import com.mantodea.minecrpg.navigation.derive.NavMeshBuilder;
-import com.mantodea.minecrpg.navigation.geometry.NavPoint;
-import com.mantodea.minecrpg.navigation.geometry.NavigationVoxel;
+import static com.mantodea.minecrpg.navigation.geometry.NavigationGeometry.NavPoint;
+import static com.mantodea.minecrpg.navigation.geometry.NavigationGeometry.NavigationVoxel;
 import com.mantodea.minecrpg.navigation.object.NavObject;
 import com.mantodea.minecrpg.navigation.object.LadderObject;
 import com.mantodea.minecrpg.tags.MineCrpgBlockTags;
@@ -139,3 +139,4 @@ public final class LadderSpecialPathHandler implements SpecialNavigationHandler 
         return best;
     }
 }
+

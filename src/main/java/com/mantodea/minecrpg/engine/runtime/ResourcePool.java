@@ -12,11 +12,11 @@ public final class ResourcePool implements ActionResource {
     }
 
     public ResourcePool(double current, double maximum) {
-        if (maximum < 0.0)
-            throw new IllegalArgumentException("maximum cannot be negative");
+        if (!Double.isFinite(maximum) || maximum < 0.0)
+            throw new IllegalArgumentException("maximum must be finite and non-negative");
 
-        if (current < 0.0 || current > maximum)
-            throw new IllegalArgumentException("current must be between 0 and maximum");
+        if (!Double.isFinite(current) || current < 0.0 || current > maximum)
+            throw new IllegalArgumentException("current must be finite and between 0 and maximum");
 
         this.current = current;
 
@@ -59,7 +59,7 @@ public final class ResourcePool implements ActionResource {
     }
 
     private void validateAmount(double amount) {
-        if (amount < 0.0)
-            throw new IllegalArgumentException("amount cannot be negative");
+        if (!Double.isFinite(amount) || amount < 0.0)
+            throw new IllegalArgumentException("amount must be finite and non-negative");
     }
 }

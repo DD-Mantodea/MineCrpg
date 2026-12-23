@@ -8,9 +8,9 @@ import java.util.TreeSet;
 
 import com.mantodea.minecrpg.MineCrpg;
 import com.mantodea.minecrpg.navigation.NavMesh;
-import com.mantodea.minecrpg.navigation.geometry.NavigationVoxel;
-import com.mantodea.minecrpg.navigation.geometry.VoxelRect;
-import com.mantodea.minecrpg.navigation.geometry.VoxelRectExtractor;
+import static com.mantodea.minecrpg.navigation.geometry.NavigationGeometry.NavigationVoxel;
+import static com.mantodea.minecrpg.navigation.geometry.NavigationGeometry.VoxelRect;
+import static com.mantodea.minecrpg.navigation.geometry.NavigationGeometry.VoxelRectExtractor;
 import com.mantodea.minecrpg.navigation.graph.NavGraphBuilder;
 import com.mantodea.minecrpg.navigation.surface.SurfaceAssembler;
 import com.mantodea.minecrpg.navigation.surface.SurfaceConnectionBuilder;
@@ -450,3 +450,4 @@ public final class NavMeshBuilder {
         }
     }
 }
+

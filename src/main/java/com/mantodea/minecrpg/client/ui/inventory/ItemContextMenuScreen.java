@@ -8,8 +8,10 @@ import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.mantodea.minecrpg.client.ui.component.ContextMenuElement;
+import com.mantodea.minecrpg.common.Localization;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -20,7 +22,7 @@ public final class ItemContextMenuScreen extends ModularUIScreen {
     private final ContextMenuElement menu;
 
     private ItemContextMenuScreen(ModularUI modularUI, Screen previousScreen, ContextMenuElement menu) {
-        super(modularUI, Component.literal("World Actions"));
+        super(modularUI, Component.literal(Localization.string("minecrpg.menu.world_actions")));
         this.previousScreen = previousScreen;
         this.menu = menu;
     }
@@ -32,7 +34,7 @@ public final class ItemContextMenuScreen extends ModularUIScreen {
         var wrapped = new ArrayList<ContextMenuElement.Entry>();
 
         for (var action : actions) {
-            wrapped.add(new ContextMenuElement.Entry(action.label(), () -> {
+            wrapped.add(new ContextMenuElement.Entry(action.label(), action.hint(), () -> {
                 action.action().run();
                 minecraft.setScreen(previousScreen);
             }));
@@ -55,7 +57,24 @@ public final class ItemContextMenuScreen extends ModularUIScreen {
         menu.showAt(menuX, menuY, wrapped);
         root.addChild(menu);
 
-        minecraft.setScreen(new ItemContextMenuScreen(ModularUI.of(UI.of(root)), previousScreen, menu));
+        var modularUI = ModularUI.of(UI.of(root));
+        menu.startAnimation();
+        minecraft.setScreen(new ItemContextMenuScreen(modularUI, previousScreen, menu));
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+
+        var hint = menu.hoverHintAt(mouseX, mouseY);
+
+        if (hint != null)
+            graphics.renderTooltip(
+                Minecraft.getInstance().font,
+                Component.literal(hint.text()),
+                mouseX + 12,
+                mouseY + 12
+            );
     }
 
     @Override

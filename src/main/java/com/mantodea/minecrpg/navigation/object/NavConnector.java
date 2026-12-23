@@ -1,6 +1,6 @@
 package com.mantodea.minecrpg.navigation.object;
 
-import com.mantodea.minecrpg.navigation.geometry.NavPoint;
+import static com.mantodea.minecrpg.navigation.geometry.NavigationGeometry.NavPoint;
 
 public record NavConnector(int objectId, NavPoint entry, NavPoint exit, double cost) {
     public NavConnector {
@@ -11,3 +11,4 @@ public record NavConnector(int objectId, NavPoint entry, NavPoint exit, double c
             throw new IllegalArgumentException("cost must be non-negative");
     }
 }
+

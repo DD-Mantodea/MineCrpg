@@ -8,12 +8,18 @@
   "minecrpg.hover.exit_turn_mode": "退出回合制",
   "minecrpg.hover.exit_turn_disabled": "世界回合中无法退出",
   "minecrpg.hover.escape_battle": "逃离战斗",
-  "minecrpg.hover.follow_player": "点击跟随角色",
+  "minecrpg.hover.follow_player": "双击跟随角色",
   "minecrpg.hover.close_character": "关闭角色界面",
   "minecrpg.menu.pickup": "拾取",
   "minecrpg.menu.attack": "攻击",
   "minecrpg.menu.interact": "交互",
   "minecrpg.menu.drop": "丢弃",
+  "minecrpg.menu.world_actions": "世界交互",
+  "minecrpg.hover.menu_pickup": "拾取这个物品",
+  "minecrpg.hover.menu_attack": "选择攻击目标",
+  "minecrpg.hover.menu_interact": "与此对象交互",
+  "minecrpg.hover.menu_drop": "丢弃这个物品",
+  "minecrpg.character.default_name": "玩家",
   "minecrpg.character.level": "等级 %s",
   "minecrpg.character.status": "状态",
   "minecrpg.character.resistances": "抗性",
@@ -32,5 +38,6 @@
   "minecrpg.combat.not_enough_actions": "行动资源不足",
   "minecrpg.combat.attack_failed": "普通攻击失败：%s",
   "minecrpg.combat.attack_hit": "普通攻击命中，伤害 %s",
-  "minecrpg.combat.attack_miss": "普通攻击未命中"
+  "minecrpg.combat.attack_miss": "普通攻击未命中",
+  "minecrpg.combat.started": "战斗开始：%s"
 }

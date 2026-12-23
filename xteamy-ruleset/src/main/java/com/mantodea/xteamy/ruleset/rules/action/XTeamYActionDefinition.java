@@ -6,6 +6,7 @@ import java.util.Objects;
 
 import com.mantodea.minecrpg.engine.action.ActionCost;
 import com.mantodea.minecrpg.engine.action.ActionDefinition;
+import com.mantodea.minecrpg.engine.action.ActionTargeting;
 
 import net.minecraft.resources.ResourceLocation;
 
@@ -23,6 +24,7 @@ public final class XTeamYActionDefinition extends ActionDefinition {
 
     private final List<DamageComponent> damage;
 
+    private final ActionTargeting targeting;
 
     public XTeamYActionDefinition(
         ResourceLocation id,
@@ -75,6 +77,24 @@ public final class XTeamYActionDefinition extends ActionDefinition {
         List<DamageComponent> damage,
         Integer hitTick
     ) {
+        this(id, majorCost, minorCost, resourceCosts, parentId, icon, animation, range, kind, damage, hitTick,
+            null);
+    }
+
+    public XTeamYActionDefinition(
+        ResourceLocation id,
+        int majorCost,
+        int minorCost,
+        HashMap<ResourceLocation, Integer> resourceCosts,
+        ResourceLocation parentId,
+        String icon,
+        ResourceLocation animation,
+        double range,
+        String kind,
+        List<DamageComponent> damage,
+        Integer hitTick,
+        ActionTargeting targeting
+    ) {
         super(id, parentId, icon, animation, hitTick);
 
         if (majorCost < 0 || minorCost < 0)
@@ -89,6 +109,8 @@ public final class XTeamYActionDefinition extends ActionDefinition {
         this.kind = kind;
 
         this.damage = damage == null ? null : List.copyOf(damage);
+
+        this.targeting = targeting;
 
 
         Objects.requireNonNull(resourceCosts, "resourceCosts cannot be null");
@@ -132,6 +154,10 @@ public final class XTeamYActionDefinition extends ActionDefinition {
 
     public List<DamageComponent> damage() {
         return damage;
+    }
+
+    public ActionTargeting targeting() {
+        return targeting;
     }
 
 }

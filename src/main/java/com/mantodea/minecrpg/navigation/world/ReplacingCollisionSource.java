@@ -26,6 +26,10 @@ public final class ReplacingCollisionSource implements CollisionSource {
         this.currentBoxes = copy(currentBoxes);
     }
 
+    public int currentBoxesSignature() {
+        return currentBoxes.hashCode();
+    }
+
     @Override
     public int getMinBlockX() {
         return base.getMinBlockX();

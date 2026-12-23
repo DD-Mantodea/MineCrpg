@@ -7,7 +7,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
-public record ActionRequestPayload(ResourceLocation actionId, int targetEntityId, int pathId)
+public record ActionRequestPayload(ResourceLocation actionId, int targetEntityId, int pathId, long requestId)
     implements CustomPacketPayload {
     public static final CustomPacketPayload.Type<ActionRequestPayload> TYPE =
         new CustomPacketPayload.Type<>(
@@ -26,13 +26,15 @@ public record ActionRequestPayload(ResourceLocation actionId, int targetEntityId
         buffer.writeResourceLocation(actionId);
         buffer.writeInt(targetEntityId);
         buffer.writeInt(pathId);
+        buffer.writeLong(requestId);
     }
 
     private static ActionRequestPayload read(FriendlyByteBuf buffer) {
         return new ActionRequestPayload(
             buffer.readResourceLocation(),
             buffer.readInt(),
-            buffer.readInt()
+            buffer.readInt(),
+            buffer.readLong()
         );
     }
 }

@@ -78,17 +78,26 @@ public final class ActionRuntime {
         if (action == null || handler == null)
             return XTeamYActionResult.failed("Action is not configured");
 
-        if (!ActionExecutor.canExecute(cost, actionCounts, resources))
+        if (!ActionExecutor.execute(cost, actionCounts, resources))
             return XTeamYActionResult.failed("Insufficient action resources");
 
-        var raw = handler.execute(action, context);
+        try {
+            var raw = handler.execute(action, context);
 
-        if (!(raw instanceof XTeamYActionResult result))
-            return XTeamYActionResult.failed("Action handler returned no result");
+            if (!(raw instanceof XTeamYActionResult result)) {
+                ActionExecutor.refund(cost, actionCounts, resources);
 
-        if (result.success())
-            ActionExecutor.execute(cost, actionCounts, resources);
+                return XTeamYActionResult.failed("Action handler returned no result");
+            }
 
-        return result;
+            if (!result.success())
+                ActionExecutor.refund(cost, actionCounts, resources);
+
+            return result;
+        } catch (RuntimeException | Error exception) {
+            ActionExecutor.refund(cost, actionCounts, resources);
+
+            throw exception;
+        }
     }
 }

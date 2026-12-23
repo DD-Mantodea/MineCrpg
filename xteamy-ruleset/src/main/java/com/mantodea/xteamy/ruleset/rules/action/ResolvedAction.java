@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 
 import com.mantodea.minecrpg.engine.action.ActionCost;
+import com.mantodea.minecrpg.engine.action.ActionTargeting;
 
 import net.minecraft.resources.ResourceLocation;
 
@@ -21,7 +22,8 @@ public record ResolvedAction(
     int majorCost,
     int minorCost,
     HashMap<ResourceLocation, Integer> resourceCosts,
-    int hitTick
+    int hitTick,
+    ActionTargeting targeting
 ) {
     public ActionCost cost() {
         return new ActionCost(majorCost, minorCost, resourceCosts);

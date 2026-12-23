@@ -9,6 +9,7 @@ import com.mantodea.minecrpg.animation.AnimationType;
 import com.mantodea.minecrpg.animation.PlayerAnimationSelection;
 import com.mantodea.minecrpg.common.Localization;
 import com.mantodea.minecrpg.engine.characterdata.CharacterDataManager;
+import com.mantodea.minecrpg.engine.combat.CombatTurnService;
 import com.mantodea.minecrpg.engine.combat.ServerDelayedTasks;
 import com.mantodea.minecrpg.engine.damage.DamageSegment;
 import com.mantodea.minecrpg.engine.npc.NpcEntity;
@@ -94,7 +95,7 @@ public final class XTeamYCombatController {
             
             CombatTurnService.startCombat(player.server, session);
 
-            player.sendSystemMessage(Component.literal("Combat started: " + session.id()));
+            player.sendSystemMessage(Localization.component("minecrpg.combat.started", session.id()));
 
             return true;
         } catch (IllegalArgumentException exception) {
@@ -118,7 +119,7 @@ public final class XTeamYCombatController {
                 return;
             }
 
-            executeNormalAttack(player, enemy, session == null ? 0 : cost);
+            executeNormalAttack(player, enemy, 0);
             return;
         }
 
@@ -253,7 +254,7 @@ public final class XTeamYCombatController {
             state.actionCounts().spend(attack.majorCost(), attack.minorCost());
     }
 
-    private static CombatSession findSessionForPlayer(ServerPlayer player) {
+    private static XTeamYCombatSession findSessionForPlayer(ServerPlayer player) {
         for (var session : COMBAT_SERVICE.activeSessions()) {
             if (findCombatant(session, player.getStringUUID()) != null)
                 return session;
@@ -398,7 +399,7 @@ public final class XTeamYCombatController {
             if (!startEncounter(enemy, player))
                 return false;
 
-            CombatSession started = null;
+            XTeamYCombatSession started = null;
 
             if (result.hit() && result.damage() > 0) {
                 started = findSession(player, enemy);
@@ -490,7 +491,7 @@ public final class XTeamYCombatController {
         state.bindResources(EntityActionResources.forEntity(entity));
     }
 
-    private static void cleanupFinishedSession(CombatSession session) {
+    private static void cleanupFinishedSession(XTeamYCombatSession session) {
         if (session == null || !session.isFinished())
             return;
 
@@ -585,7 +586,7 @@ public final class XTeamYCombatController {
         return obstacles;
     }
 
-    private static CombatSession findSession(ServerPlayer player, NpcEntity enemy) {
+    private static XTeamYCombatSession findSession(ServerPlayer player, NpcEntity enemy) {
         for (var session : COMBAT_SERVICE.activeSessions()) {
             if (session.containsParticipant(player.getStringUUID())
                 && session.containsParticipant(enemy.getStringUUID()))
@@ -595,7 +596,7 @@ public final class XTeamYCombatController {
         return null;
     }
 
-    private static CombatantState findCombatant(CombatSession session, String id) {
+    private static CombatantState findCombatant(XTeamYCombatSession session, String id) {
         for (var combatant : session.order()) {
             if (combatant.id().equals(id))
                 return combatant;
@@ -612,7 +613,6 @@ public final class XTeamYCombatController {
             var combatant = findCombatant(session, player.getStringUUID());
 
             if (combatant != null && session.endTurn(combatant)) {
-                TurnModeService.endTurn(player);
 
                 if (session.isFinished()) {
                     CombatTurnService.endCombat(session.id());
@@ -626,7 +626,7 @@ public final class XTeamYCombatController {
         return false;
     }
 
-    public static CombatSession findActiveSessionFor(ServerPlayer player) {
+    public static XTeamYCombatSession findActiveSessionFor(ServerPlayer player) {
         if (player == null)
             return null;
 
@@ -648,7 +648,11 @@ public final class XTeamYCombatController {
         return COMBAT_SERVICE.activeSessionCount();
     }
 
-    public static CombatSession firstActiveSession() {
+    static ArrayList<XTeamYCombatSession> activeSessions() {
+        return COMBAT_SERVICE.activeSessions();
+    }
+
+    public static XTeamYCombatSession firstActiveSession() {
         var sessions = COMBAT_SERVICE.activeSessions();
 
         return sessions.isEmpty() ? null : sessions.get(0);

@@ -1,10 +1,9 @@
 package com.mantodea.minecrpg.client.targeting;
 
+import com.mantodea.minecrpg.engine.action.area.ActionArea;
+import com.mantodea.minecrpg.engine.turn.TurnClientStateStore;
+
 import net.minecraft.world.phys.Vec3;
-
-
-
-
 
 public final class TargetMode {
     public enum Kind {
@@ -15,25 +14,38 @@ public final class TargetMode {
 
     private static Kind kind = Kind.NONE;
     private static double range = 1.5;
-    private static double aoeRadius = 2.5;
+    private static ActionArea area;
     private static Vec3 pointerGround;
 
     private TargetMode() {}
 
     public static void enterSingle(double attackRange) {
+        if (!canEnter())
+            return;
+
         kind = Kind.SINGLE;
         range = Math.max(0.0, attackRange);
+        area = null;
         pointerGround = null;
     }
 
-    public static void enterAoe(double radius) {
+    public static void enterArea(ActionArea actionArea, double attackRange) {
+        if (!canEnter() || actionArea == null)
+            return;
+
         kind = Kind.AOE;
-        aoeRadius = Math.max(0.5, radius);
+        range = Math.max(0.0, attackRange);
+        area = actionArea;
         pointerGround = null;
+    }
+
+    private static boolean canEnter() {
+        return !TurnClientStateStore.isTurnModeActive() || TurnClientStateStore.isLocalPlayerTurn();
     }
 
     public static void cancel() {
         kind = Kind.NONE;
+        area = null;
         pointerGround = null;
     }
 
@@ -57,8 +69,8 @@ public final class TargetMode {
         return range;
     }
 
-    public static double aoeRadius() {
-        return aoeRadius;
+    public static ActionArea area() {
+        return area;
     }
 
     public static Vec3 pointerGround() {

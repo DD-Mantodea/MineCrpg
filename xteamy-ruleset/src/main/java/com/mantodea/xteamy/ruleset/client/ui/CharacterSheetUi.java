@@ -429,12 +429,12 @@ public final class CharacterSheetUi implements ModularHudLayer, HudInputTarget {
         race.setId("character-race");
         left.addChild(race);
 
-        var name = centeredLabel("Player", 126, 11);
+        var name = centeredLabel(Localization.string("minecrpg.character.default_name"), 126, 11);
         name.setId("character-name");
         name.layout(layout -> layout.width(126).height(11).marginTop(4));
         left.addChild(name);
 
-        var level = centeredLabel(Localization.string("minecrpg.character.level", "3"), 126, 11);
+        var level = centeredLabel(Localization.string("minecrpg.character.level", "-"), 126, 11);
         level.setId("character-level");
         left.addChild(level);
 

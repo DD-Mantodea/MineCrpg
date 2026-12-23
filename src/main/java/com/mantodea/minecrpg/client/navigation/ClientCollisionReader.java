@@ -5,7 +5,7 @@ import java.util.HashMap;
 import java.util.Objects;
 import java.util.Optional;
 
-import com.mantodea.minecrpg.navigation.geometry.NavigationVoxel;
+import static com.mantodea.minecrpg.navigation.geometry.NavigationGeometry.NavigationVoxel;
 import com.mantodea.minecrpg.navigation.world.CollisionSnapshot;
 import com.mantodea.minecrpg.navigation.world.VoxelBox;
 import com.mantodea.minecrpg.specialpath.SpecialPathBlock;
@@ -213,3 +213,4 @@ public final class ClientCollisionReader {
         builder = null;
     }
 }
+

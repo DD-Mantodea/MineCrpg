@@ -162,7 +162,7 @@ public final class ClientMovementHandler {
     }
 
     private void chargeMovementProgress(LocalPlayer player) {
-        if (!TurnMovementRules.isTurnModeActive() || pathState.isServerIssued()) {
+        if (!TurnMovementRules.isTurnModeActive()) {
             lastChargedPosition = player.position();
             return;
         }

@@ -13,6 +13,8 @@ public final class NpcType {
 
     private final NpcAnimationProfile animationProfile;
 
+    private final ResourceLocation aiProfileId;
+
     public NpcType(ResourceLocation id, String displayName) {
         this(
             id,
@@ -24,6 +26,15 @@ public final class NpcType {
     }
 
     public NpcType(ResourceLocation id, String displayName, NpcAnimationProfile animationProfile) {
+        this(id, displayName, animationProfile, null);
+    }
+
+    public NpcType(
+        ResourceLocation id,
+        String displayName,
+        NpcAnimationProfile animationProfile,
+        ResourceLocation aiProfileId
+    ) {
         if (id == null || displayName == null || displayName.isBlank())
             throw new IllegalArgumentException("NPC type id and display name are required");
 
@@ -33,6 +44,7 @@ public final class NpcType {
         this.id = id;
         this.displayName = displayName;
         this.animationProfile = animationProfile;
+        this.aiProfileId = aiProfileId;
     }
 
     public ResourceLocation id() {
@@ -45,5 +57,9 @@ public final class NpcType {
 
     public NpcAnimationProfile animationProfile() {
         return animationProfile;
+    }
+
+    public ResourceLocation aiProfileId() {
+        return aiProfileId;
     }
 }

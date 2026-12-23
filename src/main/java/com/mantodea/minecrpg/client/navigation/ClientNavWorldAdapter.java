@@ -3,7 +3,7 @@ package com.mantodea.minecrpg.client.navigation;
 import java.util.ArrayList;
 import java.util.HashMap;
 
-import com.mantodea.minecrpg.navigation.geometry.NavigationVoxel;
+import static com.mantodea.minecrpg.navigation.geometry.NavigationGeometry.NavigationVoxel;
 import com.mantodea.minecrpg.navigation.agent.AgentProfile;
 import com.mantodea.minecrpg.navigation.object.NavObject;
 import com.mantodea.minecrpg.navigation.world.CollisionSource;
@@ -24,6 +24,10 @@ public final class ClientNavWorldAdapter {
 
     public static ArrayList<NavObject> createSpecialPathObjects(CollisionSource source, AgentProfile profile, ClientNavData navData) {
         return SpecialNavigationRegistry.buildObjects(new SpecialPathBuildContext(source, profile), navData.specialPathBlocks());
+    }
+
+    public static int dynamicBlockSignature(ClientLevel level, ClientNavData navData) {
+        return currentDynamicBlockBoxes(level, navData).hashCode();
     }
 
     private static HashMap<BlockPos, ArrayList<VoxelBox>> currentDynamicBlockBoxes(ClientLevel level, ClientNavData navData) {
@@ -61,3 +65,4 @@ public final class ClientNavWorldAdapter {
         return result;
     }
 }
+

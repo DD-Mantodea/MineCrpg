@@ -1,6 +1,6 @@
 package com.mantodea.minecrpg.navigation.query;
 
-import com.mantodea.minecrpg.navigation.geometry.NavPoint;
+import static com.mantodea.minecrpg.navigation.geometry.NavigationGeometry.NavPoint;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -559,3 +559,4 @@ public final class FlightPlanner {
         }
     }
 }
+

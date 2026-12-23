@@ -21,7 +21,9 @@
     "EmfAnimationHandlerPauseMixin",
     "EmfAsmAnimationPauseMixin",
     "BetterCombatAdjustmentMixin",
-    "BetterCombatPoseMixin"
+    "BetterCombatPoseMixin",
+    "ChannelMixin",
+    "SoundEngineMixin"
   ],
   "injectors": {
     "defaultRequire": 1

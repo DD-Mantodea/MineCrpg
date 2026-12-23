@@ -5,7 +5,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Objects;
 
-import com.mantodea.minecrpg.navigation.geometry.VoxelRect;
+import static com.mantodea.minecrpg.navigation.geometry.NavigationGeometry.VoxelRect;
 import com.mantodea.minecrpg.navigation.spatial.PatchSpatialIndex;
 
 public final class SurfaceConnectionBuilder {
@@ -136,3 +136,4 @@ public final class SurfaceConnectionBuilder {
 
     private record PairKey(int from, int to) {}
 }
+

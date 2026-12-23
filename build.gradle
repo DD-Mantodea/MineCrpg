@@ -125,7 +125,15 @@ dependencies {
     implementation "dev.kosmx.player-anim:player-animation-lib-forge:2.0.4+1.21.1"
     implementation "maven.modrinth:5sy6g3kz:VhIOvcXP"
     implementation "maven.modrinth:4I1XuqiY:aGnXZLgh"
+    implementation "org.luaj:luaj-jse:3.0.1"
+    jarJar "org.luaj:luaj-jse:3.0.1"
 
+    testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+jarJar {
+    enable()
 }
 
 
@@ -162,6 +170,10 @@ publishing {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' 
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
 }
 
 idea {

@@ -49,6 +49,8 @@ public final class PartySidebarHud implements ModularHudLayer, HudInputTarget {
 
     private static final ResourceLocation BORDER_HOVER_TEXTURE = texture("border_hover.png");
 
+    private static final long DOUBLE_CLICK_INTERVAL_NANOS = 350_000_000L;
+
     private ModularUI modularUI;
 
     private ScrollerView scroller;
@@ -60,6 +62,10 @@ public final class PartySidebarHud implements ModularHudLayer, HudInputTarget {
     private final Map<UUID, CardView> cards = new LinkedHashMap<>();
 
     private UUID selectedPlayer;
+
+    private UUID lastClickedPlayer;
+
+    private long lastClickNanos;
 
     private PartySidebarHud() {}
 
@@ -73,6 +79,8 @@ public final class PartySidebarHud implements ModularHudLayer, HudInputTarget {
         INSTANCE.sidebar = null;
         INSTANCE.cards.clear();
         INSTANCE.selectedPlayer = null;
+        INSTANCE.lastClickedPlayer = null;
+        INSTANCE.lastClickNanos = 0L;
 
         PortraitRenderService.clear();
     }
@@ -321,6 +329,18 @@ public final class PartySidebarHud implements ModularHudLayer, HudInputTarget {
     }
 
     private void onPortraitClicked(UUID playerId) {
+        var now = System.nanoTime();
+
+        if (!playerId.equals(lastClickedPlayer)
+            || now - lastClickNanos > DOUBLE_CLICK_INTERVAL_NANOS) {
+            lastClickedPlayer = playerId;
+            lastClickNanos = now;
+            return;
+        }
+
+        lastClickedPlayer = null;
+        lastClickNanos = 0L;
+
         var minecraft = Minecraft.getInstance();
 
         if (minecraft.level == null || minecraft.player == null)

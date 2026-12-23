@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 
-import com.mantodea.minecrpg.navigation.geometry.VoxelRect;
+import static com.mantodea.minecrpg.navigation.geometry.NavigationGeometry.VoxelRect;
 
 public final class SurfacePatchMerger {
     private SurfacePatchMerger() {}
@@ -98,3 +98,4 @@ public final class SurfacePatchMerger {
         return result;
     }
 }
+

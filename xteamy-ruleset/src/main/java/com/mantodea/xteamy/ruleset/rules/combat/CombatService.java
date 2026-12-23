@@ -6,11 +6,12 @@ import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 
 import com.mantodea.minecrpg.engine.combat.CombatSessionRegistry;
+import com.mantodea.minecrpg.engine.combat.CombatSessionStore;
 
 public final class CombatService {
-    private final CombatSessionRegistry<CombatSession> sessions = new CombatSessionRegistry<>();
+    private final CombatSessionRegistry<XTeamYCombatSession> sessions = new CombatSessionRegistry<>();
 
-    public CombatSession start(CombatStartRequest request) {
+    public XTeamYCombatSession start(CombatStartRequest request) {
         Objects.requireNonNull(request, "request cannot be null");
 
         if (sessions.get(request.sessionId()) != null)
@@ -25,13 +26,14 @@ public final class CombatService {
             participantIds.add(participant.id());
         }
 
-        var session = new CombatSession(
+        var session = new XTeamYCombatSession(
             request.sessionId(),
             request.participants(),
             ThreadLocalRandom.current()
         );
 
         sessions.register(session.id(), session, participantIds);
+        CombatSessionStore.register(session);
 
         try {
             session.start();
@@ -44,7 +46,7 @@ public final class CombatService {
         return session;
     }
 
-    public Optional<CombatSession> session(String sessionId) {
+    public Optional<XTeamYCombatSession> session(String sessionId) {
         Objects.requireNonNull(sessionId, "sessionId cannot be null");
 
         return Optional.ofNullable(sessions.get(sessionId));
@@ -87,7 +89,7 @@ public final class CombatService {
         return sessions.size();
     }
 
-    public ArrayList<CombatSession> activeSessions() {
+    public ArrayList<XTeamYCombatSession> activeSessions() {
         return sessions.all();
     }
 }

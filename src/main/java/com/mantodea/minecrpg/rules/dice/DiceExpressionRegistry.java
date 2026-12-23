@@ -1,5 +1,8 @@
 package com.mantodea.minecrpg.rules.dice;
 
+import static com.mantodea.minecrpg.rules.dice.DiceExpression.DiceExpressionType;
+import static com.mantodea.minecrpg.rules.dice.DiceExpression.DiceResult;
+
 import java.util.Optional;
 
 import com.mantodea.minecrpg.common.ModInfo;

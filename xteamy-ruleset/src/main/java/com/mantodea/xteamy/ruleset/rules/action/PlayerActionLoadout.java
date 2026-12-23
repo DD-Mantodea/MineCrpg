@@ -63,7 +63,8 @@ public final class PlayerActionLoadout {
                         majorCost,
                         minorCost,
                         resolved.resourceCosts(),
-                        hitTick
+                        hitTick,
+                        resolved.targeting()
                     );
 
                     itemActions.put(id, resolved);

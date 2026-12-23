@@ -9,21 +9,17 @@ import java.util.random.RandomGenerator;
 import com.mantodea.minecrpg.engine.action.ActionResource;
 import com.mantodea.minecrpg.engine.runtime.ActionCounts;
 import com.mantodea.minecrpg.engine.status.StatusTracker;
+import com.mantodea.minecrpg.engine.turn.TurnParticipantState;
+import com.mantodea.minecrpg.engine.turn.TurnRules;
 
 import net.minecraft.resources.ResourceLocation;
 
-public final class CombatantState {
+public final class CombatantState extends TurnParticipantState {
     private static final int DYING_CHECK_DC = 12;
-
-    private final String id;
 
     private final CombatSide side;
 
     private final int agility;
-
-    private final int baseMajorActions;
-
-    private final int baseMinorActions;
 
     private final int willModifier;
 
@@ -32,8 +28,6 @@ public final class CombatantState {
     private final int maxHp;
 
     private int ac;
-
-    private ActionCounts actionCounts;
 
     private final StatusTracker statuses = new StatusTracker();
 
@@ -69,15 +63,12 @@ public final class CombatantState {
         int baseMinorActions,
         int willModifier
     ) {
-        if (id == null || id.isBlank())
-            throw new IllegalArgumentException("id cannot be blank");
+        super(id, TurnRules.defaultMovement(), baseMajorActions, baseMinorActions);
 
         Objects.requireNonNull(side, "side cannot be null");
 
         if (maxHp <= 0)
             throw new IllegalArgumentException("maxHp must be positive");
-
-        this.id = id;
 
         this.side = side;
 
@@ -89,18 +80,11 @@ public final class CombatantState {
 
         this.ac = ac;
 
-        this.baseMajorActions = baseMajorActions;
-
-        this.baseMinorActions = baseMinorActions;
-
         this.willModifier = willModifier;
-
-        this.actionCounts = new ActionCounts(baseMajorActions, baseMinorActions);
-
     }
 
     public String id() {
-        return id;
+        return characterId();
     }
 
     public CombatSide side() {
@@ -124,11 +108,7 @@ public final class CombatantState {
     }
 
     public ActionCounts actionCounts() {
-        return actionCounts;
-    }
-
-    void bindActionCounts(ActionCounts actionCounts) {
-        this.actionCounts = Objects.requireNonNull(actionCounts, "actionCounts cannot be null");
+        return super.actionCounts();
     }
 
     public StatusTracker statuses() {
@@ -175,7 +155,7 @@ public final class CombatantState {
         if (!canTakeTurn())
             return;
 
-        actionCounts.reset(baseMajorActions, baseMinorActions);
+        beginTurn();
     }
 
     public void startRound() {
