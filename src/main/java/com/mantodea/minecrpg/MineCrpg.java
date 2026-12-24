@@ -36,7 +36,10 @@ import com.mantodea.minecrpg.engine.region.RegionTestCommand;
 import com.mantodea.minecrpg.engine.region.RegionTriggerAttachments;
 import com.mantodea.minecrpg.engine.region.RegionTriggerRegistry;
 import com.mantodea.minecrpg.engine.region.RegionTriggerService;
+import com.mantodea.minecrpg.engine.script.ScriptEntityRegistry;
+import com.mantodea.minecrpg.engine.script.ScriptCommand;
 import com.mantodea.minecrpg.engine.script.ScriptHost;
+import com.mantodea.minecrpg.engine.script.ScriptStateStore;
 import com.mantodea.minecrpg.engine.script.TriggerScripts;
 import com.mantodea.minecrpg.engine.time.WorldTimeControl;
 import com.mantodea.minecrpg.interaction.block.BlockInteractions;
@@ -101,6 +104,7 @@ public class MineCrpg {
         NeoForge.EVENT_BUS.addListener(ServerDelayedTasks::onServerTick);
         NeoForge.EVENT_BUS.addListener(RegionTriggerService::onServerTick);
         NeoForge.EVENT_BUS.addListener(RegionTestCommand::onRegisterCommands);
+        NeoForge.EVENT_BUS.addListener(ScriptCommand::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(NpcAiCommand::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(NpcCombatAiDriver::onServerTick);
         NeoForge.EVENT_BUS.addListener(ContentCatalog::onServerStarting);
@@ -131,6 +135,8 @@ public class MineCrpg {
         RegionTriggerRegistry.clear();
         RegionRegistry.clear();
         ContentCatalog.clear();
+        ScriptEntityRegistry.clear();
+        ScriptStateStore.clear();
         LuaAiStateStore.clearAll();
     }
 }

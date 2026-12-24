@@ -1,5 +1,7 @@
 package com.mantodea.minecrpg.engine.event;
 
+import java.util.List;
+
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.Event;
 import net.neoforged.bus.api.ICancellableEvent;
@@ -123,25 +125,45 @@ public final class RuleEvents {
 
     public static final class CombatStarted extends Event {
         private final String sessionId;
+        private final List<String> participantIds;
 
         public CombatStarted(String sessionId) {
+            this(sessionId, List.of());
+        }
+
+        public CombatStarted(String sessionId, List<String> participantIds) {
             this.sessionId = sessionId;
+            this.participantIds = participantIds == null ? List.of() : List.copyOf(participantIds);
         }
 
         public String sessionId() {
             return sessionId;
+        }
+
+        public List<String> participantIds() {
+            return participantIds;
         }
     }
 
     public static final class CombatEnded extends Event {
         private final String sessionId;
+        private final List<String> participantIds;
 
         public CombatEnded(String sessionId) {
+            this(sessionId, List.of());
+        }
+
+        public CombatEnded(String sessionId, List<String> participantIds) {
             this.sessionId = sessionId;
+            this.participantIds = participantIds == null ? List.of() : List.copyOf(participantIds);
         }
 
         public String sessionId() {
             return sessionId;
+        }
+
+        public List<String> participantIds() {
+            return participantIds;
         }
     }
 

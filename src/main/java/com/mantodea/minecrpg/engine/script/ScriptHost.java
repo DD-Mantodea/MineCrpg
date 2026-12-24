@@ -67,10 +67,8 @@ public final class ScriptHost {
 
         var function = script.get(hook);
 
-        if (!function.isfunction()) {
-            MineCrpg.LOGGER.warn("Script {} has no callable hook {}", scriptGuid, hook);
+        if (!function.isfunction())
             return;
-        }
 
         try {
             function.invoke(LuaValue.varargsOf(args));

@@ -8,6 +8,8 @@ import com.mantodea.minecrpg.engine.ai.NpcAiScheduler;
 import com.mantodea.minecrpg.engine.ai.NpcMind;
 import com.mantodea.minecrpg.engine.ai.combat.NpcCombatAi;
 import com.mantodea.minecrpg.engine.ai.combat.script.LuaAiStateStore;
+import com.mantodea.minecrpg.engine.script.ScriptEntityRegistry;
+import com.mantodea.minecrpg.engine.script.ScriptStateStore;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -40,6 +42,7 @@ public final class NpcEntity extends PathfinderMob {
 
     public void setRootTemplateGuid(UUID rootTemplateGuid) {
         this.rootTemplateGuid = rootTemplateGuid;
+        ScriptEntityRegistry.register(getUUID(), rootTemplateGuid);
     }
 
     public NpcType getNpcType() {
@@ -92,6 +95,10 @@ public final class NpcEntity extends PathfinderMob {
             tag.putString("RootTemplateGuid", rootTemplateGuid.toString());
 
         LuaAiStateStore.write(getUUID(), tag);
+
+        var scriptState = ScriptStateStore.copy(getUUID());
+        if (!scriptState.isEmpty())
+            tag.put("ScriptState", scriptState);
     }
 
     @Override
@@ -107,13 +114,16 @@ public final class NpcEntity extends PathfinderMob {
 
         if (tag.contains("RootTemplateGuid")) {
             try {
-                rootTemplateGuid = UUID.fromString(tag.getString("RootTemplateGuid"));
+                setRootTemplateGuid(UUID.fromString(tag.getString("RootTemplateGuid")));
             } catch (IllegalArgumentException exception) {
                 rootTemplateGuid = null;
             }
         }
 
         LuaAiStateStore.read(getUUID(), tag);
+
+        if (tag.contains("ScriptState", CompoundTag.TAG_COMPOUND))
+            ScriptStateStore.restore(getUUID(), tag.getCompound("ScriptState"));
     }
 
     public static AttributeSupplier.Builder createAttributes() {
