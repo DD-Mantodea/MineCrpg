@@ -138,7 +138,12 @@ public final class RuleScriptBridge {
         table.set("target", handle(entityGuid));
         table.set("state", stateTable(entityGuid));
         ScriptContexts.installLookup(table);
-        ScriptContexts.installActions(table, new ScriptActionContext(null, uuid(entityGuid), null, eventName));
+        ScriptContexts.installActions(table, new ScriptActionContext(
+            ScriptEntityRegistry.level(uuid(entityGuid)),
+            uuid(entityGuid),
+            null,
+            eventName
+        ));
         return table;
     }
 

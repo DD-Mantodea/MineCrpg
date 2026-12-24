@@ -134,7 +134,7 @@ public final class TriggerScripts {
         table.set("self", triggerEntityGuid == null ? LuaValue.NIL : ScriptHandle.entity(triggerEntityGuid).toLua());
         table.set("trigger", triggerEntityGuid == null ? LuaValue.NIL : ScriptHandle.entity(triggerEntityGuid).toLua());
         table.set("actor", uuid(actorId) == null ? LuaValue.NIL : ScriptHandle.entity(uuid(actorId)).toLua());
-        table.set("template", rootTemplateGuid == null ? LuaValue.NIL : ScriptHandle.template(rootTemplateGuid).toLua());
+        table.set("root_template", rootTemplateGuid == null ? LuaValue.NIL : ScriptHandle.template(rootTemplateGuid).toLua());
         table.set("region", regionId.toString());
         table.set("dimension", level.dimension().location().toString());
         ScriptContexts.installLookup(table);

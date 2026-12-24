@@ -71,7 +71,7 @@ public final class LuaAiScriptHost {
             NpcCombatAiRegistry.unregister(guid);
             if (profile != null)
                 NpcCombatAiRegistry.unregister(profile.id());
-            ScriptHost.unregister(guid);
+            ScriptHost.unregister(guid, "ai");
         }
 
         LOADED.clear();
@@ -159,7 +159,9 @@ public final class LuaAiScriptHost {
             return;
         }
 
-        ScriptHost.loadGuidSource(scriptGuid, source, label);
+        if (!ScriptHost.loadGuidSource(scriptGuid, source, label, "ai"))
+            return;
+
         var table = ScriptHost.getScript(scriptGuid);
 
         if (table == null)

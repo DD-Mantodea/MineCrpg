@@ -42,7 +42,11 @@ public final class NpcEntity extends PathfinderMob {
 
     public void setRootTemplateGuid(UUID rootTemplateGuid) {
         this.rootTemplateGuid = rootTemplateGuid;
-        ScriptEntityRegistry.register(getUUID(), rootTemplateGuid);
+        ScriptEntityRegistry.register(
+            getUUID(),
+            rootTemplateGuid,
+            level() instanceof net.minecraft.server.level.ServerLevel serverLevel ? serverLevel : null
+        );
     }
 
     public NpcType getNpcType() {

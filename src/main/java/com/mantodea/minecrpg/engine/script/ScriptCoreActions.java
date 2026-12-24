@@ -1,7 +1,9 @@
 package com.mantodea.minecrpg.engine.script;
 
+import org.luaj.vm2.LuaTable;
 import org.luaj.vm2.LuaValue;
 
+import com.mantodea.minecrpg.MineCrpg;
 import com.mantodea.minecrpg.engine.region.RegionSpawnRegistry;
 import com.mantodea.minecrpg.engine.region.RegionSpawnService;
 import com.mantodea.minecrpg.engine.region.SpawnRequest;
@@ -13,43 +15,15 @@ public final class ScriptCoreActions {
 
     public static void register() {
         ScriptActions.register("spawn_npc", (context, args) -> {
-            if (context.level() == null)
-                return LuaValue.FALSE;
+            var spawned = spawnOne(context, args);
 
-            var template = ScriptHandle.from(args.arg(1), ScriptHandle.Kind.TEMPLATE);
-            var ownerHandle = ScriptHandle.from(args.arg(2), ScriptHandle.Kind.ENTITY);
+            if (spawned != null)
+                return spawned.toLua();
 
-            if (template == null || ownerHandle == null) {
-                com.mantodea.minecrpg.MineCrpg.LOGGER.warn(
-                    "[ScriptAction] spawn_npc invalid template/owner action={} template={} owner={}",
-                    args.arg(1),
-                    args.arg(2)
-                );
-                return LuaValue.FALSE;
-            }
-
-            var owner = ownerId(ownerHandle.guid().toString());
-            var service = RegionSpawnService.get(context.level());
-            ScriptHandle spawnedHandle = null;
-
-            for (var spawn : RegionSpawnRegistry.forDimension(context.level().dimension().location())) {
-                if (!template.guid().equals(spawn.rootTemplateGuid()))
-                    continue;
-
-                var spawned = service.spawn(new SpawnRequest(spawn, owner, false)).orElse(null);
-
-                if (spawned != null && spawnedHandle == null)
-                    spawnedHandle = ScriptHandle.entity(spawned.entityId());
-            }
-
-            if (spawnedHandle == null)
-                com.mantodea.minecrpg.MineCrpg.LOGGER.warn(
-                    "[ScriptAction] spawn_npc no spawn definition for template {}",
-                    template.guid()
-                );
-
-            return spawnedHandle == null ? LuaValue.NIL : spawnedHandle.toLua();
+            return LuaValue.NIL;
         });
+
+        ScriptActions.register("spawn_npc_all", (context, args) -> spawnAll(context, args));
 
         ScriptActions.register("despawn_owned", (context, args) -> {
             if (context.level() == null)
@@ -76,6 +50,68 @@ public final class ScriptCoreActions {
 
             return LuaValue.valueOf(RegionSpawnService.get(context.level()).despawn(entity.guid()));
         });
+    }
+
+    private static ScriptHandle spawnOne(ScriptActionContext context, org.luaj.vm2.Varargs args) {
+        if (context.level() == null)
+            return null;
+
+        var template = ScriptHandle.from(args.arg(1), ScriptHandle.Kind.TEMPLATE);
+        var ownerHandle = ScriptHandle.from(args.arg(2), ScriptHandle.Kind.ENTITY);
+
+        if (template == null || ownerHandle == null) {
+            MineCrpg.LOGGER.warn(
+                "[ScriptAction] spawn_npc invalid template/owner action={} template={} owner={}",
+                args.arg(1),
+                args.arg(2)
+            );
+            return null;
+        }
+
+        var owner = ownerId(ownerHandle.guid().toString());
+        var service = RegionSpawnService.get(context.level());
+
+        for (var spawn : RegionSpawnRegistry.forDimension(context.level().dimension().location())) {
+            if (!template.guid().equals(spawn.rootTemplateGuid()))
+                continue;
+
+            var spawned = service.spawn(new SpawnRequest(spawn, owner, false)).orElse(null);
+
+            if (spawned != null)
+                return ScriptHandle.entity(spawned.entityId());
+        }
+
+        MineCrpg.LOGGER.warn("[ScriptAction] spawn_npc no spawn definition for template {}", template.guid());
+        return null;
+    }
+
+    private static LuaTable spawnAll(ScriptActionContext context, org.luaj.vm2.Varargs args) {
+        var result = new LuaTable();
+
+        if (context.level() == null)
+            return result;
+
+        var template = ScriptHandle.from(args.arg(1), ScriptHandle.Kind.TEMPLATE);
+        var ownerHandle = ScriptHandle.from(args.arg(2), ScriptHandle.Kind.ENTITY);
+
+        if (template == null || ownerHandle == null)
+            return result;
+
+        var owner = ownerId(ownerHandle.guid().toString());
+        var service = RegionSpawnService.get(context.level());
+        var index = 1;
+
+        for (var spawn : RegionSpawnRegistry.forDimension(context.level().dimension().location())) {
+            if (!template.guid().equals(spawn.rootTemplateGuid()))
+                continue;
+
+            var spawned = service.spawn(new SpawnRequest(spawn, owner, false)).orElse(null);
+
+            if (spawned != null)
+                result.set(index++, ScriptHandle.entity(spawned.entityId()).toLua());
+        }
+
+        return result;
     }
 
     private static ResourceLocation ownerId(String value) {

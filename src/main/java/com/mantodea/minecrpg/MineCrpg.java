@@ -40,6 +40,7 @@ import com.mantodea.minecrpg.engine.script.ScriptEntityRegistry;
 import com.mantodea.minecrpg.engine.script.ScriptCommand;
 import com.mantodea.minecrpg.engine.script.ScriptCoreActions;
 import com.mantodea.minecrpg.engine.script.ScriptHost;
+import com.mantodea.minecrpg.engine.npc.NpcEntity;
 import com.mantodea.minecrpg.engine.script.ScriptStateStore;
 import com.mantodea.minecrpg.engine.script.TriggerScripts;
 import com.mantodea.minecrpg.engine.time.WorldTimeControl;
@@ -99,6 +100,7 @@ public class MineCrpg {
         NeoForge.EVENT_BUS.addListener(CharacterDataSyncService::onPlayerRespawn);
         NeoForge.EVENT_BUS.addListener(MineCrpg::onServerStarted);
         NeoForge.EVENT_BUS.addListener(MineCrpg::onServerStopping);
+        NeoForge.EVENT_BUS.addListener(MineCrpg::onEntityLeaveLevel);
 
         NeoForge.EVENT_BUS.addListener(WorldTimeControl::onServerTick);
 
@@ -114,6 +116,13 @@ public class MineCrpg {
         NeoForge.EVENT_BUS.addListener(ScriptHost::onServerStopping);
         NeoForge.EVENT_BUS.addListener(LuaAiScriptHost::onServerStarting);
         NeoForge.EVENT_BUS.addListener(LuaAiScriptHost::onServerStopping);
+    }
+
+    private static void onEntityLeaveLevel(net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent event) {
+        if (event.getEntity() instanceof NpcEntity npc) {
+            ScriptEntityRegistry.unregister(npc.getUUID());
+            ScriptStateStore.unregister(npc.getUUID());
+        }
     }
 
     private static void onServerStarted(ServerStartedEvent event) {

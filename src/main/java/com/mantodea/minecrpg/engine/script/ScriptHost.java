@@ -22,7 +22,10 @@ import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 
 public final class ScriptHost {
-    private static final LinkedHashMap<UUID, LuaTable> GUID_SCRIPTS = new LinkedHashMap<>();
+    private record ScriptEntry(LuaTable table, String owner) {}
+
+    private static final LinkedHashMap<UUID, ScriptEntry> GUID_SCRIPTS = new LinkedHashMap<>();
+    private static int loadErrors;
 
     private ScriptHost() {}
 
@@ -35,11 +38,24 @@ public final class ScriptHost {
     }
 
     public static void reload(Path directory) {
-        clear();
+        var previous = new LinkedHashMap<UUID, ScriptEntry>();
+        for (var entry : GUID_SCRIPTS.entrySet()) {
+            if ("main".equals(entry.getValue().owner()))
+                previous.put(entry.getKey(), entry.getValue());
+        }
+
+        clearOwner("main");
+        loadErrors = 0;
         loadBundled();
 
         if (directory != null && Files.isDirectory(directory))
             loadDirectory(directory);
+
+        if (loadErrors > 0) {
+            clearOwner("main");
+            GUID_SCRIPTS.putAll(previous);
+            MineCrpg.LOGGER.warn("Script reload had {} error(s); keeping previous script set", loadErrors);
+        }
     }
 
     public static void reload() {
@@ -50,8 +66,13 @@ public final class ScriptHost {
         GUID_SCRIPTS.clear();
     }
 
+    public static void clearOwner(String owner) {
+        GUID_SCRIPTS.entrySet().removeIf(entry -> entry.getValue().owner().equals(owner));
+    }
+
     public static LuaTable getScript(UUID scriptGuid) {
-        return scriptGuid == null ? null : GUID_SCRIPTS.get(scriptGuid);
+        var entry = scriptGuid == null ? null : GUID_SCRIPTS.get(scriptGuid);
+        return entry == null ? null : entry.table();
     }
 
     public static java.util.Set<UUID> scriptGuids() {
@@ -63,8 +84,18 @@ public final class ScriptHost {
             GUID_SCRIPTS.remove(scriptGuid);
     }
 
+    public static void unregister(UUID scriptGuid, String owner) {
+        if (scriptGuid == null)
+            return;
+
+        var entry = GUID_SCRIPTS.get(scriptGuid);
+        if (entry != null && entry.owner().equals(owner))
+            GUID_SCRIPTS.remove(scriptGuid);
+    }
+
     public static void call(UUID scriptGuid, String hook, LuaValue... args) {
-        var script = GUID_SCRIPTS.get(scriptGuid);
+        var entry = GUID_SCRIPTS.get(scriptGuid);
+        var script = entry == null ? null : entry.table();
 
         if (script == null)
             return;
@@ -81,17 +112,34 @@ public final class ScriptHost {
         }
     }
 
-    public static void loadGuidSource(UUID scriptGuid, String source, String label) {
+    public static boolean loadGuidSource(UUID scriptGuid, String source, String label) {
+        return loadGuidSource(scriptGuid, source, label, "main");
+    }
+
+    public static boolean loadGuidSource(UUID scriptGuid, String source, String label, String owner) {
         if (scriptGuid == null)
-            return;
+            return false;
+
+        var existing = GUID_SCRIPTS.get(scriptGuid);
+        if (existing != null) {
+            loadErrors++;
+            MineCrpg.LOGGER.warn(
+                "Duplicate script GUID {}: {} (already owned by {})",
+                scriptGuid, label, existing.owner()
+            );
+            return false;
+        }
 
         try {
             var globals = sandbox();
             globals.load(source, label).call();
-            GUID_SCRIPTS.put(scriptGuid, globals);
+            GUID_SCRIPTS.put(scriptGuid, new ScriptEntry(globals, owner));
             MineCrpg.LOGGER.info("[Script] loaded {} from {}", scriptGuid, label);
+            return true;
         } catch (RuntimeException exception) {
+            loadErrors++;
             MineCrpg.LOGGER.error("Failed to load GUID script {} from {}", scriptGuid, label, exception);
+            return false;
         }
     }
 
@@ -121,9 +169,10 @@ public final class ScriptHost {
     private static void loadDirectory(Path directory) {
         var files = new ArrayList<Path>();
 
-        try (var stream = Files.list(directory)) {
-            stream.filter(path -> path.getFileName().toString().endsWith(".lua"))
-                .sorted(Comparator.comparing(path -> path.getFileName().toString()))
+        try (var stream = Files.walk(directory)) {
+            stream.filter(Files::isRegularFile)
+                .filter(path -> path.getFileName().toString().endsWith(".lua"))
+                .sorted(Comparator.comparing(Path::toString))
                 .forEach(files::add);
         } catch (IOException exception) {
             MineCrpg.LOGGER.error("Failed to list script directory {}", directory, exception);

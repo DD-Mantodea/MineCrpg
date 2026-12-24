@@ -17,7 +17,10 @@ public final class ScriptActions {
         if (name == null || name.isBlank() || action == null)
             throw new IllegalArgumentException("script action name and handler are required");
 
-        ACTIONS.put(name, action);
+        var previous = ACTIONS.putIfAbsent(name, action);
+
+        if (previous != null)
+            throw new IllegalArgumentException("script action already registered: " + name);
     }
 
     public static LuaValue invoke(String name, ScriptActionContext context, Varargs args) {
