@@ -7,18 +7,38 @@ import java.util.Objects;
 import java.util.Map;
 
 public final class StatusTracker {
+    public interface Listener {
+        void onAdded(String statusId, StatusState state);
+
+        void onRemoved(String statusId, StatusState state);
+
+        void onExpired(String statusId, StatusState state);
+    }
+
     private final HashMap<String, StatusState> statuses = new HashMap<>();
+
+    private Listener listener;
+
+    public void setListener(Listener listener) {
+        this.listener = listener;
+    }
 
     public void put(StatusState state) {
         Objects.requireNonNull(state, "state cannot be null");
 
         statuses.put(state.id(), state);
+
+        if (listener != null)
+            listener.onAdded(state.id(), state);
     }
 
     public void remove(String id) {
         Objects.requireNonNull(id, "id cannot be null");
 
-        statuses.remove(id);
+        var removed = statuses.remove(id);
+
+        if (removed != null && listener != null)
+            listener.onRemoved(id, removed);
     }
 
     public boolean has(String id) {
@@ -52,6 +72,9 @@ public final class StatusTracker {
 
             if (state.remainingRounds() <= 1) {
                 iterator.remove();
+
+                if (listener != null)
+                    listener.onExpired(state.id(), state);
             } else {
                 entry.setValue(new StatusState(
                     state.id(),
@@ -64,7 +87,19 @@ public final class StatusTracker {
     }
 
     public void rest() {
-        statuses.values().removeIf(state -> state.duration() == StatusDuration.UNTIL_REST);
+        var iterator = statuses.entrySet().iterator();
+
+        while (iterator.hasNext()) {
+            var entry = iterator.next();
+
+            if (entry.getValue().duration() != StatusDuration.UNTIL_REST)
+                continue;
+
+            iterator.remove();
+
+            if (listener != null)
+                listener.onRemoved(entry.getKey(), entry.getValue());
+        }
     }
 
     public int size() {

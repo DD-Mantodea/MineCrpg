@@ -1,6 +1,8 @@
 package com.mantodea.minecrpg.client;
 
-import com.mantodea.minecrpg.client.input.NavigationKeyMappings;
+import com.mantodea.minecrpg.client.debug.ClientDebugConfig;
+import com.mantodea.minecrpg.client.debug.ClientDebugState;
+import com.mantodea.minecrpg.client.input.DebugWindowKeyMappings;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -75,8 +77,10 @@ public final class ClientWorldHandler {
         if (minecraft.screen == null) {
             ensureMouseCursorVisible();
 
-            while (NavigationKeyMappings.TOGGLE_NAVMESH.consumeClick())
-                runtime.toggleNavMesh();
+            while (DebugWindowKeyMappings.TOGGLE_DEBUG_WINDOW.consumeClick()) {
+                ClientDebugState.windowOpen = !ClientDebugState.windowOpen;
+                ClientDebugConfig.save();
+            }
         }
 
         if (currentLevel == null) {

@@ -49,7 +49,14 @@ public final class MouseTargetRenderer {
         var bufferSource = minecraft.renderBuffers().bufferSource();
         var consumer = bufferSource.getBuffer(RenderType.lines());
 
-        handler.getGroundTarget(minecraft.level).ifPresent(position -> renderGroundRing(consumer, poseStack, position, new Color(245, 245, 245, 210)));
+        if (handler.getCurrentInteractable(minecraft.level).isEmpty()) {
+            handler.getGroundTarget(minecraft.level).ifPresent(position -> renderGroundRing(
+                consumer,
+                poseStack,
+                position,
+                new Color(245, 245, 245, 210)
+            ));
+        }
 
         bufferSource.endBatch(RenderType.lines());
 

@@ -1,5 +1,6 @@
 package com.mantodea.minecrpg.engine.ai.combat;
 
+import com.mantodea.minecrpg.engine.content.ContentCatalog;
 import com.mantodea.minecrpg.engine.npc.NpcEntity;
 
 public final class NpcCombatAi {
@@ -22,6 +23,13 @@ public final class NpcCombatAi {
     }
 
     public NpcCombatProfile profile() {
+        if (profile == null && npc.getRootTemplateGuid() != null) {
+            var template = ContentCatalog.template(npc.getRootTemplateGuid()).orElse(null);
+
+            if (template != null && template.scriptGuid() != null)
+                profile = NpcCombatAiRegistry.get(template.scriptGuid());
+        }
+
         return profile;
     }
 
@@ -33,7 +41,7 @@ public final class NpcCombatAi {
     }
 
     public void beginTurn(NpcCombatContext context) {
-        if (profile == null) {
+        if (profile() == null) {
             turnDone = true;
             return;
         }
@@ -47,7 +55,7 @@ public final class NpcCombatAi {
     }
 
     public void tick(NpcCombatContext context) {
-        if (!active || turnDone || profile == null)
+        if (!active || turnDone || profile() == null)
             return;
 
         if (activeModule == null) {
@@ -91,7 +99,7 @@ public final class NpcCombatAi {
     private NpcCombatModule selectModule(NpcCombatContext context) {
         NpcCombatModule selected = null;
 
-        for (var factory : profile.modules()) {
+        for (var factory : profile().modules()) {
             var candidate = factory.get();
 
             if (candidate == null || !candidate.canStart(context))
@@ -113,7 +121,8 @@ public final class NpcCombatAi {
     }
 
     public String debugState() {
-        var profileText = profile == null ? "none" : profile.id().toString();
+        var current = profile();
+        var profileText = current == null ? "none" : current.id().toString();
         var moduleText = activeModule == null ? "none" : activeModule.debugName();
 
         return "combatProfile=" + profileText

@@ -4,6 +4,7 @@ import org.lwjgl.glfw.GLFW;
 
 import com.mantodea.minecrpg.camera.CameraMode;
 import com.mantodea.minecrpg.camera.CameraSystem;
+import com.mantodea.minecrpg.client.debug.ImGuiClient;
 import com.mantodea.minecrpg.client.ui.hud.HudInteraction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
@@ -158,7 +159,7 @@ public final class CameraInputHandler {
 
     @SubscribeEvent
     public void onMouseScroll(InputEvent.MouseScrollingEvent event) {
-        if (!cameraSystem.hasWorld())
+        if (ImGuiClient.isMouseCaptured() || !cameraSystem.hasWorld())
             return;
 
         if (Minecraft.getInstance().screen != null)
@@ -183,6 +184,9 @@ public final class CameraInputHandler {
 
     @SubscribeEvent
     public void onMouseButton(InputEvent.MouseButton.Pre event) {
+        if (ImGuiClient.isMouseCaptured())
+            return;
+
         if (event.getButton() != GLFW.GLFW_MOUSE_BUTTON_MIDDLE)
             return;
 

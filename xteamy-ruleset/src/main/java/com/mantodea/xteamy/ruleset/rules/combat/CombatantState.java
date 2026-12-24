@@ -4,6 +4,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.IntConsumer;
 import java.util.random.RandomGenerator;
 
 import com.mantodea.minecrpg.engine.action.ActionResource;
@@ -40,6 +41,10 @@ public final class CombatantState extends TurnParticipantState {
     private boolean dead;
 
     private int failedDyingChecks;
+
+    private IntConsumer damageListener = amount -> {};
+
+    private Runnable deathListener = () -> {};
 
     public CombatantState(
         String id,
@@ -115,6 +120,14 @@ public final class CombatantState extends TurnParticipantState {
         return statuses;
     }
 
+    public void setDamageListener(IntConsumer listener) {
+        damageListener = listener == null ? amount -> {} : listener;
+    }
+
+    public void setDeathListener(Runnable listener) {
+        deathListener = listener == null ? () -> {} : listener;
+    }
+
     public Map<ResourceLocation, ActionResource> resources() {
         return Collections.unmodifiableMap(resources);
     }
@@ -174,6 +187,7 @@ public final class CombatantState extends TurnParticipantState {
             return;
 
         hp = Math.max(0, hp - amount);
+        damageListener.accept(amount);
 
         if (hp == 0)
             markDying();
@@ -200,6 +214,9 @@ public final class CombatantState extends TurnParticipantState {
     }
 
     public void markDead() {
+        if (dead)
+            return;
+
         hp = 0;
 
         dead = true;
@@ -207,6 +224,7 @@ public final class CombatantState extends TurnParticipantState {
         dying = false;
 
         unconscious = false;
+        deathListener.run();
     }
 
     public void revive(int hp) {

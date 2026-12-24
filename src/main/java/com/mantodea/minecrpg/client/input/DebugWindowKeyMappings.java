@@ -13,19 +13,19 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 
 @EventBusSubscriber(modid = MineCrpg.MODID, value = Dist.CLIENT)
-public final class NavigationKeyMappings {
-    public static final KeyMapping TOGGLE_NAVMESH = new KeyMapping(
-        "key.minecrpg.toggle_navmesh",
+public final class DebugWindowKeyMappings {
+    public static final KeyMapping TOGGLE_DEBUG_WINDOW = new KeyMapping(
+        "key.minecrpg.toggle_debug_window",
         KeyConflictContext.IN_GAME,
         InputConstants.Type.KEYSYM,
-        GLFW.GLFW_KEY_N,
+        GLFW.GLFW_KEY_J,
         KeyMapping.CATEGORY_MISC
     );
 
     @SubscribeEvent
     public static void register(RegisterKeyMappingsEvent event) {
-        event.register(TOGGLE_NAVMESH);
+        event.register(TOGGLE_DEBUG_WINDOW);
     }
 
-    private NavigationKeyMappings() {}
+    private DebugWindowKeyMappings() {}
 }

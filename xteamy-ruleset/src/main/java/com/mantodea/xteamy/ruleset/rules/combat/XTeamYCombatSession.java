@@ -11,6 +11,8 @@ import java.util.random.RandomGenerator;
 import com.mantodea.minecrpg.engine.action.ActionContext;
 import com.mantodea.minecrpg.engine.action.ActionHandler;
 import com.mantodea.minecrpg.engine.combat.CombatSession;
+import com.mantodea.minecrpg.engine.event.RuleEvents;
+import com.mantodea.minecrpg.engine.status.StatusTracker;
 import com.mantodea.minecrpg.engine.turn.TurnGroup;
 import com.mantodea.minecrpg.engine.turn.TurnGroupMode;
 import com.mantodea.xteamy.ruleset.rules.action.ActionRuntime;
@@ -38,6 +40,31 @@ public final class XTeamYCombatSession extends CombatSession<CombatantState> {
         this.random = random;
         this.specialEndCondition = Objects.requireNonNull(specialEndCondition, "specialEndCondition cannot be null");
         this.rebuildGroupsEachRound = true;
+
+        for (var participant : participants) {
+            participant.setDamageListener(amount -> events().post(
+                new RuleEvents.DamageApplied(participant.id(), amount)
+            ));
+            participant.setDeathListener(() -> events().post(
+                new RuleEvents.EntityDied(participant.id())
+            ));
+            participant.statuses().setListener(new StatusTracker.Listener() {
+                @Override
+                public void onAdded(String statusId, com.mantodea.minecrpg.engine.status.StatusState state) {
+                    events().post(new RuleEvents.StatusAdded(participant.id(), statusId));
+                }
+
+                @Override
+                public void onRemoved(String statusId, com.mantodea.minecrpg.engine.status.StatusState state) {
+                    events().post(new RuleEvents.StatusRemoved(participant.id(), statusId));
+                }
+
+                @Override
+                public void onExpired(String statusId, com.mantodea.minecrpg.engine.status.StatusState state) {
+                    events().post(new RuleEvents.StatusExpired(participant.id(), statusId));
+                }
+            });
+        }
     }
 
     private static ArrayList<CombatantState> sortedParticipants(
@@ -191,6 +218,15 @@ public final class XTeamYCombatSession extends CombatSession<CombatantState> {
         if (!canActNow(actor))
             return XTeamYActionResult.failed("Actor cannot act now");
 
+        var started = events().post(new RuleEvents.ActionStarted(
+            context.actorId(),
+            action.id(),
+            context.targetId()
+        ));
+
+        if (started.isCanceled())
+            return XTeamYActionResult.failed("Action cancelled by rule event");
+
         var result = ActionRuntime.execute(
             action,
             resolved.majorCost(),
@@ -202,8 +238,26 @@ public final class XTeamYCombatSession extends CombatSession<CombatantState> {
             context
         );
 
-        if (result.success())
+        if (result.success()) {
+            if (result.hit())
+                events().post(new RuleEvents.AttackHit(context.actorId(), action.id(), context.targetId()));
+            else
+                events().post(new RuleEvents.AttackMiss(context.actorId(), action.id(), context.targetId()));
+
+            events().post(new RuleEvents.ActionCompleted(
+                context.actorId(),
+                action.id(),
+                context.targetId()
+            ));
             refreshEndCondition();
+        } else {
+            events().post(new RuleEvents.ActionFailed(
+                context.actorId(),
+                action.id(),
+                context.targetId(),
+                result.message()
+            ));
+        }
 
         return result;
     }

@@ -2,6 +2,8 @@ package com.mantodea.minecrpg.client.input;
 
 import org.lwjgl.glfw.GLFW;
 
+import com.mantodea.minecrpg.MineCrpg;
+
 import net.minecraft.client.Minecraft;
 
 
@@ -21,11 +23,25 @@ public final class CursorShapeController {
 
     private static long crosshairCursor;
 
+    private static HoverCursor lastRequested;
+
     public static void setHand(boolean hand) {
         set(hand ? HoverCursor.HAND : HoverCursor.DEFAULT);
     }
 
     public static void set(HoverCursor cursor) {
+        var normalized = cursor == null ? HoverCursor.DEFAULT : cursor;
+
+        if (normalized != lastRequested) {
+            lastRequested = normalized;
+            var window = Minecraft.getInstance().getWindow().getWindow();
+            MineCrpg.LOGGER.info(
+                "[CursorDebug] request={} cursorMode={}",
+                normalized,
+                GLFW.glfwGetInputMode(window, GLFW.GLFW_CURSOR)
+            );
+        }
+
         var window = Minecraft.getInstance().getWindow().getWindow();
 
         if (handCursor == 0)
@@ -47,10 +63,22 @@ public final class CursorShapeController {
             case DEFAULT -> arrowCursor;
         };
 
-        if (desired == 0 || desired == activeCursor)
+        if (desired == 0) {
+            MineCrpg.LOGGER.warn("[CursorDebug] failed to create cursor for {}", normalized);
+            return;
+        }
+
+        if (desired == activeCursor)
             return;
 
+        var previous = activeCursor;
         GLFW.glfwSetCursor(window, desired);
         activeCursor = desired;
+        MineCrpg.LOGGER.info(
+            "[CursorDebug] applied={} previous={} cursorMode={}",
+            normalized,
+            previous == 0 ? "none" : "other",
+            GLFW.glfwGetInputMode(window, GLFW.GLFW_CURSOR)
+        );
     }
 }

@@ -2,6 +2,8 @@ package com.mantodea.minecrpg.client;
 
 import com.mantodea.minecrpg.MineCrpg;
 import com.mantodea.minecrpg.client.animation.ClientAnimationDispatcher;
+import com.mantodea.minecrpg.client.debug.ClientDebugConfig;
+import com.mantodea.minecrpg.client.debug.ImGuiClient;
 import com.mantodea.minecrpg.client.render.NpcEntityRenderer;
 import com.mantodea.minecrpg.client.ui.character.PlayerPreviewElement;
 import com.mantodea.minecrpg.client.ui.hud.HudHoverOverlay;
@@ -28,6 +30,7 @@ public final class MineCrpgClient {
     private static ClientRuntime runtime;
 
     public MineCrpgClient(ModContainer container, IEventBus modEventBus) {
+        ClientDebugConfig.load();
         runtime = new ClientRuntime();
 
         modEventBus.addListener(MineCrpgClient::registerRenderers);
@@ -47,6 +50,10 @@ public final class MineCrpgClient {
 
 
         NeoForge.EVENT_BUS.addListener(ClientAnimationDispatcher::onClientTick);
+        NeoForge.EVENT_BUS.addListener(ImGuiClient::onRenderGui);
+        NeoForge.EVENT_BUS.addListener(ImGuiClient::onMouseButton);
+        NeoForge.EVENT_BUS.addListener(ImGuiClient::onMouseScroll);
+        NeoForge.EVENT_BUS.addListener(ImGuiClient::onInteractionKey);
 
         NeoForge.EVENT_BUS.addListener(PlayerPreviewElement::onRenderNameTag);
 

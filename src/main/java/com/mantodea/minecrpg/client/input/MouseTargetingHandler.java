@@ -3,6 +3,7 @@ package com.mantodea.minecrpg.client.input;
 import java.util.Optional;
 import org.lwjgl.glfw.GLFW;
 import com.mantodea.minecrpg.camera.CameraSystem;
+import com.mantodea.minecrpg.client.debug.ImGuiClient;
 import com.mantodea.minecrpg.client.navigation.BlockTargetProjector;
 import com.mantodea.minecrpg.client.navigation.TurnMovementRules;
 import com.mantodea.minecrpg.client.navigation.ClientPathfindingHandler;
@@ -57,6 +58,8 @@ public final class MouseTargetingHandler {
     private BlockHitResult clickedTarget;
 
     private InteractableTarget currentInteractable;
+
+    private String lastCursorDebug = "";
 
     public MouseTargetingHandler(
         CameraSystem cameraSystem,
@@ -155,7 +158,22 @@ public final class MouseTargetingHandler {
 
         var level = minecraft.level;
 
+        if (ImGuiClient.isMouseCaptured()) {
+            debugCursor("imgui_captured");
+            lastPreviewKey = "";
+            pathfindingHandler.clearPreview();
+            targetLevel = level;
+            currentTarget = null;
+            currentInteractable = null;
+            rayStart = null;
+            rayEnd = null;
+            CursorShapeController.setHand(false);
+            return;
+        }
+
         if (level == null || minecraft.player == null || minecraft.screen != null) {
+            debugCursor("early_world level=" + (level != null) + " player=" + (minecraft.player != null)
+                + " screen=" + (minecraft.screen != null));
             lastPreviewKey = "";
             pathfindingHandler.clearPreview();
             targetLevel = null;
@@ -168,6 +186,7 @@ public final class MouseTargetingHandler {
         }
 
         if (HudInteraction.isMouseOverHud()) {
+            debugCursor("hud_over");
             lastPreviewKey = "";
             pathfindingHandler.clearPreview();
             targetLevel = level;
@@ -186,6 +205,7 @@ public final class MouseTargetingHandler {
         var window = minecraft.getWindow().getWindow();
 
         if (GLFW.glfwGetInputMode(window, GLFW.GLFW_CURSOR) == GLFW.GLFW_CURSOR_DISABLED) {
+            debugCursor("cursor_disabled");
             targetLevel = level;
             currentTarget = null;
             rayStart = null;
@@ -198,6 +218,7 @@ public final class MouseTargetingHandler {
         var camera = minecraft.gameRenderer.getMainCamera();
 
         if (!camera.isInitialized()) {
+            debugCursor("camera_not_initialized");
             targetLevel = level;
             currentTarget = null;
             rayStart = null;
@@ -212,6 +233,7 @@ public final class MouseTargetingHandler {
         var height = minecraftWindow.getHeight();
 
         if (width <= 0 || height <= 0) {
+            debugCursor("invalid_viewport " + width + "x" + height);
             targetLevel = level;
             currentTarget = null;
             rayStart = null;
@@ -224,6 +246,7 @@ public final class MouseTargetingHandler {
         var mouseY = minecraft.mouseHandler.ypos();
 
         if (mouseX < 0 || mouseX > width || mouseY < 0 || mouseY > height) {
+            debugCursor("mouse_outside " + mouseX + "," + mouseY + " viewport=" + width + "x" + height);
             targetLevel = level;
             currentTarget = null;
             rayStart = null;
@@ -269,6 +292,15 @@ public final class MouseTargetingHandler {
         updateInteractable(minecraft, level);
         updateTargetMode(minecraft, level);
         CursorShapeController.setHand(currentInteractable != null);
+        debugCursor("resolved interactable=" + (currentInteractable == null ? "none" : currentInteractable.id()));
+    }
+
+    private void debugCursor(String state) {
+        if (state.equals(lastCursorDebug))
+            return;
+
+        lastCursorDebug = state;
+        MineCrpg.LOGGER.info("[CursorDebug] {}", state);
     }
 
     private static String previewKey(String prefix, Vec3 target) {
@@ -393,7 +425,7 @@ public final class MouseTargetingHandler {
         if (minecraft.level == null || minecraft.player == null || minecraft.screen != null)
             return;
 
-        if (HudInteraction.isMouseOverHud())
+        if (ImGuiClient.isMouseCaptured() || HudInteraction.isMouseOverHud())
             return;
 
         if (!session.isActive())

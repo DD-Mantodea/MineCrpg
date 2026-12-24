@@ -1,5 +1,7 @@
 package com.mantodea.minecrpg.engine.npc;
 
+import java.util.UUID;
+
 import com.mantodea.minecrpg.common.Localization;
 import com.mantodea.minecrpg.engine.ai.NpcAiRegistry;
 import com.mantodea.minecrpg.engine.ai.NpcAiScheduler;
@@ -20,9 +22,9 @@ import net.minecraft.world.level.Level;
 public final class NpcEntity extends PathfinderMob {
     private ResourceLocation npcTypeId;
 
-    private NpcMind aiMind;
+    private UUID rootTemplateGuid;
 
-    private NpcCombatAi combatAi;
+    private NpcMind aiMind;
 
     public NpcEntity(EntityType<? extends NpcEntity> entityType, Level level) {
         super(entityType, level);
@@ -30,6 +32,14 @@ public final class NpcEntity extends PathfinderMob {
 
     public ResourceLocation getNpcTypeId() {
         return npcTypeId;
+    }
+
+    public UUID getRootTemplateGuid() {
+        return rootTemplateGuid;
+    }
+
+    public void setRootTemplateGuid(UUID rootTemplateGuid) {
+        this.rootTemplateGuid = rootTemplateGuid;
     }
 
     public NpcType getNpcType() {
@@ -41,7 +51,6 @@ public final class NpcEntity extends PathfinderMob {
         if (id != null) {
             this.npcTypeId = id;
             this.aiMind = null;
-            this.combatAi = null;
         }
     }
 
@@ -49,7 +58,6 @@ public final class NpcEntity extends PathfinderMob {
         if (npcType != null) {
             this.npcTypeId = npcType.id();
             this.aiMind = null;
-            this.combatAi = null;
         }
     }
 
@@ -64,10 +72,7 @@ public final class NpcEntity extends PathfinderMob {
     }
 
     public NpcCombatAi getCombatAi() {
-        if (combatAi == null)
-            combatAi = new NpcCombatAi(this);
-
-        return combatAi;
+        return getAiMind().getCombatAi();
     }
 
     public String combatDisplayName(boolean dying) {
@@ -83,6 +88,9 @@ public final class NpcEntity extends PathfinderMob {
         if (npcTypeId != null)
             tag.putString("NpcType", npcTypeId.toString());
 
+        if (rootTemplateGuid != null)
+            tag.putString("RootTemplateGuid", rootTemplateGuid.toString());
+
         LuaAiStateStore.write(getUUID(), tag);
     }
 
@@ -95,6 +103,14 @@ public final class NpcEntity extends PathfinderMob {
 
             if (id != null)
                 npcTypeId = id;
+        }
+
+        if (tag.contains("RootTemplateGuid")) {
+            try {
+                rootTemplateGuid = UUID.fromString(tag.getString("RootTemplateGuid"));
+            } catch (IllegalArgumentException exception) {
+                rootTemplateGuid = null;
+            }
         }
 
         LuaAiStateStore.read(getUUID(), tag);

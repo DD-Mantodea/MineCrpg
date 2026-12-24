@@ -14,6 +14,8 @@ import com.mantodea.minecrpg.engine.ai.combat.script.LuaAiScriptHost;
 import com.mantodea.minecrpg.engine.ai.combat.script.LuaAiStateStore;
 import com.mantodea.minecrpg.engine.attribute.AttributeRegistry;
 import com.mantodea.minecrpg.engine.combat.CombatTurnService;
+import com.mantodea.minecrpg.engine.content.ContentCatalog;
+import com.mantodea.minecrpg.engine.content.ContentRuntime;
 import com.mantodea.minecrpg.engine.characterdata.CharacterDataSyncNetwork;
 import com.mantodea.minecrpg.engine.characterdata.CharacterDataSyncService;
 import com.mantodea.minecrpg.inventory.InventoryLoginSync;
@@ -22,9 +24,20 @@ import com.mantodea.minecrpg.engine.attribute.AttributeModifiers;
 import com.mantodea.minecrpg.engine.derived.DerivedStatAccess;
 import com.mantodea.minecrpg.engine.turn.TurnModeService;
 import com.mantodea.minecrpg.inventory.server.ServerManagedInventoryStore;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import com.mantodea.minecrpg.engine.npc.NpcEntities;
 import com.mantodea.minecrpg.engine.npc.NpcTypes;
+import com.mantodea.minecrpg.engine.region.RegionRegistry;
+import com.mantodea.minecrpg.engine.region.RegionSpawnAttachments;
+import com.mantodea.minecrpg.engine.region.RegionSpawnRegistry;
+import com.mantodea.minecrpg.engine.region.RegionSpawnService;
+import com.mantodea.minecrpg.engine.region.RegionTestCommand;
+import com.mantodea.minecrpg.engine.region.RegionTriggerAttachments;
+import com.mantodea.minecrpg.engine.region.RegionTriggerRegistry;
+import com.mantodea.minecrpg.engine.region.RegionTriggerService;
+import com.mantodea.minecrpg.engine.script.ScriptHost;
+import com.mantodea.minecrpg.engine.script.TriggerScripts;
 import com.mantodea.minecrpg.engine.time.WorldTimeControl;
 import com.mantodea.minecrpg.interaction.block.BlockInteractions;
 import com.mantodea.minecrpg.inventory.network.ManagedInventoryNetwork;
@@ -53,6 +66,8 @@ public class MineCrpg {
 
         NpcEntities.register(modEventBus);
         NpcTypes.register(modEventBus);
+        RegionTriggerAttachments.register(modEventBus);
+        RegionSpawnAttachments.register(modEventBus);
         CombatTurnService.register();
         NpcAiTestProfiles.register();
 
@@ -78,15 +93,28 @@ public class MineCrpg {
         NeoForge.EVENT_BUS.addListener(CharacterDataSyncService::onStartTracking);
         NeoForge.EVENT_BUS.addListener(CharacterDataSyncService::onPlayerClone);
         NeoForge.EVENT_BUS.addListener(CharacterDataSyncService::onPlayerRespawn);
+        NeoForge.EVENT_BUS.addListener(MineCrpg::onServerStarted);
         NeoForge.EVENT_BUS.addListener(MineCrpg::onServerStopping);
 
         NeoForge.EVENT_BUS.addListener(WorldTimeControl::onServerTick);
 
         NeoForge.EVENT_BUS.addListener(ServerDelayedTasks::onServerTick);
+        NeoForge.EVENT_BUS.addListener(RegionTriggerService::onServerTick);
+        NeoForge.EVENT_BUS.addListener(RegionTestCommand::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(NpcAiCommand::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(NpcCombatAiDriver::onServerTick);
+        NeoForge.EVENT_BUS.addListener(ContentCatalog::onServerStarting);
+        NeoForge.EVENT_BUS.addListener(ScriptHost::onServerStarting);
+        NeoForge.EVENT_BUS.addListener(ScriptHost::onServerStopping);
         NeoForge.EVENT_BUS.addListener(LuaAiScriptHost::onServerStarting);
         NeoForge.EVENT_BUS.addListener(LuaAiScriptHost::onServerStopping);
+    }
+
+    private static void onServerStarted(ServerStartedEvent event) {
+        ContentRuntime.load(event.getServer());
+
+        for (var level : event.getServer().getAllLevels())
+            TriggerScripts.install(level);
     }
 
     private static void onServerStopping(ServerStoppingEvent event) {
@@ -96,6 +124,13 @@ public class MineCrpg {
         WorldTimeControl.clearAll();
         ServerManagedInventoryStore.clear();
         ServerDelayedTasks.clearAll();
+        TriggerScripts.clear();
+        RegionTriggerService.clearAll();
+        RegionSpawnService.clearAll();
+        RegionSpawnRegistry.clear();
+        RegionTriggerRegistry.clear();
+        RegionRegistry.clear();
+        ContentCatalog.clear();
         LuaAiStateStore.clearAll();
     }
 }

@@ -1,76 +1,208 @@
 package com.mantodea.minecrpg.engine.content;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
-import java.util.Objects;
+import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import com.mantodea.minecrpg.MineCrpg;
 
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.event.server.ServerStartingEvent;
 
 public final class ContentCatalog {
-    private final HashMap<ResourceLocation, ContentType<?>> types = new HashMap<>();
+    private static final Gson GSON = new Gson();
+    private static final HashMap<UUID, RootTemplate> TEMPLATES = new HashMap<>();
+    private static final HashMap<UUID, Placement> PLACEMENTS = new HashMap<>();
 
-    private final HashMap<ResourceLocation, ContentRegistry<?>> registries = new HashMap<>();
+    private ContentCatalog() {}
 
-    public <T> void registerType(ContentType<T> type) {
-        Objects.requireNonNull(type, "type cannot be null");
-
-        if (types.containsKey(type.id()))
-            throw new IllegalArgumentException("Duplicate content type: " + type.id());
-
-        types.put(type.id(), type);
-
-        registries.put(type.id(), new ContentRegistry<T>());
+    public static void onServerStarting(ServerStartingEvent event) {
+        reload(FMLPaths.CONFIGDIR.get().resolve("minecrpg/content"));
     }
 
-    public <T> ContentRegistry<T> registry(ContentType<T> type) {
-        return registryFor(type);
+    public static void reload(Path directory) {
+        clear();
+        loadBundled();
+
+        if (directory != null && Files.isDirectory(directory))
+            loadDirectory(directory);
     }
 
-    public <T> Optional<T> get(ContentType<T> type, ResourceLocation id) {
-        return registryFor(type).get(id);
+    public static void clear() {
+        TEMPLATES.clear();
+        PLACEMENTS.clear();
     }
 
-    public <T> T require(ContentType<T> type, ResourceLocation id) {
-        return registryFor(type).getOrThrow(id);
+    public static void registerTemplate(RootTemplate template) {
+        if (template == null)
+            return;
+
+        TEMPLATES.put(template.guid(), template);
     }
 
-    public <T> boolean contains(ContentType<T> type, ResourceLocation id) {
-        return registryFor(type).contains(id);
+    public static Optional<RootTemplate> template(UUID guid) {
+        return Optional.ofNullable(guid == null ? null : TEMPLATES.get(guid));
     }
 
-    public <T> ContentRegistry<T> load(Path dataRoot, ContentType<T> type) throws IOException {
-        registryFor(type);
-
-        var loaded = new JsonContentLoader<T>(type.parser()).load(dataRoot, type.directory());
-
-        registries.put(type.id(), loaded);
-
-        return loaded;
+    public static Optional<Placement> placement(UUID entityGuid) {
+        return Optional.ofNullable(entityGuid == null ? null : PLACEMENTS.get(entityGuid));
     }
 
-    public void loadAll(Path dataRoot) throws IOException {
-        for (var type : new ArrayList<>(types.values()))
-            loadTyped(dataRoot, type);
+    public static List<RootTemplate> templates() {
+        return List.copyOf(TEMPLATES.values());
     }
 
-    private <T> void loadTyped(Path dataRoot, ContentType<T> type) throws IOException {
-        load(dataRoot, type);
+    public static List<Placement> placements() {
+        return List.copyOf(PLACEMENTS.values());
     }
 
-    @SuppressWarnings("unchecked")
-    private <T> ContentRegistry<T> registryFor(ContentType<T> type) {
-        Objects.requireNonNull(type, "type cannot be null");
+    public static List<Placement> placementsForDimension(ResourceLocation dimension) {
+        var result = new ArrayList<Placement>();
 
-        if (types.get(type.id()) != type)
-            throw new IllegalArgumentException("Content type is not registered: " + type.id());
+        for (var placement : PLACEMENTS.values()) {
+            if (placement.dimension().equals(dimension))
+                result.add(placement);
+        }
 
-        return (ContentRegistry<T>) registries.get(type.id());
+        return result;
     }
 
-    public int typeCount() {
-        return types.size();
+    public static boolean loadSource(String source, String label) {
+        try {
+            var root = GSON.fromJson(source, JsonObject.class);
+
+            if (root == null)
+                return false;
+
+            var templateArray = root.getAsJsonArray("templates");
+
+            if (templateArray != null) {
+                for (var element : templateArray) {
+                    var json = element.getAsJsonObject();
+                    var guid = uuid(json, "guid");
+                    var type = ResourceLocation.tryParse(string(json, "type"));
+                    var scriptGuid = json.has("scriptGuid") ? uuid(json, "scriptGuid") : null;
+                    var data = json.has("data") && json.get("data").isJsonObject()
+                        ? json.getAsJsonObject("data")
+                        : new JsonObject();
+
+                    if (guid == null || type == null) {
+                        MineCrpg.LOGGER.warn("Invalid root template in {}", label);
+                        continue;
+                    }
+
+                    if (TEMPLATES.putIfAbsent(guid, new RootTemplate(guid, type, scriptGuid, data)) != null)
+                        MineCrpg.LOGGER.warn("Duplicate root template GUID {} in {}", guid, label);
+                }
+            }
+
+            var placementArray = root.getAsJsonArray("placements");
+
+            if (placementArray != null) {
+                for (var element : placementArray) {
+                    var json = element.getAsJsonObject();
+                    var entityGuid = uuid(json, "entityGuid");
+                    var templateGuid = uuid(json, "rootTemplateGuid");
+                    var dimension = ResourceLocation.tryParse(string(json, "dimension"));
+                    var regionGuid = json.has("regionGuid") ? uuid(json, "regionGuid") : null;
+
+                    if (entityGuid == null || templateGuid == null || dimension == null || !TEMPLATES.containsKey(templateGuid)) {
+                        MineCrpg.LOGGER.warn("Invalid placement in {}", label);
+                        continue;
+                    }
+
+                    var placement = new Placement(
+                        entityGuid,
+                        templateGuid,
+                        dimension,
+                        new Vec3(
+                            json.get("x").getAsDouble(),
+                            json.get("y").getAsDouble(),
+                            json.get("z").getAsDouble()
+                        ),
+                        json.has("yaw") ? json.get("yaw").getAsFloat() : 0.0F,
+                        regionGuid
+                    );
+
+                    if (PLACEMENTS.putIfAbsent(entityGuid, placement) != null)
+                        MineCrpg.LOGGER.warn("Duplicate placement GUID {} in {}", entityGuid, label);
+                }
+            }
+
+            return true;
+        } catch (RuntimeException exception) {
+            MineCrpg.LOGGER.error("Failed to load content {}", label, exception);
+            return false;
+        }
+    }
+
+    private static void loadBundled() {
+        for (var modFileInfo : ModList.get().getModFiles()) {
+            var modFile = modFileInfo.getFile();
+
+            if (modFile == null)
+                continue;
+
+            for (var modInfo : modFile.getModInfos()) {
+                var namespace = modInfo.getModId();
+                Path directory;
+
+                try {
+                    directory = modFile.findResource("data", namespace, "content");
+                } catch (RuntimeException exception) {
+                    continue;
+                }
+
+                if (directory != null && Files.isDirectory(directory))
+                    loadDirectory(directory);
+            }
+        }
+    }
+
+    private static void loadDirectory(Path directory) {
+        var files = new ArrayList<Path>();
+
+        try (var stream = Files.list(directory)) {
+            stream.filter(path -> path.getFileName().toString().endsWith(".json"))
+                .sorted(Comparator.comparing(path -> path.getFileName().toString()))
+                .forEach(files::add);
+        } catch (IOException exception) {
+            MineCrpg.LOGGER.error("Failed to list content directory {}", directory, exception);
+            return;
+        }
+
+        for (var file : files) {
+            try {
+                loadSource(Files.readString(file), file.toString());
+            } catch (IOException | RuntimeException exception) {
+                MineCrpg.LOGGER.error("Failed to load content {}", file, exception);
+            }
+        }
+    }
+
+    private static String string(JsonObject json, String key) {
+        return json.has(key) ? json.get(key).getAsString() : "";
+    }
+
+    private static UUID uuid(JsonObject json, String key) {
+        if (!json.has(key))
+            return null;
+
+        try {
+            return UUID.fromString(json.get(key).getAsString());
+        } catch (IllegalArgumentException exception) {
+            return null;
+        }
     }
 }

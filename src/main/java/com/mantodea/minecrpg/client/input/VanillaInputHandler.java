@@ -1,6 +1,7 @@
 package com.mantodea.minecrpg.client.input;
 
 import org.lwjgl.glfw.GLFW;
+import com.mantodea.minecrpg.client.debug.ImGuiClient;
 import com.mantodea.minecrpg.client.session.ClientSessionState;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -48,6 +49,9 @@ public final class VanillaInputHandler {
             return;
 
         if (minecraft.screen != null)
+            return;
+
+        if (ImGuiClient.isMouseCaptured())
             return;
 
         if (!session.isActive())

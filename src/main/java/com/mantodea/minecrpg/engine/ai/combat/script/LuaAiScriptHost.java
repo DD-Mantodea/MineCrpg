@@ -8,13 +8,12 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-
-import org.luaj.vm2.LuaValue;
-import org.luaj.vm2.lib.jse.JsePlatform;
+import java.util.UUID;
 
 import com.mantodea.minecrpg.MineCrpg;
 import com.mantodea.minecrpg.engine.ai.combat.NpcCombatAiRegistry;
 import com.mantodea.minecrpg.engine.ai.combat.NpcCombatProfile;
+import com.mantodea.minecrpg.engine.script.ScriptHost;
 
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.fml.ModList;
@@ -23,7 +22,7 @@ import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 
 public final class LuaAiScriptHost {
-    private static final LinkedHashMap<ResourceLocation, NpcCombatProfile> LOADED = new LinkedHashMap<>();
+    private static final LinkedHashMap<UUID, NpcCombatProfile> LOADED = new LinkedHashMap<>();
 
     private static volatile CombatActionBindingResolver resolver;
 
@@ -66,8 +65,14 @@ public final class LuaAiScriptHost {
     }
 
     public static void clear() {
-        for (var id : new HashSet<>(LOADED.keySet()))
-            NpcCombatAiRegistry.unregister(id);
+        for (var guid : new HashSet<>(LOADED.keySet())) {
+            var profile = LOADED.get(guid);
+
+            NpcCombatAiRegistry.unregister(guid);
+            if (profile != null)
+                NpcCombatAiRegistry.unregister(profile.id());
+            ScriptHost.unregister(guid);
+        }
 
         LOADED.clear();
     }
@@ -141,43 +146,34 @@ public final class LuaAiScriptHost {
     }
 
     private static void loadSource(String source, String label, CombatActionBindingResolver actionResolver) {
+        UUID scriptGuid;
+
         try {
-            var globals = JsePlatform.standardGlobals();
-            globals.set("luajava", LuaValue.NIL);
-            globals.set("package", LuaValue.NIL);
-            var result = globals.load(source, label).call();
-
-            if (!result.istable()) {
-                MineCrpg.LOGGER.warn("Lua AI script {} must return a table", label);
-                return;
-            }
-
-            var table = result.checktable();
-            var idValue = table.get("id");
-
-            if (idValue.isnil()) {
-                MineCrpg.LOGGER.warn("Lua AI script {} needs id", label);
-                return;
-            }
-
-            var id = ResourceLocation.tryParse(idValue.tojstring());
-
-            if (id == null) {
-                MineCrpg.LOGGER.warn("Lua AI script {} has an invalid id", label);
-                return;
-            }
-
-            var script = new LuaCombatScript(id, table, actionResolver);
-            var profile = new NpcCombatProfile(id, List.of(() -> new LuaCombatAiModule(script)));
-
-            try {
-                NpcCombatAiRegistry.register(profile);
-                LOADED.put(id, profile);
-            } catch (IllegalArgumentException exception) {
-                MineCrpg.LOGGER.warn("Lua AI profile {} already exists", id);
-            }
+            var fileName = Path.of(label).getFileName().toString();
+            var stem = fileName.endsWith(".lua")
+                ? fileName.substring(0, fileName.length() - 4)
+                : fileName;
+            scriptGuid = UUID.fromString(stem);
         } catch (RuntimeException exception) {
-            MineCrpg.LOGGER.error("Failed to load Lua AI script {}", label, exception);
+            MineCrpg.LOGGER.warn("Lua AI script {} must be named by script GUID", label);
+            return;
+        }
+
+        ScriptHost.loadGuidSource(scriptGuid, source, label);
+        var table = ScriptHost.getScript(scriptGuid);
+
+        if (table == null)
+            return;
+
+        var profileId = ResourceLocation.fromNamespaceAndPath("minecrpg", "ai/" + scriptGuid);
+        var script = new LuaCombatScript(profileId, table, actionResolver);
+        var profile = new NpcCombatProfile(profileId, List.of(() -> new LuaCombatAiModule(script)));
+
+        try {
+            NpcCombatAiRegistry.register(scriptGuid, profile);
+            LOADED.put(scriptGuid, profile);
+        } catch (IllegalArgumentException exception) {
+            MineCrpg.LOGGER.warn("Lua AI profile {} already exists", scriptGuid);
         }
     }
 }

@@ -55,7 +55,7 @@ public final class NpcCombatAiDriver {
             var npc = findNpc(server, combatant.characterId());
 
             if (npc != null)
-                npc.getAiMind().setPaused(true);
+                npc.getAiMind().beginCombat();
         }
 
         session.addFinishListener(() -> {
@@ -65,8 +65,7 @@ public final class NpcCombatAiDriver {
                 if (npc == null)
                     continue;
 
-                npc.getCombatAi().endCombat(new CombatNpcContext(npc, session));
-                npc.getAiMind().setPaused(false);
+                npc.getAiMind().endCombat(new CombatNpcContext(npc, session));
             }
 
             PREPARED.remove(session.id());

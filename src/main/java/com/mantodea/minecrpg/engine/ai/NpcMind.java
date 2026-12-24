@@ -3,6 +3,7 @@ package com.mantodea.minecrpg.engine.ai;
 import java.util.HashMap;
 import java.util.Map;
 
+import com.mantodea.minecrpg.engine.ai.combat.NpcCombatAi;
 import com.mantodea.minecrpg.engine.npc.NpcEntity;
 
 import net.minecraft.server.level.ServerLevel;
@@ -28,7 +29,11 @@ public final class NpcMind {
 
     private boolean paused;
 
+    private boolean combatActive;
+
     private boolean interruptRequested;
+
+    private NpcCombatAi combatAi;
 
     private record MemoryEntry<T>(T value, int expiresAtTick) {}
 
@@ -69,6 +74,28 @@ public final class NpcMind {
 
     public boolean paused() {
         return paused;
+    }
+
+    public boolean combatActive() {
+        return combatActive;
+    }
+
+    public NpcCombatAi getCombatAi() {
+        if (combatAi == null)
+            combatAi = new NpcCombatAi(npc);
+
+        return combatAi;
+    }
+
+    public void beginCombat() {
+        combatActive = true;
+        setPaused(true);
+    }
+
+    public void endCombat(com.mantodea.minecrpg.engine.ai.combat.NpcCombatContext context) {
+        getCombatAi().endCombat(context);
+        combatActive = false;
+        setPaused(false);
     }
 
     public void setPaused(boolean paused) {

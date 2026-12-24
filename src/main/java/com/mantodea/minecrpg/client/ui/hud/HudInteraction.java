@@ -3,6 +3,7 @@ package com.mantodea.minecrpg.client.ui.hud;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.mantodea.minecrpg.client.debug.ImGuiClient;
 import com.mantodea.minecrpg.client.input.HoverCursor;
 
 import net.minecraft.client.Minecraft;
@@ -34,6 +35,9 @@ public final class HudInteraction {
     }
 
     public static boolean dispatchMousePressed(double guiX, double guiY, int button) {
+        if (ImGuiClient.isMouseCaptured())
+            return true;
+
         var minecraft = Minecraft.getInstance();
 
         if (minecraft.level == null || minecraft.player == null || minecraft.screen != null)
@@ -66,6 +70,9 @@ public final class HudInteraction {
     }
 
     public static boolean dispatchMouseScrolled(double guiX, double guiY, double deltaX, double deltaY) {
+        if (ImGuiClient.isMouseCaptured())
+            return true;
+
         var target = findTarget(guiX, guiY);
 
         if (target == null)

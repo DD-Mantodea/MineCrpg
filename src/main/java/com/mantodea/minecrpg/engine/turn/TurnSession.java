@@ -7,8 +7,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import com.mantodea.minecrpg.engine.event.RuleEvents;
+
+import net.neoforged.bus.api.BusBuilder;
+import net.neoforged.bus.api.IEventBus;
+
 public class TurnSession<T extends TurnParticipantState> {
     private final String id;
+
+    private final IEventBus events = BusBuilder.builder().build();
 
     private final LinkedHashMap<String, T> participants;
 
@@ -94,6 +101,10 @@ public class TurnSession<T extends TurnParticipantState> {
 
     public String id() {
         return id;
+    }
+
+    public IEventBus events() {
+        return events;
     }
 
     public int round() {
@@ -275,6 +286,7 @@ public class TurnSession<T extends TurnParticipantState> {
 
         endedMembers.add(participantId);
         begunMembers.remove(participantId);
+        events.post(new RuleEvents.TurnEnded(participantId, round));
         advanceFinishedGroups();
         evaluateEndCondition();
         return true;
@@ -368,6 +380,7 @@ public class TurnSession<T extends TurnParticipantState> {
 
     protected boolean startParticipantTurn(T participant) {
         participant.beginTurn();
+        events.post(new RuleEvents.TurnStarted(participant.characterId(), round));
         return true;
     }
 

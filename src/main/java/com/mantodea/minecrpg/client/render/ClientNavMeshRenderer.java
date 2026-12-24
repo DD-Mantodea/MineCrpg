@@ -1,6 +1,7 @@
 package com.mantodea.minecrpg.client.render;
 
 import static com.mantodea.minecrpg.navigation.geometry.NavigationGeometry.NavigationVoxel;
+import com.mantodea.minecrpg.client.debug.ClientDebugState;
 import com.mantodea.minecrpg.navigation.surface.Surface;
 import com.mantodea.minecrpg.navigation.surface.SurfaceManager;
 import com.mantodea.minecrpg.navigation.surface.SurfacePatch;
@@ -22,8 +23,6 @@ public final class ClientNavMeshRenderer {
 
     private SurfaceManager surfaceManager;
 
-    private boolean visible;
-
     public ClientNavMeshRenderer() {
         NeoForge.EVENT_BUS.register(this);
     }
@@ -36,20 +35,12 @@ public final class ClientNavMeshRenderer {
         surfaceManager = null;
     }
 
-    public void toggle() {
-        visible = !visible;
-    }
-
-    public boolean isVisible() {
-        return visible;
-    }
-
     @SubscribeEvent
     public void onRenderLevel(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES)
             return;
 
-        if (!visible)
+        if (!ClientDebugState.showNavMesh)
             return;
 
         var minecraft = Minecraft.getInstance();

@@ -128,6 +128,18 @@ dependencies {
     implementation "org.luaj:luaj-jse:3.0.1"
     jarJar "org.luaj:luaj-jse:3.0.1"
 
+    implementation "io.github.spair:imgui-java-binding:1.86.12"
+    implementation "io.github.spair:imgui-java-natives-windows:1.86.12"
+    implementation("io.github.spair:imgui-java-lwjgl3:1.86.12") {
+        exclude group: 'org.lwjgl'
+    }
+    implementation "io.github.spair:imgui-java-natives-windows:1.86.12"
+    jarJar "io.github.spair:imgui-java-binding:1.86.12"
+    jarJar("io.github.spair:imgui-java-lwjgl3:1.86.12") {
+        exclude group: 'org.lwjgl'
+    }
+    jarJar "io.github.spair:imgui-java-natives-windows:1.86.12"
+
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 }

@@ -22,6 +22,7 @@ import com.mantodea.minecrpg.client.navigation.ClientPathfindingHandler;
 import com.mantodea.minecrpg.client.render.ClientNavMeshRenderer;
 import com.mantodea.minecrpg.client.render.ClientPathRenderer;
 import com.mantodea.minecrpg.client.render.MouseTargetRenderer;
+import com.mantodea.minecrpg.client.render.RegionDebugRenderer;
 import com.mantodea.minecrpg.client.render.TargetModeRenderer;
 import com.mantodea.minecrpg.client.session.ClientSessionState;
 import com.mantodea.minecrpg.engine.turn.TurnClientStateStore;
@@ -46,6 +47,8 @@ public final class ClientRuntime {
     private final ClientNavDataBuilder clientNavDataBuilder;
 
     private final ClientNavMeshRenderer clientNavMeshRenderer;
+
+    private final RegionDebugRenderer regionDebugRenderer;
 
     private final ClientPathfindingHandler pathfindingHandler;
 
@@ -73,6 +76,7 @@ public final class ClientRuntime {
         clientNavDataBuilder = new ClientNavDataBuilder();
 
         clientNavMeshRenderer = new ClientNavMeshRenderer();
+        regionDebugRenderer = new RegionDebugRenderer();
 
         pathfindingHandler = new ClientPathfindingHandler(pathState, () -> navData);
 
@@ -122,9 +126,7 @@ public final class ClientRuntime {
         return sessionState;
     }
 
-    public void toggleNavMesh() {
-        clientNavMeshRenderer.toggle();
-    }
+
 
     public void startNavMeshBuild(ClientLevel level, BlockPos min, BlockPos max) {
         cancelPendingBaseMesh();
