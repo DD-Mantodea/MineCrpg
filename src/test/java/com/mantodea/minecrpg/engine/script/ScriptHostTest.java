@@ -19,12 +19,12 @@ class ScriptHostTest {
 
         ScriptHost.loadGuidSource(
             guid,
-            "function on_enter(ctx) return 'ok' end",
+            "function on_trigger_enter(ctx) return 'ok' end",
             "test"
         );
 
         var script = ScriptHost.getScript(guid);
 
-        assertTrue(script.get("on_enter").isfunction());
+        assertTrue(script.get("on_trigger_enter").isfunction());
     }
 }

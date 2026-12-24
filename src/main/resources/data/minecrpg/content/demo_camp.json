@@ -1,0 +1,67 @@
+{
+  "templates": [
+    {
+      "guid": "d0000000-0000-0000-0000-000000000002",
+      "type": "minecrpg:region",
+      "data": {
+        "name": "demo_camp_region",
+        "bounds": [0, -70, -80, 32, -50, -40]
+      }
+    },
+    {
+      "guid": "d0000000-0000-0000-0000-000000000003",
+      "type": "minecrpg:trigger",
+      "scriptGuid": "d0000000-0000-0000-0000-000000000001",
+      "data": {
+        "name": "demo_camp_trigger",
+        "bounds": [-2, -1, -2, 2, 3, 2],
+        "oneShot": false
+      }
+    },
+    {
+      "guid": "d0000000-0000-0000-0000-000000000004",
+      "type": "minecrpg:npc",
+      "scriptGuid": "d0000000-0000-0000-0000-000000000006",
+      "data": {
+        "name": "bandit",
+        "npcType": "xteamy_ruleset:bandit"
+      }
+    },
+    {
+      "guid": "d0000000-0000-0000-0000-000000000005",
+      "type": "minecrpg:spawn",
+      "data": {
+        "name": "demo_camp_bandit_spawn",
+        "npcTemplateGuid": "d0000000-0000-0000-0000-000000000004"
+      }
+    }
+  ],
+  "placements": [
+    {
+      "entityGuid": "e1000000-0000-0000-0000-000000000002",
+      "rootTemplateGuid": "d0000000-0000-0000-0000-000000000002",
+      "dimension": "minecraft:overworld",
+      "x": 0,
+      "y": -70,
+      "z": -80
+    },
+    {
+      "entityGuid": "e1000000-0000-0000-0000-000000000003",
+      "rootTemplateGuid": "d0000000-0000-0000-0000-000000000003",
+      "dimension": "minecraft:overworld",
+      "x": 8,
+      "y": -60,
+      "z": -66,
+      "regionGuid": "e1000000-0000-0000-0000-000000000002"
+    },
+    {
+      "entityGuid": "e1000000-0000-0000-0000-000000000005",
+      "rootTemplateGuid": "d0000000-0000-0000-0000-000000000005",
+      "dimension": "minecraft:overworld",
+      "x": 12,
+      "y": -60,
+      "z": -66,
+      "regionGuid": "e1000000-0000-0000-0000-000000000002"
+    }
+  ]
+}

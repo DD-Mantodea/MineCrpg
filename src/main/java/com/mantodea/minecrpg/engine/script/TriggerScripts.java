@@ -15,6 +15,7 @@ import com.mantodea.minecrpg.engine.region.RegionSpawnService;
 import com.mantodea.minecrpg.engine.region.RegionTriggerRegistry;
 import com.mantodea.minecrpg.engine.region.RegionTriggerService;
 import com.mantodea.minecrpg.engine.region.SpawnRequest;
+import com.mantodea.minecrpg.engine.region.TriggerDefinition;
 import com.mantodea.minecrpg.engine.region.TriggerEvents;
 
 import net.minecraft.resources.ResourceKey;
@@ -32,8 +33,8 @@ public final class TriggerScripts {
             return;
 
         var events = RegionTriggerService.get(level).events();
-        events.addListener(TriggerEvents.TriggerEntered.class, event -> dispatch(level, event, "on_enter"));
-        events.addListener(TriggerEvents.TriggerLeft.class, event -> dispatch(level, event, "on_leave"));
+        events.addListener(TriggerEvents.TriggerEntered.class, event -> dispatch(level, event, "on_trigger_enter"));
+        events.addListener(TriggerEvents.TriggerLeft.class, event -> dispatch(level, event, "on_trigger_leave"));
     }
 
     public static void clear() {
@@ -43,8 +44,23 @@ public final class TriggerScripts {
     private static void dispatch(ServerLevel level, TriggerEvents.TriggerEntered event, String hook) {
         var scriptGuid = scriptGuid(event.triggerId());
 
-        if (scriptGuid != null)
-            ScriptHost.call(scriptGuid, hook, context(
+        if (scriptGuid == null) {
+            com.mantodea.minecrpg.MineCrpg.LOGGER.warn("[TriggerScript] no script for trigger {}", event.triggerId());
+            return;
+        }
+
+        var script = ScriptHost.getScript(scriptGuid);
+        if (script == null) {
+            com.mantodea.minecrpg.MineCrpg.LOGGER.warn(
+                "[TriggerScript] missing script {} for trigger {}",
+                scriptGuid, event.triggerId()
+            );
+            return;
+        }
+        if (!script.get(hook).isfunction())
+            return;
+        com.mantodea.minecrpg.MineCrpg.LOGGER.info("[TriggerScript] {} -> {} {}", event.triggerId(), scriptGuid, hook);
+        ScriptHost.call(scriptGuid, hook, context(
                 level,
                 event.triggerId(),
                 event.regionId(),
@@ -58,8 +74,23 @@ public final class TriggerScripts {
     private static void dispatch(ServerLevel level, TriggerEvents.TriggerLeft event, String hook) {
         var scriptGuid = scriptGuid(event.triggerId());
 
-        if (scriptGuid != null)
-            ScriptHost.call(scriptGuid, hook, context(
+        if (scriptGuid == null) {
+            com.mantodea.minecrpg.MineCrpg.LOGGER.warn("[TriggerScript] no script for trigger {}", event.triggerId());
+            return;
+        }
+
+        var script = ScriptHost.getScript(scriptGuid);
+        if (script == null) {
+            com.mantodea.minecrpg.MineCrpg.LOGGER.warn(
+                "[TriggerScript] missing script {} for trigger {}",
+                scriptGuid, event.triggerId()
+            );
+            return;
+        }
+        if (!script.get(hook).isfunction())
+            return;
+        com.mantodea.minecrpg.MineCrpg.LOGGER.info("[TriggerScript] {} -> {} {}", event.triggerId(), scriptGuid, hook);
+        ScriptHost.call(scriptGuid, hook, context(
                 level,
                 event.triggerId(),
                 event.regionId(),
@@ -68,6 +99,14 @@ public final class TriggerScripts {
                 event.triggerEntityGuid(),
                 event.rootTemplateGuid()
             ));
+    }
+
+    private static UUID uuid(String value) {
+        try {
+            return value == null ? null : UUID.fromString(value);
+        } catch (RuntimeException exception) {
+            return null;
+        }
     }
 
     private static UUID scriptGuid(ResourceLocation triggerId) {
@@ -92,39 +131,28 @@ public final class TriggerScripts {
     ) {
         var table = new LuaTable();
         table.set("event", eventName);
-        table.set("trigger", triggerId.toString());
+        table.set("self", triggerEntityGuid == null ? LuaValue.NIL : ScriptHandle.entity(triggerEntityGuid).toLua());
+        table.set("trigger", triggerEntityGuid == null ? LuaValue.NIL : ScriptHandle.entity(triggerEntityGuid).toLua());
+        table.set("actor", uuid(actorId) == null ? LuaValue.NIL : ScriptHandle.entity(uuid(actorId)).toLua());
+        table.set("template", rootTemplateGuid == null ? LuaValue.NIL : ScriptHandle.template(rootTemplateGuid).toLua());
         table.set("region", regionId.toString());
-        table.set("actor", actorId);
         table.set("dimension", level.dimension().location().toString());
-        table.set("trigger_entity_guid", triggerEntityGuid == null ? "" : triggerEntityGuid.toString());
-        table.set("root_template_guid", rootTemplateGuid == null ? "" : rootTemplateGuid.toString());
-
-        table.set("spawn", new VarArgFunction() {
-            @Override
-            public Varargs invoke(Varargs args) {
-                var spawnId = ResourceLocation.tryParse(args.arg(1).optjstring(""));
-                var ownerId = ResourceLocation.tryParse(args.arg(2).optjstring(triggerId.toString()));
-
-                if (spawnId == null || ownerId == null)
-                    return LuaValue.FALSE;
-
-                var spawn = RegionSpawnRegistry.get(spawnId).orElse(null);
-                if (spawn == null)
-                    return LuaValue.FALSE;
-
-                return LuaValue.valueOf(
-                    RegionSpawnService.get(level).spawn(new SpawnRequest(spawn, ownerId, false)).isPresent()
-                );
-            }
-        });
+        ScriptContexts.installLookup(table);
+        ScriptContexts.installActions(table, new ScriptActionContext(
+            level,
+            triggerEntityGuid,
+            uuid(actorId),
+            eventName
+        ));
 
         table.set("spawn_region", new VarArgFunction() {
             @Override
             public Varargs invoke(Varargs args) {
-                var ownerId = ResourceLocation.tryParse(args.arg(1).optjstring(triggerId.toString()));
-                var trigger = RegionTriggerRegistry.get(triggerId).orElse(null);
+                var ownerHandle = ScriptHandle.from(args.arg(1), ScriptHandle.Kind.ENTITY);
+                var ownerGuid = ownerHandle == null ? triggerEntityGuid : ownerHandle.guid();
+                var trigger = triggerByEntityGuid(ownerGuid);
 
-                if (ownerId == null || trigger == null)
+                if (ownerGuid == null || trigger == null)
                     return LuaValue.valueOf(0);
 
                 var service = RegionSpawnService.get(level);
@@ -132,7 +160,7 @@ public final class TriggerScripts {
 
                 for (var spawn : RegionSpawnRegistry.forDimension(trigger.dimension())) {
                     if (spawn.regionId().equals(trigger.regionId())
-                        && service.spawn(new SpawnRequest(spawn, ownerId, false)).isPresent()) {
+                        && service.spawn(new SpawnRequest(spawn, ownerId(ownerGuid), false)).isPresent()) {
                         count++;
                     }
                 }
@@ -144,15 +172,32 @@ public final class TriggerScripts {
         table.set("clear_owned", new VarArgFunction() {
             @Override
             public Varargs invoke(Varargs args) {
-                var ownerId = ResourceLocation.tryParse(args.arg(1).optjstring(triggerId.toString()));
+                var ownerHandle = ScriptHandle.from(args.arg(1), ScriptHandle.Kind.ENTITY);
+                var ownerGuid = ownerHandle == null ? triggerEntityGuid : ownerHandle.guid();
 
-                if (ownerId == null)
+                if (ownerGuid == null)
                     return LuaValue.FALSE;
 
-                return LuaValue.valueOf(RegionSpawnService.get(level).despawnByOwner(ownerId));
+                return LuaValue.valueOf(RegionSpawnService.get(level).despawnByOwner(ownerId(ownerGuid)));
             }
         });
 
         return table;
+    }
+
+    private static TriggerDefinition triggerByEntityGuid(UUID entityGuid) {
+        if (entityGuid == null)
+            return null;
+
+        for (var trigger : RegionTriggerRegistry.all()) {
+            if (entityGuid.equals(trigger.entityGuid()))
+                return trigger;
+        }
+
+        return null;
+    }
+
+    private static ResourceLocation ownerId(UUID entityGuid) {
+        return ResourceLocation.fromNamespaceAndPath("content", entityGuid.toString());
     }
 }

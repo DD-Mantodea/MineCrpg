@@ -38,6 +38,7 @@ import com.mantodea.minecrpg.engine.region.RegionTriggerRegistry;
 import com.mantodea.minecrpg.engine.region.RegionTriggerService;
 import com.mantodea.minecrpg.engine.script.ScriptEntityRegistry;
 import com.mantodea.minecrpg.engine.script.ScriptCommand;
+import com.mantodea.minecrpg.engine.script.ScriptCoreActions;
 import com.mantodea.minecrpg.engine.script.ScriptHost;
 import com.mantodea.minecrpg.engine.script.ScriptStateStore;
 import com.mantodea.minecrpg.engine.script.TriggerScripts;
@@ -107,6 +108,7 @@ public class MineCrpg {
         NeoForge.EVENT_BUS.addListener(ScriptCommand::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(NpcAiCommand::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(NpcCombatAiDriver::onServerTick);
+        ScriptCoreActions.register();
         NeoForge.EVENT_BUS.addListener(ContentCatalog::onServerStarting);
         NeoForge.EVENT_BUS.addListener(ScriptHost::onServerStarting);
         NeoForge.EVENT_BUS.addListener(ScriptHost::onServerStopping);

@@ -91,6 +91,13 @@ public final class ContentRuntime {
             }
         }
 
+        MineCrpg.LOGGER.info(
+            "[ContentRuntime] loaded regions={} triggers={} spawns={}",
+            RegionRegistry.all().size(),
+            RegionTriggerRegistry.all().size(),
+            RegionSpawnRegistry.all().size()
+        );
+
         for (var placement : ContentCatalog.placements()) {
             var template = ContentCatalog.template(placement.rootTemplateGuid()).orElse(null);
             if (template == null)
@@ -105,6 +112,13 @@ public final class ContentRuntime {
                 MineCrpg.LOGGER.warn("Failed to register content placement {}", placement.entityGuid(), exception);
             }
         }
+
+        MineCrpg.LOGGER.info(
+            "[ContentRuntime] final regions={} triggers={} spawns={}",
+            RegionRegistry.all().size(),
+            RegionTriggerRegistry.all().size(),
+            RegionSpawnRegistry.all().size()
+        );
     }
 
     private static void registerTrigger(Placement placement, RootTemplate template, HashMap<UUID, ResourceLocation> regions) {
@@ -114,6 +128,10 @@ public final class ContentRuntime {
         if (regionId == null || bounds == null)
             return;
 
+        MineCrpg.LOGGER.info(
+            "[ContentRuntime] trigger {} region={} bounds={} template={}",
+            placement.entityGuid(), regionId, bounds, template.guid()
+        );
         RegionTriggerRegistry.register(new TriggerDefinition(
             entityId(placement.entityGuid()),
             regionId,
@@ -133,6 +151,10 @@ public final class ContentRuntime {
         if (regionId == null || npcType == null)
             return;
 
+        MineCrpg.LOGGER.info(
+            "[ContentRuntime] spawn {} region={} npcType={} npcTemplate={}",
+            placement.entityGuid(), regionId, npcType, npcTemplateGuid
+        );
         RegionSpawnRegistry.register(new SpawnDefinition(
             entityId(placement.entityGuid()),
             regionId,

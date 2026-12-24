@@ -55,6 +55,20 @@ public final class ContentCatalog {
         return Optional.ofNullable(guid == null ? null : TEMPLATES.get(guid));
     }
 
+    public static Optional<RootTemplate> templateByName(String name) {
+        if (name == null || name.isBlank())
+            return Optional.empty();
+
+        for (var template : TEMPLATES.values()) {
+            var data = template.data();
+
+            if (data.has("name") && name.equals(data.get("name").getAsString()))
+                return Optional.of(template);
+        }
+
+        return Optional.empty();
+    }
+
     public static Optional<Placement> placement(UUID entityGuid) {
         return Optional.ofNullable(entityGuid == null ? null : PLACEMENTS.get(entityGuid));
     }

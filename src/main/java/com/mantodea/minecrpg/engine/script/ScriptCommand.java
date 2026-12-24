@@ -16,7 +16,16 @@ public final class ScriptCommand {
                 .then(Commands.literal("reload")
                     .requires(source -> source.hasPermission(2))
                     .executes(context -> reload(context.getSource())))
+                .then(Commands.literal("status")
+                    .executes(context -> status(context.getSource())))
         );
+    }
+
+    private static int status(CommandSourceStack source) {
+        source.sendSuccess(() -> Component.literal(
+            "scripts=" + ScriptHost.scriptGuids()
+        ), false);
+        return 1;
     }
 
     private static int reload(CommandSourceStack source) {

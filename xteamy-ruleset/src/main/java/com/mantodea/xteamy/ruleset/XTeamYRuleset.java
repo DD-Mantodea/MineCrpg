@@ -13,6 +13,9 @@ import com.mantodea.xteamy.ruleset.rules.combat.network.CombatHudNetwork;
 import com.mantodea.xteamy.ruleset.rules.combat.network.CombatHudSync;
 import com.mantodea.xteamy.ruleset.rules.combat.network.CombatPathNetwork;
 import com.mantodea.xteamy.ruleset.rules.combat.XTeamYCombatActionHandler;
+import com.mantodea.xteamy.ruleset.rules.combat.ScriptCombatActions;
+import com.mantodea.xteamy.ruleset.rules.combat.RulesetCombatActionResolver;
+import com.mantodea.minecrpg.engine.ai.combat.script.LuaAiScriptHost;
 import com.mantodea.xteamy.ruleset.rules.damage.SlashingTraitRules;
 import com.mantodea.xteamy.ruleset.rules.interaction.XTeamYDoorRegistration;
 import com.mantodea.xteamy.ruleset.rules.navigation.XTeamYLadderRegistration;
@@ -40,6 +43,8 @@ public final class XTeamYRuleset {
         XTeamYDoorRegistration.register(modEventBus);
         XTeamYLadderRegistration.register(modEventBus);
         ActionRequestRouter.register(new XTeamYCombatActionHandler());
+        ScriptCombatActions.register();
+        LuaAiScriptHost.registerResolver(new RulesetCombatActionResolver());
         modEventBus.addListener(CombatHudNetwork::register);
         modEventBus.addListener(CombatPathNetwork::register);
         NeoForge.EVENT_BUS.addListener(CombatHudSync::onServerTick);

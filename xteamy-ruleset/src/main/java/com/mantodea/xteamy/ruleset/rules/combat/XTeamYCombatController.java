@@ -658,6 +658,10 @@ public final class XTeamYCombatController {
         return sessions.isEmpty() ? null : sessions.get(0);
     }
 
+    public static boolean finishSession(String sessionId) {
+        return COMBAT_SERVICE.finish(sessionId);
+    }
+
     public static void finishAllSessions() {
         for (var session : new ArrayList<>(COMBAT_SERVICE.activeSessions())) {
             CombatTurnService.endCombat(session.id());

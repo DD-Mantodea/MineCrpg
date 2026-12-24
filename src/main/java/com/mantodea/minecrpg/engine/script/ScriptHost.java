@@ -54,6 +54,10 @@ public final class ScriptHost {
         return scriptGuid == null ? null : GUID_SCRIPTS.get(scriptGuid);
     }
 
+    public static java.util.Set<UUID> scriptGuids() {
+        return java.util.Set.copyOf(GUID_SCRIPTS.keySet());
+    }
+
     public static void unregister(UUID scriptGuid) {
         if (scriptGuid != null)
             GUID_SCRIPTS.remove(scriptGuid);
@@ -85,6 +89,7 @@ public final class ScriptHost {
             var globals = sandbox();
             globals.load(source, label).call();
             GUID_SCRIPTS.put(scriptGuid, globals);
+            MineCrpg.LOGGER.info("[Script] loaded {} from {}", scriptGuid, label);
         } catch (RuntimeException exception) {
             MineCrpg.LOGGER.error("Failed to load GUID script {} from {}", scriptGuid, label, exception);
         }

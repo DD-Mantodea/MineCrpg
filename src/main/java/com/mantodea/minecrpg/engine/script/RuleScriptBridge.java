@@ -67,21 +67,21 @@ public final class RuleScriptBridge {
     private static void actionStarted(RuleEvents.ActionStarted event) {
         var context = context("action_start", event.actorId());
         context.set("action", event.actionId().toString());
-        context.set("target", event.targetId() == null ? "" : event.targetId());
+        context.set("target", handle(event.targetId()));
         dispatch(event.actorId(), "on_action_start", context);
     }
 
     private static void actionCompleted(RuleEvents.ActionCompleted event) {
         var context = context("action_complete", event.actorId());
         context.set("action", event.actionId().toString());
-        context.set("target", event.targetId() == null ? "" : event.targetId());
+        context.set("target", handle(event.targetId()));
         dispatch(event.actorId(), "on_action_complete", context);
     }
 
     private static void actionFailed(RuleEvents.ActionFailed event) {
         var context = context("action_fail", event.actorId());
         context.set("action", event.actionId().toString());
-        context.set("target", event.targetId() == null ? "" : event.targetId());
+        context.set("target", handle(event.targetId()));
         context.set("reason", event.reason() == null ? "" : event.reason());
         dispatch(event.actorId(), "on_action_fail", context);
     }
@@ -89,20 +89,21 @@ public final class RuleScriptBridge {
     private static void attackHit(RuleEvents.AttackHit event) {
         var context = context("attack_hit", event.actorId());
         context.set("action", event.actionId().toString());
-        context.set("target", event.targetId() == null ? "" : event.targetId());
+        context.set("target", handle(event.targetId()));
         dispatch(event.actorId(), "on_attack_hit", context);
     }
 
     private static void attackMiss(RuleEvents.AttackMiss event) {
         var context = context("attack_miss", event.actorId());
         context.set("action", event.actionId().toString());
-        context.set("target", event.targetId() == null ? "" : event.targetId());
+        context.set("target", handle(event.targetId()));
         dispatch(event.actorId(), "on_attack_miss", context);
     }
 
     private static void damageApplied(RuleEvents.DamageApplied event) {
         var context = context("damage", event.targetId());
         context.set("amount", event.amount());
+        context.set("target", handle(event.targetId()));
         dispatch(event.targetId(), "on_damage", context);
     }
 
@@ -132,9 +133,12 @@ public final class RuleScriptBridge {
     private static LuaTable context(String eventName, String entityGuid) {
         var table = new LuaTable();
         table.set("event", eventName);
-        table.set("entity_guid", entityGuid == null ? "" : entityGuid);
-        table.set("root_template_guid", rootTemplateGuid(entityGuid) == null ? "" : rootTemplateGuid(entityGuid).toString());
+        table.set("self", handle(entityGuid));
+        table.set("actor", handle(entityGuid));
+        table.set("target", handle(entityGuid));
         table.set("state", stateTable(entityGuid));
+        ScriptContexts.installLookup(table);
+        ScriptContexts.installActions(table, new ScriptActionContext(null, uuid(entityGuid), null, eventName));
         return table;
     }
 
@@ -230,6 +234,19 @@ public final class RuleScriptBridge {
         return ContentCatalog.template(rootTemplateGuid)
             .map(RootTemplate::scriptGuid)
             .orElse(null);
+    }
+
+    private static UUID uuid(String value) {
+        try {
+            return value == null ? null : UUID.fromString(value);
+        } catch (RuntimeException exception) {
+            return null;
+        }
+    }
+
+    private static LuaValue handle(String entityId) {
+        var guid = uuid(entityId);
+        return guid == null ? LuaValue.NIL : ScriptHandle.entity(guid).toLua();
     }
 
     private static UUID rootTemplateGuid(String entityId) {
