@@ -80,6 +80,8 @@ public final class PlayerPreviewElement extends Scene {
     }
 
     public static void onClientTick(ClientTickEvent.Post event) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
         if (activePreview == null)
             return;
 
@@ -110,6 +112,8 @@ public final class PlayerPreviewElement extends Scene {
     }
 
     public static void onRenderNameTag(RenderNameTagEvent event) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
         if (HIDDEN_NAMEPLATES.contains(event.getEntity()))
             event.setCanRender(TriState.FALSE);
     }

@@ -147,7 +147,7 @@ public final class RuleScriptBridge {
         return table;
     }
 
-    private static LuaTable stateTable(String entityGuid) {
+    public static LuaTable stateTable(String entityGuid) {
         var table = new LuaTable();
         var state = state(entityGuid);
 

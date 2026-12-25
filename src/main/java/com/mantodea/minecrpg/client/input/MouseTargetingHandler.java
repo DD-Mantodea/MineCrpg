@@ -403,6 +403,8 @@ public final class MouseTargetingHandler {
     
     @SubscribeEvent
     public void onRenderLevelStage(RenderLevelStageEvent event) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES)
             return;
 
@@ -412,6 +414,8 @@ public final class MouseTargetingHandler {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     public void onMouseButton(InputEvent.MouseButton.Pre event) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
         var button = event.getButton();
 
         if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT && button != GLFW.GLFW_MOUSE_BUTTON_RIGHT)

@@ -37,6 +37,8 @@ public final class ClientNavMeshRenderer {
 
     @SubscribeEvent
     public void onRenderLevel(RenderLevelStageEvent event) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES)
             return;
 

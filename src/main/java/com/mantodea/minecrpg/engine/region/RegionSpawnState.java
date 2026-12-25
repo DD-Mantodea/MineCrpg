@@ -53,9 +53,9 @@ public final class RegionSpawnState implements INBTSerializable<CompoundTag> {
         for (var i = 0; i < list.size(); i++) {
             var item = list.getCompound(i);
             var entityId = item.hasUUID("entity") ? item.getUUID("entity") : null;
-            var spawnId = ResourceLocation.tryParse(item.getString("spawn"));
-            var regionId = ResourceLocation.tryParse(item.getString("region"));
-            var ownerId = ResourceLocation.tryParse(item.getString("owner"));
+            var spawnId = parseId(item.getString("spawn"));
+            var regionId = parseId(item.getString("region"));
+            var ownerId = parseId(item.getString("owner"));
 
             if (entityId != null && spawnId != null && regionId != null && ownerId != null)
                 entries.put(entityId, new SpawnedEntity(
@@ -65,6 +65,18 @@ public final class RegionSpawnState implements INBTSerializable<CompoundTag> {
                     ownerId,
                     item.getBoolean("persistent")
                 ));
+        }
+    }
+
+    private static UUID parseId(String value) {
+        if (value == null || value.isBlank())
+            return null;
+        if (value.startsWith("content:"))
+            value = value.substring("content:".length());
+        try {
+            return UUID.fromString(value);
+        } catch (IllegalArgumentException exception) {
+            return null;
         }
     }
 }

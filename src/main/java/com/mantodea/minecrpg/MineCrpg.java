@@ -83,6 +83,7 @@ public class MineCrpg {
 
         modEventBus.addListener(ActionNetwork::register);
         modEventBus.addListener(AnimationNetwork::register);
+        modEventBus.addListener(com.mantodea.minecrpg.network.ModToggleNetwork::register);
 
         modEventBus.addListener(AttributeRegistry::onRegister);
         modEventBus.addListener(AttributeRegistry::onModifyEntityAttributes);
@@ -116,9 +117,13 @@ public class MineCrpg {
         NeoForge.EVENT_BUS.addListener(ScriptHost::onServerStopping);
         NeoForge.EVENT_BUS.addListener(LuaAiScriptHost::onServerStarting);
         NeoForge.EVENT_BUS.addListener(LuaAiScriptHost::onServerStopping);
+        NeoForge.EVENT_BUS.addListener(ModRuntimeController::onServerTick);
     }
 
     private static void onEntityLeaveLevel(net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent event) {
+        if (!(event.getLevel() instanceof net.minecraft.server.level.ServerLevel))
+            return;
+
         if (event.getEntity() instanceof NpcEntity npc) {
             ScriptEntityRegistry.unregister(npc.getUUID());
             ScriptStateStore.unregister(npc.getUUID());

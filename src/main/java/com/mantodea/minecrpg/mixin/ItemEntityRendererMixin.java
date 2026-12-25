@@ -28,6 +28,9 @@ public abstract class ItemEntityRendererMixin {
         int packedLight,
         CallbackInfo callback
     ) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
+
         if (PhysicalItemRenderer.render(entity, entityYaw, partialTicks, pose, buffer, packedLight))
             callback.cancel();
     }

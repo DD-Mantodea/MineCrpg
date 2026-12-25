@@ -29,17 +29,17 @@ public final class SpawnOwnership {
         return List.copyOf(entries.values());
     }
 
-    public List<SpawnedEntity> bySpawn(ResourceLocation spawnId) {
+    public List<SpawnedEntity> bySpawn(UUID spawnId) {
         Objects.requireNonNull(spawnId, "spawnId cannot be null");
         return filter(entry -> entry.spawnId().equals(spawnId));
     }
 
-    public List<SpawnedEntity> byRegion(ResourceLocation regionId) {
+    public List<SpawnedEntity> byRegion(UUID regionId) {
         Objects.requireNonNull(regionId, "regionId cannot be null");
         return filter(entry -> entry.regionId().equals(regionId));
     }
 
-    public List<SpawnedEntity> byOwner(ResourceLocation ownerId) {
+    public List<SpawnedEntity> byOwner(UUID ownerId) {
         Objects.requireNonNull(ownerId, "ownerId cannot be null");
         return filter(entry -> entry.ownerId().equals(ownerId));
     }

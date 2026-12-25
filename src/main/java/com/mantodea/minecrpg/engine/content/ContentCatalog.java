@@ -37,11 +37,22 @@ public final class ContentCatalog {
 
         if (directory != null && Files.isDirectory(directory))
             loadDirectory(directory);
+
+        validatePlacements();
     }
 
     public static void clear() {
         TEMPLATES.clear();
         PLACEMENTS.clear();
+    }
+
+    public static void validatePlacements() {
+        var before = PLACEMENTS.size();
+        PLACEMENTS.entrySet().removeIf(entry -> !TEMPLATES.containsKey(entry.getValue().rootTemplateGuid()));
+        var removed = before - PLACEMENTS.size();
+
+        if (removed > 0)
+            MineCrpg.LOGGER.warn("Removed {} placement(s) referencing unknown templates", removed);
     }
 
     public static void registerTemplate(RootTemplate template) {
@@ -116,8 +127,8 @@ public final class ContentCatalog {
                         continue;
                     }
 
-                    if (TEMPLATES.putIfAbsent(guid, new RootTemplate(guid, type, scriptGuid, data)) != null)
-                        MineCrpg.LOGGER.warn("Duplicate root template GUID {} in {}", guid, label);
+                    if (TEMPLATES.put(guid, new RootTemplate(guid, type, scriptGuid, data)) != null)
+                        MineCrpg.LOGGER.info("Root template GUID {} overridden by {}", guid, label);
                 }
             }
 
@@ -131,7 +142,7 @@ public final class ContentCatalog {
                     var dimension = ResourceLocation.tryParse(string(json, "dimension"));
                     var regionGuid = json.has("regionGuid") ? uuid(json, "regionGuid") : null;
 
-                    if (entityGuid == null || templateGuid == null || dimension == null || !TEMPLATES.containsKey(templateGuid)) {
+                    if (entityGuid == null || templateGuid == null || dimension == null) {
                         MineCrpg.LOGGER.warn("Invalid placement in {}", label);
                         continue;
                     }
@@ -149,8 +160,8 @@ public final class ContentCatalog {
                         regionGuid
                     );
 
-                    if (PLACEMENTS.putIfAbsent(entityGuid, placement) != null)
-                        MineCrpg.LOGGER.warn("Duplicate placement GUID {} in {}", entityGuid, label);
+                    if (PLACEMENTS.put(entityGuid, placement) != null)
+                        MineCrpg.LOGGER.info("Placement GUID {} overridden by {}", entityGuid, label);
                 }
             }
 
@@ -187,9 +198,10 @@ public final class ContentCatalog {
     private static void loadDirectory(Path directory) {
         var files = new ArrayList<Path>();
 
-        try (var stream = Files.list(directory)) {
-            stream.filter(path -> path.getFileName().toString().endsWith(".json"))
-                .sorted(Comparator.comparing(path -> path.getFileName().toString()))
+        try (var stream = Files.walk(directory)) {
+            stream.filter(Files::isRegularFile)
+                .filter(path -> path.getFileName().toString().endsWith(".json"))
+                .sorted(Comparator.comparing(Path::toString))
                 .forEach(files::add);
         } catch (IOException exception) {
             MineCrpg.LOGGER.error("Failed to list content directory {}", directory, exception);

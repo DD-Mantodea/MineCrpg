@@ -72,6 +72,8 @@ public final class ClientMovementHandler {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onMovementInput(MovementInputUpdateEvent event) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
         var minecraft = Minecraft.getInstance();
 
         var player = minecraft.player;

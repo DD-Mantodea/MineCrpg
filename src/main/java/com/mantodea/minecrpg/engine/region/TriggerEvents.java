@@ -9,16 +9,16 @@ public final class TriggerEvents {
     private TriggerEvents() {}
 
     public static final class TriggerEntered extends Event {
-        private final ResourceLocation triggerId;
-        private final ResourceLocation regionId;
+        private final UUID triggerId;
+        private final UUID regionId;
         private final UUID entityId;
         private final ResourceLocation dimension;
         private final UUID triggerEntityGuid;
         private final UUID rootTemplateGuid;
 
         public TriggerEntered(
-            ResourceLocation triggerId,
-            ResourceLocation regionId,
+            UUID triggerId,
+            UUID regionId,
             UUID entityId,
             ResourceLocation dimension
         ) {
@@ -26,8 +26,8 @@ public final class TriggerEvents {
         }
 
         public TriggerEntered(
-            ResourceLocation triggerId,
-            ResourceLocation regionId,
+            UUID triggerId,
+            UUID regionId,
             UUID entityId,
             ResourceLocation dimension,
             UUID triggerEntityGuid,
@@ -41,11 +41,11 @@ public final class TriggerEvents {
             this.rootTemplateGuid = rootTemplateGuid;
         }
 
-        public ResourceLocation triggerId() {
+        public UUID triggerId() {
             return triggerId;
         }
 
-        public ResourceLocation regionId() {
+        public UUID regionId() {
             return regionId;
         }
 
@@ -67,16 +67,16 @@ public final class TriggerEvents {
     }
 
     public static final class TriggerLeft extends Event {
-        private final ResourceLocation triggerId;
-        private final ResourceLocation regionId;
+        private final UUID triggerId;
+        private final UUID regionId;
         private final UUID entityId;
         private final ResourceLocation dimension;
         private final UUID triggerEntityGuid;
         private final UUID rootTemplateGuid;
 
         public TriggerLeft(
-            ResourceLocation triggerId,
-            ResourceLocation regionId,
+            UUID triggerId,
+            UUID regionId,
             UUID entityId,
             ResourceLocation dimension
         ) {
@@ -84,8 +84,8 @@ public final class TriggerEvents {
         }
 
         public TriggerLeft(
-            ResourceLocation triggerId,
-            ResourceLocation regionId,
+            UUID triggerId,
+            UUID regionId,
             UUID entityId,
             ResourceLocation dimension,
             UUID triggerEntityGuid,
@@ -99,11 +99,11 @@ public final class TriggerEvents {
             this.rootTemplateGuid = rootTemplateGuid;
         }
 
-        public ResourceLocation triggerId() {
+        public UUID triggerId() {
             return triggerId;
         }
 
-        public ResourceLocation regionId() {
+        public UUID regionId() {
             return regionId;
         }
 

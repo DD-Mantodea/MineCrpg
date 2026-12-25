@@ -109,7 +109,7 @@ public final class TriggerScripts {
         }
     }
 
-    private static UUID scriptGuid(ResourceLocation triggerId) {
+    private static UUID scriptGuid(UUID triggerId) {
         var trigger = RegionTriggerRegistry.get(triggerId).orElse(null);
 
         if (trigger == null || trigger.rootTemplateGuid() == null)
@@ -122,8 +122,8 @@ public final class TriggerScripts {
 
     private static LuaTable context(
         ServerLevel level,
-        ResourceLocation triggerId,
-        ResourceLocation regionId,
+        UUID triggerId,
+        UUID regionId,
         String actorId,
         String eventName,
         UUID triggerEntityGuid,
@@ -137,6 +137,9 @@ public final class TriggerScripts {
         table.set("root_template", rootTemplateGuid == null ? LuaValue.NIL : ScriptHandle.template(rootTemplateGuid).toLua());
         table.set("region", regionId.toString());
         table.set("dimension", level.dimension().location().toString());
+        table.set("state", RuleScriptBridge.stateTable(
+            triggerEntityGuid == null ? null : triggerEntityGuid.toString()
+        ));
         ScriptContexts.installLookup(table);
         ScriptContexts.installActions(table, new ScriptActionContext(
             level,
@@ -197,7 +200,7 @@ public final class TriggerScripts {
         return null;
     }
 
-    private static ResourceLocation ownerId(UUID entityGuid) {
-        return ResourceLocation.fromNamespaceAndPath("content", entityGuid.toString());
+    private static UUID ownerId(UUID entityGuid) {
+        return entityGuid;
     }
 }

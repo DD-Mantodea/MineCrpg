@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.UUID;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -14,10 +16,10 @@ import net.minecraft.world.phys.Vec3;
 class RegionSpawnRegistryTest {
     private static final ResourceLocation OVERWORLD =
         ResourceLocation.fromNamespaceAndPath("minecraft", "overworld");
-    private static final ResourceLocation REGION =
-        ResourceLocation.fromNamespaceAndPath("minecrpg", "room");
-    private static final ResourceLocation SPAWN =
-        ResourceLocation.fromNamespaceAndPath("minecrpg", "door_spawn");
+    private static final UUID REGION = UUID.fromString("30000000-0000-0000-0000-000000000001");
+    private static final UUID SPAWN = UUID.fromString("30000000-0000-0000-0000-000000000002");
+    private static final UUID MISSING_REGION = UUID.fromString("30000000-0000-0000-0000-000000000003");
+    private static final UUID MISSING_SPAWN = UUID.fromString("30000000-0000-0000-0000-000000000004");
     private static final ResourceLocation NPC_TYPE =
         ResourceLocation.fromNamespaceAndPath("xteamy_ruleset", "bandit");
 
@@ -78,8 +80,8 @@ class RegionSpawnRegistryTest {
 
         assertThrows(IllegalArgumentException.class, () -> RegionSpawnRegistry.register(spawn));
         assertThrows(IllegalArgumentException.class, () -> RegionSpawnRegistry.register(new SpawnDefinition(
-            ResourceLocation.fromNamespaceAndPath("minecrpg", "missing_spawn"),
-            ResourceLocation.fromNamespaceAndPath("minecrpg", "missing_region"),
+            MISSING_SPAWN,
+            MISSING_REGION,
             OVERWORLD,
             Vec3.ZERO,
             0.0F,

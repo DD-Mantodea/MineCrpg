@@ -5,6 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -31,9 +34,9 @@ class RegionRegistryTest {
         RegionRegistry.register(kitchen);
         RegionRegistry.register(table);
 
-        assertEquals("table", RegionRegistry.findAt(OVERWORLD, new Vec3(13, 1, 13)).orElseThrow().id().getPath());
-        assertEquals("kitchen", RegionRegistry.findAt(OVERWORLD, new Vec3(15, 1, 15)).orElseThrow().id().getPath());
-        assertEquals("manor", RegionRegistry.findAt(OVERWORLD, new Vec3(50, 1, 50)).orElseThrow().id().getPath());
+        assertEquals(table.id(), RegionRegistry.findAt(OVERWORLD, new Vec3(13, 1, 13)).orElseThrow().id());
+        assertEquals(kitchen.id(), RegionRegistry.findAt(OVERWORLD, new Vec3(15, 1, 15)).orElseThrow().id());
+        assertEquals(manor.id(), RegionRegistry.findAt(OVERWORLD, new Vec3(50, 1, 50)).orElseThrow().id());
         assertFalse(RegionRegistry.findAt(OVERWORLD, new Vec3(200, 1, 200)).isPresent());
     }
 
@@ -72,7 +75,7 @@ class RegionRegistryTest {
     void rejectsParentFromDifferentDimension() {
         var parent = region("parent", box(0, 0, 0, 10, 10, 10), null);
         var child = new RegionDefinition(
-            ResourceLocation.fromNamespaceAndPath("minecrpg", "child"),
+            id("child"),
             ResourceLocation.fromNamespaceAndPath("minecraft", "the_nether"),
             box(1, 1, 1, 2, 2, 2),
             parent.id()
@@ -90,17 +93,21 @@ class RegionRegistryTest {
 
         assertThrows(IllegalArgumentException.class, () -> RegionRegistry.register(region));
         assertThrows(IllegalArgumentException.class, () -> RegionRegistry.register(
-            region("child", box(1, 1, 1, 2, 2, 2), ResourceLocation.fromNamespaceAndPath("minecrpg", "missing"))
+            region("child", box(1, 1, 1, 2, 2, 2), id("missing"))
         ));
     }
 
-    private static RegionDefinition region(String path, AABB bounds, ResourceLocation parentId) {
+    private static RegionDefinition region(String path, AABB bounds, UUID parentId) {
         return new RegionDefinition(
-            ResourceLocation.fromNamespaceAndPath("minecrpg", path),
+            id(path),
             OVERWORLD,
             bounds,
             parentId
         );
+    }
+
+    private static UUID id(String path) {
+        return UUID.nameUUIDFromBytes(("minecrpg:" + path).getBytes(StandardCharsets.UTF_8));
     }
 
     private static AABB box(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {

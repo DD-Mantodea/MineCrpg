@@ -76,6 +76,8 @@ public final class ClientPathfindingHandler {
 
     @SubscribeEvent
     public void onClientTick(ClientTickEvent.Post event) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
         pollCompleted();
         refreshDynamicNavigation();
     }
@@ -144,6 +146,8 @@ public final class ClientPathfindingHandler {
     }
 
     public void onTargetClicked(ClientLevel level, BlockHitResult target) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
         clear();
         beginQuery(level, target, false);
     }

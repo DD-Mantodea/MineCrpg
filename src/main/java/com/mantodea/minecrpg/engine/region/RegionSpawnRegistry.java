@@ -5,11 +5,12 @@ import java.util.Objects;
 
 import java.util.HashMap;
 import java.util.Optional;
+import java.util.UUID;
 
 import net.minecraft.resources.ResourceLocation;
 
 public final class RegionSpawnRegistry {
-    private static final HashMap<ResourceLocation, SpawnDefinition> SPAWNS = new HashMap<>();
+    private static final HashMap<UUID, SpawnDefinition> SPAWNS = new HashMap<>();
 
     private RegionSpawnRegistry() {}
 
@@ -33,7 +34,7 @@ public final class RegionSpawnRegistry {
         SPAWNS.put(spawn.id(), spawn);
     }
 
-    public static Optional<SpawnDefinition> get(ResourceLocation id) {
+    public static Optional<SpawnDefinition> get(UUID id) {
         Objects.requireNonNull(id, "id cannot be null");
         return Optional.ofNullable(SPAWNS.get(id));
     }

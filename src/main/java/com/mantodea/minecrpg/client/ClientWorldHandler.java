@@ -1,13 +1,19 @@
 package com.mantodea.minecrpg.client;
 
+import com.mantodea.minecrpg.ModState;
 import com.mantodea.minecrpg.client.debug.ClientDebugConfig;
 import com.mantodea.minecrpg.client.debug.ClientDebugState;
 import com.mantodea.minecrpg.client.input.DebugWindowKeyMappings;
+import com.mantodea.minecrpg.client.input.ModToggleKeyMappings;
+import com.mantodea.minecrpg.client.targeting.TargetMode;
+import com.mantodea.minecrpg.network.ModTogglePayload;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -25,6 +31,8 @@ public final class ClientWorldHandler {
     private boolean navReady;
 
     private boolean navBuilding;
+
+    private boolean modActive = ModState.isEnabled();
 
     public ClientWorldHandler(ClientRuntime runtime) {
         this.runtime = runtime;
@@ -47,9 +55,49 @@ public final class ClientWorldHandler {
         return player.position().add(0, player.getBbHeight() * 0.75, 0);
     }
 
+    private void toggleMod() {
+        var next = !ModState.isEnabled();
+        ModState.setEnabled(next);
+        PacketDistributor.sendToServer(new ModTogglePayload(next));
+        var minecraft = Minecraft.getInstance();
+
+        if (!next) {
+            TargetMode.cancel();
+            cameraViewController.deactivate();
+            runtime.onWorldLeave();
+            currentLevel = null;
+            navReady = false;
+            navBuilding = false;
+
+            if (minecraft.player != null) {
+                var player = minecraft.player;
+                var yaw = player.getYRot();
+                player.setXRot(0.0F);
+                player.xRotO = 0.0F;
+                player.setYHeadRot(yaw);
+                player.yHeadRotO = yaw;
+                player.yBodyRot = yaw;
+                player.yBodyRotO = yaw;
+            }
+
+            if (minecraft.screen == null && !minecraft.mouseHandler.isMouseGrabbed())
+                minecraft.mouseHandler.grabMouse();
+
+            if (minecraft.player != null)
+                minecraft.player.displayClientMessage(Component.literal("MineCrpg: 原版模式"), true);
+        } else {
+            currentLevel = null;
+            if (minecraft.player != null)
+                minecraft.player.displayClientMessage(Component.literal("MineCrpg: 已启用"), true);
+        }
+
+        modActive = next;
+    }
+
     @SubscribeEvent
     public void onLoggingIn(ClientPlayerNetworkEvent.LoggingIn event) {
-        cameraViewController.activate();
+        if (ModState.isEnabled())
+            cameraViewController.activate();
     }
 
     @SubscribeEvent
@@ -65,6 +113,12 @@ public final class ClientWorldHandler {
 
     @SubscribeEvent
     public void onClientTick(ClientTickEvent.Post event) {
+        while (ModToggleKeyMappings.TOGGLE_MOD.consumeClick())
+            toggleMod();
+
+        if (!ModState.isEnabled())
+            return;
+
         var minecraft = Minecraft.getInstance();
 
         var level = minecraft.level;

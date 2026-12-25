@@ -175,6 +175,7 @@ public final class ScriptHost {
                 .sorted(Comparator.comparing(Path::toString))
                 .forEach(files::add);
         } catch (IOException exception) {
+            loadErrors++;
             MineCrpg.LOGGER.error("Failed to list script directory {}", directory, exception);
             return;
         }
@@ -187,6 +188,7 @@ public final class ScriptHost {
                 var guid = UUID.fromString(stem);
                 loadGuidSource(guid, Files.readString(file), file.toString());
             } catch (IOException | RuntimeException exception) {
+                loadErrors++;
                 MineCrpg.LOGGER.error("Failed to load GUID script {}", file, exception);
             }
         }

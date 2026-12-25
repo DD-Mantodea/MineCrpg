@@ -14,12 +14,16 @@ import net.minecraft.world.entity.player.Player;
 public abstract class LivingEntityCollisionMixin {
     @Inject(method = "isPushable", at = @At("HEAD"), cancellable = true)
     private void minecrpg$disablePlayerPush(CallbackInfoReturnable<Boolean> callback) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
         if ((Object) this instanceof Player)
             callback.setReturnValue(false);
     }
 
     @Inject(method = "push", at = @At("HEAD"), cancellable = true)
     private void minecrpg$disablePlayerPlayerPush(Entity entity, CallbackInfo callback) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
         if ((Object) this instanceof Player && entity instanceof Player)
             callback.cancel();
     }

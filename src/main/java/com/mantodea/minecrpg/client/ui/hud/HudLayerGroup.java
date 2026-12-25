@@ -15,6 +15,8 @@ public final class HudLayerGroup implements LayeredDraw.Layer {
 
     @Override
     public void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
         for (var layer : HudLayerRegistry.layers())
             layer.render(graphics, deltaTracker);
     }

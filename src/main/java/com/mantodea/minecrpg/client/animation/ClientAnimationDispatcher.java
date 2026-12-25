@@ -64,6 +64,8 @@ public final class ClientAnimationDispatcher {
     private ClientAnimationDispatcher() {}
 
     public static void onClientTick(ClientTickEvent.Post event) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
         NpcAnimationClient.tick();
 
         

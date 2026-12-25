@@ -14,6 +14,8 @@ import net.minecraft.client.Minecraft;
 public abstract class MouseHandlerMixin {
     @Inject(method = "turnPlayer", at = @At("HEAD"), cancellable = true)
     private void minecrpg$disableVanillaTurn(double movementTime, CallbackInfo ci) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
         var minecraft = Minecraft.getInstance();
 
         if (minecraft.level == null || minecraft.player == null)

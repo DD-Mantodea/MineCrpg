@@ -7,9 +7,9 @@ import net.minecraft.resources.ResourceLocation;
 
 public record SpawnedEntity(
     UUID entityId,
-    ResourceLocation spawnId,
-    ResourceLocation regionId,
-    ResourceLocation ownerId,
+    UUID spawnId,
+    UUID regionId,
+    UUID ownerId,
     boolean persistent
 ) {
     public SpawnedEntity {

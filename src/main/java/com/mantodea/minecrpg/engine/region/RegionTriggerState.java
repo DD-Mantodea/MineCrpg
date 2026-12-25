@@ -2,29 +2,29 @@ package com.mantodea.minecrpg.engine.region;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.UUID;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 
 public final class RegionTriggerState implements INBTSerializable<CompoundTag> {
     private static final String FIRED_ONCE_KEY = "fired_once";
 
-    private final HashSet<ResourceLocation> firedOnce = new HashSet<>();
+    private final HashSet<UUID> firedOnce = new HashSet<>();
 
-    public boolean isFiredOnce(ResourceLocation triggerId) {
+    public boolean isFiredOnce(UUID triggerId) {
         return firedOnce.contains(triggerId);
     }
 
-    public void markFiredOnce(ResourceLocation triggerId) {
+    public void markFiredOnce(UUID triggerId) {
         firedOnce.add(triggerId);
     }
 
-    public void clearFiredOnce(ResourceLocation triggerId) {
+    public void clearFiredOnce(UUID triggerId) {
         firedOnce.remove(triggerId);
     }
 
@@ -32,7 +32,7 @@ public final class RegionTriggerState implements INBTSerializable<CompoundTag> {
         firedOnce.clear();
     }
 
-    public Set<ResourceLocation> firedOnce() {
+    public Set<UUID> firedOnce() {
         return Set.copyOf(firedOnce);
     }
 
@@ -54,10 +54,13 @@ public final class RegionTriggerState implements INBTSerializable<CompoundTag> {
 
         var list = tag.getList(FIRED_ONCE_KEY, Tag.TAG_STRING);
         for (var i = 0; i < list.size(); i++) {
-            var triggerId = ResourceLocation.tryParse(list.getString(i));
-
-            if (triggerId != null)
-                firedOnce.add(triggerId);
+            var value = list.getString(i);
+            if (value.startsWith("content:"))
+                value = value.substring("content:".length());
+            try {
+                firedOnce.add(UUID.fromString(value));
+            } catch (IllegalArgumentException ignored) {
+            }
         }
     }
 }

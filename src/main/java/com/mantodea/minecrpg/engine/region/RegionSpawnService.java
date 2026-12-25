@@ -102,17 +102,17 @@ public final class RegionSpawnService {
         return true;
     }
 
-    public int despawnByOwner(ResourceLocation ownerId) {
+    public int despawnByOwner(UUID ownerId) {
         Objects.requireNonNull(ownerId, "ownerId cannot be null");
         return despawnAll(ownership.byOwner(ownerId));
     }
 
-    public int despawnByRegion(ResourceLocation regionId) {
+    public int despawnByRegion(UUID regionId) {
         Objects.requireNonNull(regionId, "regionId cannot be null");
         return despawnAll(ownership.byRegion(regionId));
     }
 
-    public int despawnBySpawn(ResourceLocation spawnId) {
+    public int despawnBySpawn(UUID spawnId) {
         Objects.requireNonNull(spawnId, "spawnId cannot be null");
         return despawnAll(ownership.bySpawn(spawnId));
     }

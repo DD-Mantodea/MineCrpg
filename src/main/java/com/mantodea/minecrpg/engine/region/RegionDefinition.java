@@ -7,18 +7,18 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.AABB;
 
 public record RegionDefinition(
-    ResourceLocation id,
+    UUID id,
     ResourceLocation dimension,
     AABB bounds,
-    ResourceLocation parentId,
+    UUID parentId,
     UUID rootTemplateGuid,
     UUID entityGuid
 ) {
     public RegionDefinition(
-        ResourceLocation id,
+        UUID id,
         ResourceLocation dimension,
         AABB bounds,
-        ResourceLocation parentId
+        UUID parentId
     ) {
         this(id, dimension, bounds, parentId, null, null);
     }

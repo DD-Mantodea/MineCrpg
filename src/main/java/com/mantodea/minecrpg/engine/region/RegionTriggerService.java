@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 import com.mantodea.minecrpg.engine.npc.NpcEntity;
+import com.mantodea.minecrpg.engine.script.TriggerScripts;
 
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -34,7 +35,7 @@ public final class RegionTriggerService {
     private final ResourceLocation dimension;
     private final ServerLevel level;
     private final IEventBus events = BusBuilder.builder().build();
-    private final HashMap<ResourceLocation, TriggerRuntime> runtimes = new HashMap<>();
+    private final HashMap<UUID, TriggerRuntime> runtimes = new HashMap<>();
     private final RegionTriggerState state;
 
     public RegionTriggerService(ResourceLocation dimension) {
@@ -59,8 +60,13 @@ public final class RegionTriggerService {
     }
 
     public static void onServerTick(ServerTickEvent.Post event) {
-        for (var level : event.getServer().getAllLevels())
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
+
+        for (var level : event.getServer().getAllLevels()) {
+            TriggerScripts.install(level);
             get(level).tick();
+        }
     }
 
     public ResourceLocation dimension() {
@@ -152,7 +158,7 @@ public final class RegionTriggerService {
         }
     }
 
-    public void reset(ResourceLocation triggerId) {
+    public void reset(UUID triggerId) {
         Objects.requireNonNull(triggerId, "triggerId cannot be null");
 
         state.clearFiredOnce(triggerId);

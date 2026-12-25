@@ -1,6 +1,7 @@
 {
   "key.minecrpg.open_character": "Open Character Sheet",
   "key.minecrpg.toggle_debug_window": "Toggle Debug Window",
+  "key.minecrpg.toggle_mod": "Enable/Disable MineCrpg (Vanilla Mode)",
   "curios.identifier.ranged": "Ranged",
   "minecrpg.hover.attack": "Basic Attack",
   "minecrpg.hover.enter_turn_mode": "Enter Turn-Based Mode",

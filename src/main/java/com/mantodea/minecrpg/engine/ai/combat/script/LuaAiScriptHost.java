@@ -103,9 +103,10 @@ public final class LuaAiScriptHost {
                     if (!Files.isDirectory(directory))
                         continue;
 
-                    try (var stream = Files.walk(directory, 1)) {
-                        stream.filter(path -> path.getFileName().toString().endsWith(".lua"))
-                            .sorted(Comparator.comparing(path -> path.getFileName().toString()))
+                    try (var stream = Files.walk(directory)) {
+                        stream.filter(Files::isRegularFile)
+                            .filter(path -> path.getFileName().toString().endsWith(".lua"))
+                            .sorted(Comparator.comparing(Path::toString))
                             .forEach(files::add);
                     }
                 } catch (IOException | RuntimeException exception) {
@@ -127,9 +128,10 @@ public final class LuaAiScriptHost {
     private static void loadDirectory(Path directory, CombatActionBindingResolver actionResolver) {
         var files = new ArrayList<Path>();
 
-        try (var stream = Files.list(directory)) {
-            stream.filter(path -> path.getFileName().toString().endsWith(".lua"))
-                .sorted(Comparator.comparing(path -> path.getFileName().toString()))
+        try (var stream = Files.walk(directory)) {
+            stream.filter(Files::isRegularFile)
+                .filter(path -> path.getFileName().toString().endsWith(".lua"))
+                .sorted(Comparator.comparing(Path::toString))
                 .forEach(files::add);
         } catch (IOException exception) {
             MineCrpg.LOGGER.error("Failed to list Lua AI scripts in {}", directory, exception);
@@ -175,6 +177,7 @@ public final class LuaAiScriptHost {
             NpcCombatAiRegistry.register(scriptGuid, profile);
             LOADED.put(scriptGuid, profile);
         } catch (IllegalArgumentException exception) {
+            ScriptHost.unregister(scriptGuid, "ai");
             MineCrpg.LOGGER.warn("Lua AI profile {} already exists", scriptGuid);
         }
     }

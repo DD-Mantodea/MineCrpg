@@ -7,8 +7,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.AABB;
 
 public record TriggerDefinition(
-    ResourceLocation id,
-    ResourceLocation regionId,
+    UUID id,
+    UUID regionId,
     ResourceLocation dimension,
     AABB bounds,
     boolean oneShot,
@@ -16,8 +16,8 @@ public record TriggerDefinition(
     UUID entityGuid
 ) {
     public TriggerDefinition(
-        ResourceLocation id,
-        ResourceLocation regionId,
+        UUID id,
+        UUID regionId,
         ResourceLocation dimension,
         AABB bounds,
         boolean oneShot

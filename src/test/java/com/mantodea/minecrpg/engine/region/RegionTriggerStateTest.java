@@ -3,14 +3,14 @@ package com.mantodea.minecrpg.engine.region;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.jupiter.api.Test;
+import java.util.UUID;
 
-import net.minecraft.resources.ResourceLocation;
+import org.junit.jupiter.api.Test;
 
 class RegionTriggerStateTest {
     @Test
     void roundTripsFiredOneShotTriggers() {
-        var triggerId = ResourceLocation.fromNamespaceAndPath("minecrpg", "door");
+        var triggerId = UUID.fromString("70000000-0000-0000-0000-000000000001");
         var state = new RegionTriggerState();
         state.markFiredOnce(triggerId);
 
@@ -23,7 +23,7 @@ class RegionTriggerStateTest {
 
     @Test
     void clearRemovesPersistedTriggerState() {
-        var triggerId = ResourceLocation.fromNamespaceAndPath("minecrpg", "door");
+        var triggerId = UUID.fromString("70000000-0000-0000-0000-000000000002");
         var state = new RegionTriggerState();
         state.markFiredOnce(triggerId);
         state.clear();

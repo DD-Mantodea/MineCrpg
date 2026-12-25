@@ -47,6 +47,8 @@ public abstract class CameraMixin {
 
     @Inject(method = "setup", at = @At("TAIL"))
     private void minecrpg$applyCamera(BlockGetter level, Entity entity, boolean detached, boolean thirdPersonReverse, float partialTick, CallbackInfo ci) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
         var state = MineCrpgClient.getRuntime()
             .getCameraSystem()
             .getState()

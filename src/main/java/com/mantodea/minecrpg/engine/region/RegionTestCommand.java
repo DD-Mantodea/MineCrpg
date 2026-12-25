@@ -1,7 +1,6 @@
 package com.mantodea.minecrpg.engine.region;
 
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicLong;
 
 import com.mantodea.minecrpg.engine.content.ContentCatalog;
 import com.mantodea.minecrpg.engine.content.RootTemplate;
@@ -9,7 +8,7 @@ import com.mantodea.minecrpg.engine.script.TriggerScripts;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.ResourceLocationArgument;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.AABB;
@@ -17,7 +16,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 public final class RegionTestCommand {
-    private static final AtomicLong NEXT_ID = new AtomicLong();
     private static final UUID TEST_TEMPLATE_GUID = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
     private static final UUID TEST_SCRIPT_GUID = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
 
@@ -28,10 +26,10 @@ public final class RegionTestCommand {
             Commands.literal("regiontest")
                 .then(Commands.literal("setup").executes(context -> setup(context.getSource())))
                 .then(Commands.literal("reset")
-                    .then(Commands.argument("trigger", ResourceLocationArgument.id())
+                    .then(Commands.argument("trigger", StringArgumentType.string())
                         .executes(context -> reset(
                             context.getSource(),
-                            context.getArgument("trigger", ResourceLocation.class)
+                            context.getArgument("trigger", String.class)
                         ))))
         );
     }
@@ -47,10 +45,9 @@ public final class RegionTestCommand {
         var pos = player.blockPosition();
         var dimension = level.dimension().location();
 
-        var suffix = nextSuffix();
-        var regionId = id("test_region", suffix);
-        var triggerId = id("test_trigger", suffix);
-        var spawnId = id("test_spawn", suffix);
+        var regionId = UUID.randomUUID();
+        var triggerId = UUID.randomUUID();
+        var spawnId = UUID.randomUUID();
 
         var regionBounds = new AABB(
             pos.getX() - 8, pos.getY() - 4, pos.getZ() - 8,
@@ -69,7 +66,7 @@ public final class RegionTestCommand {
             TEST_SCRIPT_GUID
         ));
 
-        var region = new RegionDefinition(regionId, dimension, regionBounds, null);
+        var region = new RegionDefinition(regionId, dimension, regionBounds, (UUID) null);
         var trigger = new TriggerDefinition(
             triggerId,
             regionId,
@@ -105,8 +102,14 @@ public final class RegionTestCommand {
         return 1;
     }
 
-    private static int reset(CommandSourceStack source, ResourceLocation triggerId) {
+    private static int reset(CommandSourceStack source, String value) {
         var level = source.getLevel();
+        var triggerId = parseId(value);
+
+        if (triggerId == null) {
+            source.sendFailure(Component.literal("Invalid trigger UUID: " + value));
+            return 0;
+        }
 
         if (RegionTriggerRegistry.get(triggerId).isEmpty()) {
             source.sendFailure(Component.literal("Unknown trigger: " + triggerId));
@@ -122,19 +125,15 @@ public final class RegionTestCommand {
         return 1;
     }
 
-    private static long nextSuffix() {
-        while (true) {
-            var suffix = NEXT_ID.incrementAndGet();
-
-            if (RegionRegistry.get(id("test_region", suffix)).isEmpty()
-                && RegionTriggerRegistry.get(id("test_trigger", suffix)).isEmpty()
-                && RegionSpawnRegistry.get(id("test_spawn", suffix)).isEmpty()) {
-                return suffix;
-            }
+    private static UUID parseId(String value) {
+        if (value == null)
+            return null;
+        if (value.startsWith("content:"))
+            value = value.substring("content:".length());
+        try {
+            return UUID.fromString(value);
+        } catch (IllegalArgumentException exception) {
+            return null;
         }
-    }
-
-    private static ResourceLocation id(String prefix, long suffix) {
-        return ResourceLocation.fromNamespaceAndPath("minecrpg", prefix + "_" + suffix);
     }
 }

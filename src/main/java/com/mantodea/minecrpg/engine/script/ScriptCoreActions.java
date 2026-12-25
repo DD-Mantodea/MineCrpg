@@ -1,5 +1,7 @@
 package com.mantodea.minecrpg.engine.script;
 
+import java.util.UUID;
+
 import org.luaj.vm2.LuaTable;
 import org.luaj.vm2.LuaValue;
 
@@ -7,8 +9,6 @@ import com.mantodea.minecrpg.MineCrpg;
 import com.mantodea.minecrpg.engine.region.RegionSpawnRegistry;
 import com.mantodea.minecrpg.engine.region.RegionSpawnService;
 import com.mantodea.minecrpg.engine.region.SpawnRequest;
-
-import net.minecraft.resources.ResourceLocation;
 
 public final class ScriptCoreActions {
     private ScriptCoreActions() {}
@@ -114,9 +114,13 @@ public final class ScriptCoreActions {
         return result;
     }
 
-    private static ResourceLocation ownerId(String value) {
-        return value == null || value.isBlank()
-            ? null
-            : ResourceLocation.fromNamespaceAndPath("content", value);
+    private static UUID ownerId(String value) {
+        if (value == null || value.isBlank())
+            return null;
+        try {
+            return UUID.fromString(value);
+        } catch (IllegalArgumentException exception) {
+            return null;
+        }
     }
 }

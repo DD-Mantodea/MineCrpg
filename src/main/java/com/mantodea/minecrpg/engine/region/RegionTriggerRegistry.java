@@ -4,11 +4,12 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 
 import net.minecraft.resources.ResourceLocation;
 
 public final class RegionTriggerRegistry {
-    private static final HashMap<ResourceLocation, TriggerDefinition> TRIGGERS = new HashMap<>();
+    private static final HashMap<UUID, TriggerDefinition> TRIGGERS = new HashMap<>();
 
     private RegionTriggerRegistry() {}
 
@@ -32,7 +33,7 @@ public final class RegionTriggerRegistry {
         TRIGGERS.put(trigger.id(), trigger);
     }
 
-    public static Optional<TriggerDefinition> get(ResourceLocation id) {
+    public static Optional<TriggerDefinition> get(UUID id) {
         Objects.requireNonNull(id, "id cannot be null");
         return Optional.ofNullable(TRIGGERS.get(id));
     }

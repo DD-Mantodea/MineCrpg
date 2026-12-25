@@ -7,15 +7,10 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
-import net.minecraft.resources.ResourceLocation;
-
 class SpawnOwnershipTest {
-    private static final ResourceLocation SPAWN =
-        ResourceLocation.fromNamespaceAndPath("minecrpg", "door_spawn");
-    private static final ResourceLocation REGION =
-        ResourceLocation.fromNamespaceAndPath("minecrpg", "room");
-    private static final ResourceLocation OWNER =
-        ResourceLocation.fromNamespaceAndPath("minecrpg", "encounter_1");
+    private static final UUID SPAWN = UUID.fromString("50000000-0000-0000-0000-000000000001");
+    private static final UUID REGION = UUID.fromString("50000000-0000-0000-0000-000000000002");
+    private static final UUID OWNER = UUID.fromString("50000000-0000-0000-0000-000000000003");
 
     @Test
     void tracksAndRemovesSpawnedEntitiesByOwnership() {

@@ -18,6 +18,9 @@ public final class WorldTimeControl {
     }
 
     public static void onServerTick(ServerTickEvent.Post event) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
+
         var value = policy;
 
         if (value != null)

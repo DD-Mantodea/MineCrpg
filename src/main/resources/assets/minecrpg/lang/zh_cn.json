@@ -1,6 +1,7 @@
 {
   "key.minecrpg.open_character": "打开角色面板",
   "key.minecrpg.toggle_debug_window": "切换调试窗口",
+  "key.minecrpg.toggle_mod": "启用/禁用 MineCrpg（原版模式）",
   "curios.identifier.ranged": "远程",
   "minecrpg.hover.attack": "普通攻击",
   "minecrpg.hover.enter_turn_mode": "进入回合制",

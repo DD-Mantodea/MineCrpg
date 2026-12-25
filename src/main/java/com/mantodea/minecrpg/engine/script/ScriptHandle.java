@@ -35,6 +35,18 @@ public final class ScriptHandle {
         return guid;
     }
 
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof ScriptHandle handle
+            && kind == handle.kind
+            && guid.equals(handle.guid);
+    }
+
+    @Override
+    public int hashCode() {
+        return 31 * kind.hashCode() + guid.hashCode();
+    }
+
     public LuaValue toLua() {
         return LuaValue.userdataOf(this);
     }

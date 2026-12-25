@@ -17,10 +17,8 @@ import net.minecraft.world.phys.Vec3;
 class RegionTriggerServiceTest {
     private static final ResourceLocation OVERWORLD =
         ResourceLocation.fromNamespaceAndPath("minecraft", "overworld");
-    private static final ResourceLocation REGION =
-        ResourceLocation.fromNamespaceAndPath("minecrpg", "room");
-    private static final ResourceLocation TRIGGER =
-        ResourceLocation.fromNamespaceAndPath("minecrpg", "door");
+    private static final UUID REGION = UUID.fromString("40000000-0000-0000-0000-000000000001");
+    private static final UUID TRIGGER = UUID.fromString("40000000-0000-0000-0000-000000000002");
 
     @AfterEach
     void clearRegistries() {

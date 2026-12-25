@@ -87,14 +87,19 @@ class ContentRuntimeTest {
         ContentRuntime.load();
 
         var region = RegionRegistry.all().get(0);
+        assertEquals(REGION_ENTITY, region.id());
         assertEquals(REGION_TEMPLATE, region.rootTemplateGuid());
         assertEquals(REGION_ENTITY, region.entityGuid());
 
         var trigger = RegionTriggerRegistry.all().get(0);
+        assertEquals(TRIGGER_ENTITY, trigger.id());
+        assertEquals(REGION_ENTITY, trigger.regionId());
         assertEquals(TRIGGER_TEMPLATE, trigger.rootTemplateGuid());
         assertEquals(TRIGGER_ENTITY, trigger.entityGuid());
 
         var spawn = RegionSpawnRegistry.all().get(0);
+        assertEquals(SPAWN_ENTITY, spawn.id());
+        assertEquals(REGION_ENTITY, spawn.regionId());
         assertEquals(NPC_TEMPLATE, spawn.rootTemplateGuid());
         assertEquals(SPAWN_ENTITY, spawn.entityGuid());
     }

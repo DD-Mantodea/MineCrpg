@@ -57,6 +57,11 @@ public final class CameraInputHandler {
 
     @SubscribeEvent
     public void onClientTick(ClientTickEvent.Post event) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled()) {
+            resetMouseRotation();
+            return;
+        }
+
         var minecraft = Minecraft.getInstance();
 
         if (!cameraSystem.hasWorld())
@@ -159,6 +164,9 @@ public final class CameraInputHandler {
 
     @SubscribeEvent
     public void onMouseScroll(InputEvent.MouseScrollingEvent event) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
+
         if (ImGuiClient.isMouseCaptured() || !cameraSystem.hasWorld())
             return;
 
@@ -184,6 +192,11 @@ public final class CameraInputHandler {
 
     @SubscribeEvent
     public void onMouseButton(InputEvent.MouseButton.Pre event) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled()) {
+            resetMouseRotation();
+            return;
+        }
+
         if (ImGuiClient.isMouseCaptured())
             return;
 

@@ -4,13 +4,14 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 
 public final class RegionRegistry {
-    private static final HashMap<ResourceLocation, RegionDefinition> REGIONS = new HashMap<>();
+    private static final HashMap<UUID, RegionDefinition> REGIONS = new HashMap<>();
 
     private RegionRegistry() {}
 
@@ -47,7 +48,7 @@ public final class RegionRegistry {
         REGIONS.put(region.id(), region);
     }
 
-    public static Optional<RegionDefinition> get(ResourceLocation id) {
+    public static Optional<RegionDefinition> get(UUID id) {
         Objects.requireNonNull(id, "id cannot be null");
         return Optional.ofNullable(REGIONS.get(id));
     }
@@ -57,7 +58,7 @@ public final class RegionRegistry {
         return region.hasParent() ? get(region.parentId()) : Optional.empty();
     }
 
-    public static ArrayList<RegionDefinition> childrenOf(ResourceLocation id) {
+    public static ArrayList<RegionDefinition> childrenOf(UUID id) {
         Objects.requireNonNull(id, "id cannot be null");
 
         var result = new ArrayList<RegionDefinition>();

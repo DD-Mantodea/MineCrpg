@@ -19,7 +19,7 @@ public final class ImGuiClient {
     private ImGuiClient() {}
 
     public static boolean isMouseCaptured() {
-        return initialized && ClientDebugState.windowOpen && ImGui.getIO().getWantCaptureMouse();
+        return com.mantodea.minecrpg.ModState.isEnabled() && initialized && ClientDebugState.windowOpen && ImGui.getIO().getWantCaptureMouse();
     }
 
     public static void onMouseButton(InputEvent.MouseButton.Pre event) {
@@ -40,6 +40,9 @@ public final class ImGuiClient {
     }
 
     public static void onRenderGui(RenderGuiEvent.Post event) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
+
         if (failed || !ClientDebugState.windowOpen)
             return;
 

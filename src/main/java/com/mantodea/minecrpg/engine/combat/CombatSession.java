@@ -21,10 +21,16 @@ public class CombatSession<T extends TurnParticipantState> extends TurnSession<T
 
     @Override
     public void start() {
-        if (!isActive())
+        if (!isActive() && !isFinished())
             events().post(new RuleEvents.CombatStarted(id(), participantIds()));
 
-        super.start();
+        try {
+            super.start();
+        } catch (RuntimeException exception) {
+            if (!isFinished())
+                events().post(new RuleEvents.CombatEnded(id(), participantIds()));
+            throw exception;
+        }
     }
 
     @Override

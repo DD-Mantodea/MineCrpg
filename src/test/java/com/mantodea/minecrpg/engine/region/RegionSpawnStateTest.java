@@ -7,18 +7,19 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
-import net.minecraft.resources.ResourceLocation;
-
 class RegionSpawnStateTest {
     @Test
     void roundTripsSpawnedEntityOwnership() {
         var entityId = UUID.randomUUID();
+        var spawnId = UUID.fromString("60000000-0000-0000-0000-000000000001");
+        var regionId = UUID.fromString("60000000-0000-0000-0000-000000000002");
+        var ownerId = UUID.fromString("60000000-0000-0000-0000-000000000003");
         var state = new RegionSpawnState();
         state.put(new SpawnedEntity(
             entityId,
-            ResourceLocation.fromNamespaceAndPath("minecrpg", "spawn"),
-            ResourceLocation.fromNamespaceAndPath("minecrpg", "region"),
-            ResourceLocation.fromNamespaceAndPath("minecrpg", "encounter"),
+            spawnId,
+            regionId,
+            ownerId,
             true
         ));
 
@@ -28,7 +29,9 @@ class RegionSpawnStateTest {
         assertEquals(1, restored.all().size());
         var entry = restored.all().getFirst();
         assertEquals(entityId, entry.entityId());
-        assertEquals("encounter", entry.ownerId().getPath());
+        assertEquals(spawnId, entry.spawnId());
+        assertEquals(regionId, entry.regionId());
+        assertEquals(ownerId, entry.ownerId());
         assertTrue(entry.persistent());
     }
 }

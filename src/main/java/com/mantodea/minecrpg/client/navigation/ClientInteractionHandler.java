@@ -74,6 +74,8 @@ public final class ClientInteractionHandler {
 
     @SubscribeEvent
     public void onClientTick(ClientTickEvent.Post event) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
         if (pendingTarget == null)
             return;
 

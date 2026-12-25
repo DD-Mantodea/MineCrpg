@@ -43,6 +43,9 @@ public final class VanillaInputHandler {
 
     @SubscribeEvent 
     public void onMouseButton(InputEvent.MouseButton.Pre event) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
+
         var minecraft = Minecraft.getInstance();
 
         if (minecraft.level == null || minecraft.player == null)
@@ -65,12 +68,18 @@ public final class VanillaInputHandler {
 
     @SubscribeEvent
     public void onRenderGuiLayer(RenderGuiLayerEvent.Pre event) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
+
         if (session.isActive() && VanillaGuiLayers.HOTBAR.equals(event.getName()))
             event.setCanceled(true);
     }
 
     @SubscribeEvent
     public void onClientTick(ClientTickEvent.Post event) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
+
         var minecraft = Minecraft.getInstance();
 
         if (!session.isActive() || minecraft.player == null)
@@ -82,6 +91,9 @@ public final class VanillaInputHandler {
 
     @SubscribeEvent 
     public void onMovementInputUpdate(MovementInputUpdateEvent event) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
+
         var minecraft = Minecraft.getInstance();
 
         if (!session.isActive())
@@ -105,6 +117,9 @@ public final class VanillaInputHandler {
 
     @SubscribeEvent 
     public void onKeyInput(InputEvent.Key event) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
+
         var minecraft = Minecraft.getInstance();
 
         if (minecraft.level == null || minecraft.screen != null)

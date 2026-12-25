@@ -18,6 +18,8 @@ public abstract class HumanoidModelMixin {
 
     @Inject(method = "setupAnim", at = @At("TAIL"))
     private void minecrpg$lockHeadRot(LivingEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, CallbackInfo ci) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
         if (!(entity instanceof LocalPlayer))
             return;
 

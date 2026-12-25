@@ -16,6 +16,9 @@ public final class NpcCombatAiDriver {
     private NpcCombatAiDriver() {}
 
     public static void onServerTick(ServerTickEvent.Post event) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
+
         var server = event.getServer();
 
         for (var session : CombatSessionStore.activeSessions()) {

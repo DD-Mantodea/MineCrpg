@@ -7,8 +7,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
 public record SpawnDefinition(
-    ResourceLocation id,
-    ResourceLocation regionId,
+    UUID id,
+    UUID regionId,
     ResourceLocation dimension,
     Vec3 position,
     float yaw,
@@ -17,8 +17,8 @@ public record SpawnDefinition(
     UUID entityGuid
 ) {
     public SpawnDefinition(
-        ResourceLocation id,
-        ResourceLocation regionId,
+        UUID id,
+        UUID regionId,
         ResourceLocation dimension,
         Vec3 position,
         float yaw,
@@ -28,8 +28,8 @@ public record SpawnDefinition(
     }
 
     public SpawnDefinition(
-        ResourceLocation id,
-        ResourceLocation regionId,
+        UUID id,
+        UUID regionId,
         ResourceLocation dimension,
         Vec3 position,
         float yaw,

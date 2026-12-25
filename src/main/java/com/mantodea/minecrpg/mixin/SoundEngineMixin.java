@@ -29,6 +29,9 @@ public abstract class SoundEngineMixin {
 
     @Inject(method = "updateSource", at = @At("TAIL"))
     private void minecrpg$updateDistanceProbe(Camera camera, CallbackInfo callback) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
+
         var player = Minecraft.getInstance().player;
 
         if (!AudioDistanceProbe.update(camera, player))

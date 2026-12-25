@@ -17,6 +17,8 @@ public final class PartySidebarInputHandler {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onMouseButton(InputEvent.MouseButton.Pre event) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
         var minecraft = Minecraft.getInstance();
 
         if (minecraft.level == null || minecraft.player == null || minecraft.screen != null)
@@ -39,6 +41,8 @@ public final class PartySidebarInputHandler {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onMouseScroll(InputEvent.MouseScrollingEvent event) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
         var minecraft = Minecraft.getInstance();
 
         if (minecraft.level == null || minecraft.player == null || minecraft.screen != null)

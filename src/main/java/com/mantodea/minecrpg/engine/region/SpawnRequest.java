@@ -1,12 +1,11 @@
 package com.mantodea.minecrpg.engine.region;
 
 import java.util.Objects;
-
-import net.minecraft.resources.ResourceLocation;
+import java.util.UUID;
 
 public record SpawnRequest(
     SpawnDefinition spawn,
-    ResourceLocation ownerId,
+    UUID ownerId,
     boolean persistent
 ) {
     public SpawnRequest {

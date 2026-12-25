@@ -37,6 +37,9 @@ public final class ServerDelayedTasks {
     }
 
     public static void onServerTick(ServerTickEvent.Post event) {
+        if (!com.mantodea.minecrpg.ModState.isEnabled())
+            return;
+
         var server = event.getServer();
         var now = server.getTickCount();
         var due = new ArrayList<Entry>();

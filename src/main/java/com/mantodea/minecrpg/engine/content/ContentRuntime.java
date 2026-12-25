@@ -30,8 +30,9 @@ public final class ContentRuntime {
         RegionRegistry.clear();
         RegionTriggerRegistry.clear();
         RegionSpawnRegistry.clear();
+        ContentCatalog.validatePlacements();
 
-        var regions = new HashMap<UUID, ResourceLocation>();
+        var regions = new HashMap<UUID, UUID>();
         var pendingRegions = new ArrayList<Placement>();
 
         for (var placement : ContentCatalog.placements()) {
@@ -64,7 +65,7 @@ public final class ContentRuntime {
                 if (parentGuid != null && parentId == null)
                     continue;
 
-                var id = entityId(placement.entityGuid());
+                var id = placement.entityGuid();
 
                 try {
                     RegionRegistry.register(new RegionDefinition(
@@ -121,7 +122,7 @@ public final class ContentRuntime {
         );
     }
 
-    private static void registerTrigger(Placement placement, RootTemplate template, HashMap<UUID, ResourceLocation> regions) {
+    private static void registerTrigger(Placement placement, RootTemplate template, HashMap<UUID, UUID> regions) {
         var regionId = regions.get(placement.regionGuid());
         var bounds = relativeBounds(template.data(), placement.position());
 
@@ -133,7 +134,7 @@ public final class ContentRuntime {
             placement.entityGuid(), regionId, bounds, template.guid()
         );
         RegionTriggerRegistry.register(new TriggerDefinition(
-            entityId(placement.entityGuid()),
+            placement.entityGuid(),
             regionId,
             placement.dimension(),
             bounds,
@@ -143,7 +144,7 @@ public final class ContentRuntime {
         ));
     }
 
-    private static void registerSpawn(Placement placement, RootTemplate template, HashMap<UUID, ResourceLocation> regions) {
+    private static void registerSpawn(Placement placement, RootTemplate template, HashMap<UUID, UUID> regions) {
         var regionId = regions.get(placement.regionGuid());
         var npcTemplateGuid = uuid(template.data(), "npcTemplateGuid");
         var npcType = npcType(template.data(), npcTemplateGuid);
@@ -156,7 +157,7 @@ public final class ContentRuntime {
             placement.entityGuid(), regionId, npcType, npcTemplateGuid
         );
         RegionSpawnRegistry.register(new SpawnDefinition(
-            entityId(placement.entityGuid()),
+            placement.entityGuid(),
             regionId,
             placement.dimension(),
             placement.position(),
@@ -224,10 +225,6 @@ public final class ContentRuntime {
         } catch (RuntimeException exception) {
             return null;
         }
-    }
-
-    private static ResourceLocation entityId(UUID entityGuid) {
-        return ResourceLocation.fromNamespaceAndPath("content", entityGuid.toString());
     }
 
     private static UUID uuid(JsonObject data, String key) {
